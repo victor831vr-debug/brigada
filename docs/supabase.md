@@ -44,7 +44,24 @@ En GitHub: **Settings → Codespaces → Secrets → New secret**.
 - Nombre: `DATABASE_URL`, valor: la cadena del paso anterior.
 - Acceso al repositorio: este repositorio.
 
-Crea igualmente `COMANDA_PIN` con el PIN que quieras para la app. Reinicia el Codespace.
+Crea igualmente `COMANDA_PIN` con el PIN que quieras para la app (6 cifras o más).
+Reinicia el Codespace: los secretos solo se cargan al arrancarlo.
+
+Si la contraseña lleva símbolos como `@`, `/`, `:`, `?` o `#`, la cadena se rompe: genera otra
+contraseña solo con letras y números, o codifica el símbolo (`@` es `%40`).
+
+## 5. Comprobar que todo está bien
+
+En la terminal del Codespace:
+
+```bash
+python -m comanda.comprobar
+```
+
+Dice, sin mostrar nunca ningún valor, si existen `DATABASE_URL`, `COMANDA_PIN` y
+`ANTHROPIC_API_KEY`; si la cadena es del Session pooler (puerto 5432) y la contraseña está
+bien escrita; si la conexión funciona; y si el esquema está aplicado y con RLS. Cada fallo trae
+la pista para corregirlo. Cuando acabe con «Todo en orden», arranca la app.
 
 ## Datos reales y datos ficticios
 

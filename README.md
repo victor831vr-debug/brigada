@@ -107,10 +107,11 @@ En un Codespace, defínelas como **secretos de Codespaces** (Settings → Codesp
 tu cuenta de GitHub, con acceso a este repositorio) y reinicia el Codespace para que las vea.
 En local, copia `.env.example` a `.env`.
 
-### 3. Arrancar
+### 3. Comprobar y arrancar
 
 ```bash
 pip install -e ".[dev]"
+python -m comanda.comprobar        # revisa variables, conexión y esquema; no muestra ningún valor
 streamlit run app/Capturar.py
 ```
 
@@ -145,6 +146,7 @@ comanda/
   lector/extraer.py     única puerta a Claude: foto -> documento estructurado, coste y tiempo
   almacen/fotos.py      dónde se guardan las fotos (local ahora, Google Drive en un cambio aparte)
   captura/              foto -> lectura -> bandeja: validación, base de datos y servicio
+  comprobar.py          `python -m comanda.comprobar`: revisa la configuración
 app/                    pantallas de Streamlit: Capturar y Bandeja
 docs/                   guías de puesta en marcha (Supabase)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
