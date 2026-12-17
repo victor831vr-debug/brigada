@@ -4,7 +4,20 @@
   "postCreateCommand": "pip install -e '.[dev]'",
   "customizations": {
     "vscode": {
-      "extensions": ["ms-python.python", "charliermarsh.ruff"]
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff"
+      ]
+    }
+  },
+  "forwardPorts": [
+    8501
+  ],
+  "portsAttributes": {
+    "8501": {
+      "label": "Comanda",
+      "visibility": "private",
+      "onAutoForward": "notify"
     }
   }
 }
