@@ -3,12 +3,19 @@
 Supabase aloja el Postgres donde la app guarda documentos, líneas y aprobaciones. Plan gratuito
 de sobra para empezar. Usa una cuenta personal, no una de empresa.
 
+> **Regla:** la contraseña de la base de datos y la cadena de conexión no se pegan nunca en un
+> chat, en un commit ni en un archivo del repositorio. Solo en el gestor de contraseñas y en los
+> secretos de Codespaces.
+
 ## 1. Crear el proyecto
 
-1. En [supabase.com](https://supabase.com), crea una cuenta y un proyecto nuevo.
-2. Región: una de la UE (por ejemplo, Frankfurt).
-3. Elige una contraseña de base de datos larga y guárdala en tu gestor de contraseñas. No la
-   escribas en ningún archivo del repositorio.
+1. Entra en [supabase.com](https://supabase.com) (vale iniciar sesión con tu cuenta de GitHub).
+2. **New project**. Si te pide una organización, usa la personal que crea por defecto.
+3. Nombre: el que quieras (por ejemplo, `comanda`).
+4. **Database password**: pulsa **Generate a password**, cópiala a tu gestor de contraseñas
+   antes de continuar (después Supabase no la vuelve a mostrar entera).
+5. **Region**: una de la UE (por ejemplo, Central EU - Frankfurt).
+6. **Create new project** y espera uno o dos minutos a que termine de prepararse.
 
 ## 2. Cargar el esquema
 
