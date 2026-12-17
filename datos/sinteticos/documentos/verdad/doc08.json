@@ -1,0 +1,39 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Obrador Trigo Fino S.L.",
+  "proveedor_cif": "B00000303",
+  "numero": "1112",
+  "fecha": "2026-11-18",
+  "fecha_vencimiento": null,
+  "base_imponible": null,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Hogaza masa madre 800g",
+      "cantidad": 30.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Croissant mantequilla",
+      "cantidad": 10.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc08",
+  "imagen": "imagenes/doc08.jpg",
+  "plantilla": "ticket",
+  "variante": "ruido_jpeg",
+  "es_simulado": true
+}

@@ -1,0 +1,49 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Lácteos Monteazul S.A.",
+  "proveedor_cif": "A00000202",
+  "numero": "AL-26-1117",
+  "fecha": "2026-11-17",
+  "fecha_vencimiento": null,
+  "base_imponible": 30.46,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 0.98,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 1.96,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Nata 35% MG 1L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 4.1,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 24.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Yogur griego 1kg",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 3.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 3.9,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc03",
+  "imagen": "imagenes/doc03.jpg",
+  "plantilla": "moderna",
+  "variante": "sombra",
+  "es_simulado": true
+}

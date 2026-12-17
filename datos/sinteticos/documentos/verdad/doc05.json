@@ -1,0 +1,164 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Lácteos Monteazul S.A.",
+  "proveedor_cif": "A00000202",
+  "numero": "FM-2026/0011",
+  "fecha": "2026-11-30",
+  "fecha_vencimiento": "2026-12-30",
+  "base_imponible": 375.38,
+  "total_iva": 37.19,
+  "total": 412.57,
+  "albaranes_referenciados": [
+    "AL-26-1103",
+    "AL-26-1110",
+    "AL-26-1117",
+    "AL-26-1124"
+  ],
+  "lineas": [
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 0.98,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 0.98,
+      "albaran_numero": "AL-26-1103"
+    },
+    {
+      "descripcion": "Nata 35% MG 1L",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 4.1,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 16.4,
+      "albaran_numero": "AL-26-1103"
+    },
+    {
+      "descripcion": "Mantequilla 82% bloque 1kg",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 9.8,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 19.6,
+      "albaran_numero": "AL-26-1103"
+    },
+    {
+      "descripcion": "Yogur griego 1kg",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 3.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 11.7,
+      "albaran_numero": "AL-26-1103"
+    },
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 0.98,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 0.98,
+      "albaran_numero": "AL-26-1110"
+    },
+    {
+      "descripcion": "Queso crema 1,5kg",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 11.25,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 22.5,
+      "albaran_numero": "AL-26-1110"
+    },
+    {
+      "descripcion": "Queso feta 900g",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 8.4,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 25.2,
+      "albaran_numero": "AL-26-1110"
+    },
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 0.98,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 1.96,
+      "albaran_numero": "AL-26-1117"
+    },
+    {
+      "descripcion": "Nata 35% MG 1L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 4.1,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 24.6,
+      "albaran_numero": "AL-26-1117"
+    },
+    {
+      "descripcion": "Yogur griego 1kg",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 3.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 3.9,
+      "albaran_numero": "AL-26-1117"
+    },
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 0.98,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 1.96,
+      "albaran_numero": "AL-26-1124"
+    },
+    {
+      "descripcion": "Mantequilla 82% bloque 1kg",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 9.8,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 9.8,
+      "albaran_numero": "AL-26-1124"
+    },
+    {
+      "descripcion": "Queso crema 1,5kg",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 11.25,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 135.0,
+      "albaran_numero": "AL-26-1124"
+    },
+    {
+      "descripcion": "Queso feta 900g",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 8.4,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 100.8,
+      "albaran_numero": "AL-26-1124"
+    }
+  ],
+  "id": "doc05",
+  "imagen": "imagenes/doc05.jpg",
+  "plantilla": "clasica",
+  "variante": "limpia",
+  "es_simulado": true
+}

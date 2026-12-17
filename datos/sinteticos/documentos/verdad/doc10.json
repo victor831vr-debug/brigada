@@ -1,0 +1,64 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Obrador Trigo Fino S.L.",
+  "proveedor_cif": "B00000303",
+  "numero": "F26-0112",
+  "fecha": "2026-11-30",
+  "fecha_vencimiento": "2026-12-30",
+  "base_imponible": 338.31,
+  "total_iva": 16.81,
+  "total": 355.12,
+  "albaranes_referenciados": [
+    "1043",
+    "1077",
+    "1112",
+    "1149"
+  ],
+  "lineas": [
+    {
+      "descripcion": "Brioche individual",
+      "cantidad": 65.0,
+      "unidad": "ud",
+      "precio_unitario": 0.55,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 35.75,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Croissant mantequilla",
+      "cantidad": 88.0,
+      "unidad": "ud",
+      "precio_unitario": 0.62,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 54.56,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Pan de molde brioche",
+      "cantidad": 16.0,
+      "unidad": "ud",
+      "precio_unitario": 3.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 49.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Hogaza masa madre 800g",
+      "cantidad": 62.0,
+      "unidad": "ud",
+      "precio_unitario": 3.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 198.4,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc10",
+  "imagen": "imagenes/doc10.jpg",
+  "plantilla": "clasica",
+  "variante": "perspectiva",
+  "es_simulado": true
+}

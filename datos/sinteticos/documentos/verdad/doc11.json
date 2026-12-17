@@ -1,0 +1,79 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HV/2026/1187",
+  "fecha": "2026-11-06",
+  "fecha_vencimiento": "2026-12-06",
+  "base_imponible": 51.75,
+  "total_iva": 2.07,
+  "total": 53.82,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 8.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.15,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 2.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 27.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.7,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.7,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc11",
+  "imagen": "imagenes/doc11.jpg",
+  "plantilla": "clasica",
+  "variante": "limpia",
+  "es_simulado": true
+}

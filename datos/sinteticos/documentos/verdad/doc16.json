@@ -1,0 +1,39 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Tostadero Cafetal Norte S.L.",
+  "proveedor_cif": "B00000404",
+  "numero": "TCN-26-0512",
+  "fecha": "2026-12-10",
+  "fecha_vencimiento": "2027-02-08",
+  "base_imponible": 164.46,
+  "total_iva": 16.45,
+  "total": 180.91,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Café grano mezcla brunch 1kg",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 19.61,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 117.66,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Té verde sencha 250g",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 7.8,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 46.8,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc16",
+  "imagen": "imagenes/doc16.jpg",
+  "plantilla": "moderna",
+  "variante": "ruido_jpeg",
+  "es_simulado": true
+}

@@ -1,0 +1,92 @@
+# 10 recetas ficticias de brunch. DATOS SIMULADOS.
+# cantidad por ración en g, ml o ud. precio_venta con IVA, inventado.
+es_simulado: true
+recetas:
+  - nombre: Huevos benedictinos con jamón
+    categoria: platos
+    precio_venta: 12.50
+    ingredientes:
+      - {producto: huevo, cantidad: 3, unidad: ud}          # 2 escalfados + 1 yema para la holandesa
+      - {producto: brioche, cantidad: 1, unidad: ud}
+      - {producto: jamón cocido, cantidad: 60, unidad: g}
+      - {producto: mantequilla, cantidad: 35, unidad: g}
+      - {producto: limón, cantidad: 10, unidad: g}
+      - {producto: espinaca, cantidad: 20, unidad: g}
+  - nombre: Tostada de aguacate y huevo
+    categoria: platos
+    precio_venta: 10.90
+    ingredientes:
+      - {producto: pan de masa madre, cantidad: 0.25, unidad: ud}
+      - {producto: aguacate, cantidad: 120, unidad: g}
+      - {producto: huevo, cantidad: 1, unidad: ud}
+      - {producto: tomate, cantidad: 40, unidad: g}
+      - {producto: aceite de oliva virgen extra, cantidad: 10, unidad: ml}
+      - {producto: limón, cantidad: 5, unidad: g}
+  - nombre: Pancakes con frutos rojos
+    categoria: dulces
+    precio_venta: 9.50
+    ingredientes:
+      - {producto: harina de trigo, cantidad: 90, unidad: g}
+      - {producto: leche entera, cantidad: 120, unidad: ml}
+      - {producto: huevo, cantidad: 1, unidad: ud}
+      - {producto: azúcar, cantidad: 15, unidad: g}
+      - {producto: mantequilla, cantidad: 15, unidad: g}
+      - {producto: fresa, cantidad: 50, unidad: g}
+      - {producto: arándano, cantidad: 30, unidad: g}
+      - {producto: sirope de arce, cantidad: 30, unidad: ml}
+  - nombre: Shakshuka con feta
+    categoria: platos
+    precio_venta: 11.50
+    ingredientes:
+      - {producto: tomate, cantidad: 200, unidad: g}
+      - {producto: pimiento rojo, cantidad: 80, unidad: g}
+      - {producto: cebolla, cantidad: 50, unidad: g}
+      - {producto: huevo, cantidad: 2, unidad: ud}
+      - {producto: queso feta, cantidad: 30, unidad: g}
+      - {producto: aceite de oliva virgen extra, cantidad: 15, unidad: ml}
+      - {producto: pan de masa madre, cantidad: 0.125, unidad: ud}
+  - nombre: Bowl de yogur y granola
+    categoria: dulces
+    precio_venta: 7.90
+    ingredientes:
+      - {producto: yogur griego, cantidad: 200, unidad: g}
+      - {producto: granola, cantidad: 50, unidad: g}
+      - {producto: plátano, cantidad: 60, unidad: g}
+      - {producto: arándano, cantidad: 25, unidad: g}
+      - {producto: sirope de arce, cantidad: 10, unidad: ml}
+  - nombre: Cheesecake (ración)
+    categoria: dulces
+    precio_venta: 6.50
+    ingredientes:
+      - {producto: queso crema, cantidad: 110, unidad: g}
+      - {producto: nata 35%, cantidad: 30, unidad: ml}
+      - {producto: huevo, cantidad: 0.5, unidad: ud}
+      - {producto: azúcar, cantidad: 25, unidad: g}
+      - {producto: harina de trigo, cantidad: 5, unidad: g}
+  - nombre: Croissant de jamón y queso crema
+    categoria: platos
+    precio_venta: 6.90
+    ingredientes:
+      - {producto: croissant, cantidad: 1, unidad: ud}
+      - {producto: jamón cocido, cantidad: 50, unidad: g}
+      - {producto: queso crema, cantidad: 25, unidad: g}
+  - nombre: Tostada de salmón y queso crema
+    categoria: platos
+    precio_venta: 12.90
+    ingredientes:
+      - {producto: pan de masa madre, cantidad: 0.25, unidad: ud}
+      - {producto: salmón ahumado, cantidad: 70, unidad: g}
+      - {producto: queso crema, cantidad: 40, unidad: g}
+      - {producto: espinaca, cantidad: 15, unidad: g}
+      - {producto: limón, cantidad: 5, unidad: g}
+  - nombre: Café con leche
+    categoria: bebidas
+    precio_venta: 2.40
+    ingredientes:
+      - {producto: café en grano, cantidad: 9, unidad: g}
+      - {producto: leche entera, cantidad: 150, unidad: ml}
+  - nombre: Zumo de naranja natural
+    categoria: bebidas
+    precio_venta: 4.20
+    ingredientes:
+      - {producto: naranja, cantidad: 450, unidad: g}   # unos 250 ml de zumo

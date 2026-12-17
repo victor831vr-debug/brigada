@@ -1,0 +1,264 @@
+-- Comanda: esquema base (fase 0)
+-- Postgres 15+ (Supabase). Todos los importes en euros.
+-- Unidades base de producto: 'kg', 'l' o 'ud'. Las recetas usan g, ml o ud.
+
+begin;
+
+-- ---------------------------------------------------------------------------
+-- Maestros
+-- ---------------------------------------------------------------------------
+
+create table proveedor (
+    id                    serial primary key,
+    nombre                text not null unique,
+    cif                   text,
+    email_pedidos         text,
+    dias_reparto          text[] not null default '{}',   -- p. ej. {lunes,jueves}
+    pedido_minimo         numeric(10,2) not null default 0,
+    dias_pago             int not null default 30,          -- vencimiento desde fecha de factura
+    factura_mensual       boolean not null default false,   -- entrega albaranes y factura a mes vencido
+    es_simulado           boolean not null default true,
+    creado_en             timestamptz not null default now()
+);
+
+create table producto (
+    id                    serial primary key,
+    nombre                text not null unique,
+    categoria             text not null,
+    unidad_base           text not null check (unidad_base in ('kg', 'l', 'ud')),
+    stock_minimo          numeric(12,3) not null default 0, -- en unidad base
+    alergenos             text[] not null default '{}'
+);
+
+-- Cómo llama cada proveedor a cada producto y cómo se convierte a unidad base.
+-- Ejemplo: "Huevo L docena" -> producto huevo (ud), factor 12.
+create table producto_proveedor (
+    id                    serial primary key,
+    producto_id           int not null references producto(id),
+    proveedor_id          int not null references proveedor(id),
+    nombre_en_documento   text not null,
+    codigo_proveedor      text,
+    unidad_compra         text not null,                    -- kg, caja, docena, l, ud...
+    factor_a_base         numeric(12,4) not null check (factor_a_base > 0),
+    unique (proveedor_id, nombre_en_documento)
+);
+
+-- ---------------------------------------------------------------------------
+-- Pedidos (fase 2: agente de compras). Va antes de los documentos porque
+-- el albarán se enlaza al pedido que lo originó.
+-- ---------------------------------------------------------------------------
+
+create table pedido (
+    id                    serial primary key,
+    proveedor_id          int not null references proveedor(id),
+    fecha                 date not null,
+    fecha_entrega_prevista date,
+    estado                text not null default 'propuesto'
+                          check (estado in ('propuesto', 'aprobado', 'correo_aprobado',
+                                            'enviado', 'recibido', 'cancelado')),
+    importe_estimado      numeric(12,2),
+    explicacion           text,                             -- por qué este proveedor y cantidad
+    es_simulado           boolean not null default true,
+    creado_en             timestamptz not null default now()
+);
+
+create table pedido_linea (
+    id                    serial primary key,
+    pedido_id             int not null references pedido(id) on delete cascade,
+    producto_id           int not null references producto(id),
+    cantidad              numeric(12,3) not null check (cantidad > 0),
+    unidad_compra         text not null,
+    precio_estimado       numeric(12,4)
+);
+
+-- ---------------------------------------------------------------------------
+-- Documentos de compra: facturas (F) y albaranes (A) en una sola tabla.
+-- Un albarán apunta a la factura que lo agrupa (factura a mes vencido).
+-- ---------------------------------------------------------------------------
+
+create table documento_compra (
+    id                    serial primary key,
+    tipo                  char(1) not null check (tipo in ('F', 'A')),
+    proveedor_id          int not null references proveedor(id),
+    numero                text not null,
+    fecha                 date not null,
+    fecha_vencimiento     date,                             -- solo facturas
+    base_imponible        numeric(12,2),                    -- puede faltar en albaranes sin valorar
+    total_iva             numeric(12,2),
+    total                 numeric(12,2),
+    factura_id            int references documento_compra(id),
+    pedido_id             int references pedido(id),
+    estado                text not null default 'pendiente'
+                          check (estado in ('pendiente', 'validado', 'rechazado')),
+    foto_ruta             text,                             -- copia local o en Supabase Storage
+    foto_drive_id         text,                             -- id del archivo en Google Drive (fase 1)
+    lectura               jsonb,                            -- modelo, coste, tiempo y salida en bruto
+    es_simulado           boolean not null default true,
+    creado_en             timestamptz not null default now(),
+    validado_en           timestamptz,
+    unique (proveedor_id, tipo, numero),
+    check (tipo = 'A' or factura_id is null),
+    check (tipo = 'F' or fecha_vencimiento is null)
+);
+
+create index documento_compra_cruce_idx on documento_compra (proveedor_id, tipo, fecha);
+
+create table linea (
+    id                    serial primary key,
+    documento_id          int not null references documento_compra(id) on delete cascade,
+    orden                 int not null,
+    descripcion_original  text not null,                    -- tal cual aparece en el papel
+    producto_id           int references producto(id),      -- vacío hasta normalizar
+    cantidad              numeric(12,3) not null,
+    unidad                text,
+    precio_unitario       numeric(12,4),                    -- vacío en albaranes sin valorar
+    descuento_pct         numeric(5,2) not null default 0,
+    iva_pct               numeric(4,1),
+    importe               numeric(12,2),
+    albaran_numero        text,                             -- en facturas que detallan por albarán
+    unique (documento_id, orden)
+);
+
+-- ---------------------------------------------------------------------------
+-- Escandallo, ventas y mermas
+-- ---------------------------------------------------------------------------
+
+create table receta (
+    id                    serial primary key,
+    nombre                text not null unique,
+    categoria             text not null,
+    raciones              numeric(6,2) not null default 1,
+    precio_venta          numeric(10,2),                    -- con IVA, ficticio
+    es_simulado           boolean not null default true
+);
+
+create table receta_ingrediente (
+    receta_id             int not null references receta(id) on delete cascade,
+    producto_id           int not null references producto(id),
+    cantidad              numeric(12,3) not null check (cantidad > 0),
+    unidad                text not null check (unidad in ('g', 'ml', 'ud')),
+    primary key (receta_id, producto_id)
+);
+
+create table venta (
+    id                    serial primary key,
+    fecha_hora            timestamptz not null,
+    receta_id             int not null references receta(id),
+    cantidad              int not null check (cantidad > 0),
+    importe               numeric(10,2) not null,
+    origen                text not null default 'simulado'
+                          check (origen in ('simulado', 'publico', 'tpv'))
+);
+
+create table merma (
+    id                    serial primary key,
+    fecha                 date not null,
+    producto_id           int not null references producto(id),
+    cantidad              numeric(12,3) not null check (cantidad > 0), -- en unidad base
+    motivo                text not null,
+    puesto                text,                             -- cocina, barra... nunca una persona
+    es_simulado           boolean not null default true
+);
+
+-- ---------------------------------------------------------------------------
+-- Pagos a proveedores (fase 3). factura_id vacío = pago que no cuadra todavía.
+-- ---------------------------------------------------------------------------
+
+create table pago (
+    id                    serial primary key,
+    proveedor_id          int not null references proveedor(id),
+    factura_id            int references documento_compra(id),
+    fecha                 date not null,
+    importe               numeric(12,2) not null,
+    forma                 text not null
+                          check (forma in ('transferencia', 'domiciliacion', 'tarjeta', 'efectivo')),
+    referencia            text,
+    origen                text not null default 'manual' check (origen in ('manual', 'csv')),
+    es_simulado           boolean not null default true
+);
+
+-- ---------------------------------------------------------------------------
+-- Bandeja de aprobación: nada entra en costes ni sale sin una decisión humana.
+-- ---------------------------------------------------------------------------
+
+create table aprobacion (
+    id                    serial primary key,
+    tipo                  text not null
+                          check (tipo in ('documento', 'pedido', 'correo', 'tarea')),
+    entidad_id            int not null,                     -- id en la tabla del tipo
+    estado                text not null default 'pendiente'
+                          check (estado in ('pendiente', 'aprobado', 'editado', 'rechazado')),
+    propuesta             jsonb not null,                   -- lo que propuso la IA
+    decision              jsonb,                            -- lo que quedó tras la revisión
+    decidido_por          text,
+    creado_en             timestamptz not null default now(),
+    decidido_en           timestamptz
+);
+
+create index aprobacion_pendiente_idx on aprobacion (estado, tipo) where estado = 'pendiente';
+
+-- ---------------------------------------------------------------------------
+-- Vistas
+-- ---------------------------------------------------------------------------
+
+-- Precio por unidad base, producto, proveedor y fecha, solo de documentos validados.
+-- Para no contar dos veces una compra, se usan los albaranes y las facturas
+-- que no agrupan albaranes.
+create view precio_compra as
+select
+    l.producto_id,
+    d.proveedor_id,
+    d.fecha,
+    d.tipo,
+    d.id as documento_id,
+    round(l.precio_unitario * (1 - l.descuento_pct / 100) / pp.factor_a_base, 4)
+        as precio_unidad_base
+from linea l
+join documento_compra d on d.id = l.documento_id
+join producto_proveedor pp
+  on pp.proveedor_id = d.proveedor_id and pp.nombre_en_documento = l.descripcion_original
+where d.estado = 'validado'
+  and l.precio_unitario is not null
+  and l.producto_id is not null
+  and (d.tipo = 'A'
+       or not exists (select 1 from documento_compra a where a.factura_id = d.id));
+
+-- Cruce de la factura a mes vencido con los albaranes que agrupa, por importe.
+create view cruce_factura_albaranes as
+select
+    f.id as factura_id,
+    f.proveedor_id,
+    f.numero as factura_numero,
+    f.base_imponible as base_factura,
+    count(a.id) as albaranes,
+    count(a.id) filter (where a.base_imponible is null) as albaranes_sin_valorar,
+    sum(a.base_imponible) as base_albaranes,
+    f.base_imponible - sum(a.base_imponible) as diferencia  -- null si falta algún importe
+from documento_compra f
+join documento_compra a on a.factura_id = f.id
+where f.tipo = 'F'
+group by f.id;
+
+-- El mismo cruce por producto y cantidad. Sirve también con albaranes sin valorar.
+create view cruce_factura_albaranes_cantidades as
+with en_factura as (
+    select d.id as factura_id, l.producto_id, sum(l.cantidad) as cantidad
+    from documento_compra d join linea l on l.documento_id = d.id
+    where d.tipo = 'F' and exists (select 1 from documento_compra a where a.factura_id = d.id)
+    group by 1, 2
+), en_albaranes as (
+    select a.factura_id, l.producto_id, sum(l.cantidad) as cantidad
+    from documento_compra a join linea l on l.documento_id = a.id
+    where a.tipo = 'A' and a.factura_id is not null
+    group by 1, 2
+)
+select
+    coalesce(f.factura_id, a.factura_id) as factura_id,
+    coalesce(f.producto_id, a.producto_id) as producto_id,
+    coalesce(f.cantidad, 0) as cantidad_factura,
+    coalesce(a.cantidad, 0) as cantidad_albaranes,
+    coalesce(f.cantidad, 0) - coalesce(a.cantidad, 0) as diferencia
+from en_factura f
+full join en_albaranes a on a.factura_id = f.factura_id and a.producto_id = f.producto_id;
+
+commit;

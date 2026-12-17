@@ -1,0 +1,35 @@
+nombre,categoria,unidad_base,iva_pct,stock_minimo,alergenos
+aguacate,fruta y verdura,kg,4,3,
+tomate,fruta y verdura,kg,4,4,
+naranja,fruta y verdura,kg,4,10,
+fresa,fruta y verdura,kg,4,1,
+arándano,fruta y verdura,kg,4,0.5,
+plátano,fruta y verdura,kg,4,2,
+espinaca,fruta y verdura,kg,4,1,
+cebolla,fruta y verdura,kg,4,2,
+pimiento rojo,fruta y verdura,kg,4,1,
+limón,fruta y verdura,kg,4,1,
+leche entera,lácteos,l,4,12,leche
+nata 35%,lácteos,l,10,2,leche
+mantequilla,lácteos,kg,10,1,leche
+queso crema,lácteos,kg,10,1,leche
+yogur griego,lácteos,kg,10,2,leche
+queso feta,lácteos,kg,10,0.5,leche
+pan de masa madre,panadería,ud,4,6,gluten
+brioche,panadería,ud,4,12,gluten|huevo|leche
+croissant,panadería,ud,10,12,gluten|huevo|leche
+pan de molde,panadería,ud,4,2,gluten
+café en grano,bebidas,kg,10,2,
+té verde,bebidas,kg,10,0.2,
+cacao en polvo,bebidas,kg,10,0.5,
+huevo,despensa,ud,4,60,huevo
+harina de trigo,despensa,kg,4,5,gluten
+azúcar,despensa,kg,10,3,
+aceite de oliva virgen extra,despensa,l,4,3,
+jamón cocido,charcutería,kg,10,1,
+salmón ahumado,charcutería,kg,10,0.5,pescado
+bacon,charcutería,kg,10,1,
+sirope de arce,despensa,l,10,0.5,
+granola,despensa,kg,10,1,gluten|frutos de cáscara
+detergente lavavajillas,limpieza,l,21,5,
+servilletas,limpieza,ud,21,500,

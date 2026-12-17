@@ -1,0 +1,89 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC 2026-04417",
+  "fecha": "2026-11-10",
+  "fecha_vencimiento": "2026-12-10",
+  "base_imponible": 377.3,
+  "total_iva": 48.99,
+  "total": 426.29,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 8.0,
+      "unidad": "docena",
+      "precio_unitario": 2.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 23.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 19.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 6.9,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 100.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 47.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 171.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 2.15,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 8.6,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc17",
+  "imagen": "imagenes/doc17.jpg",
+  "plantilla": "clasica",
+  "variante": "sello",
+  "es_simulado": true
+}

@@ -1,0 +1,69 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HV/2026/1355",
+  "fecha": "2026-12-11",
+  "fecha_vencimiento": "2027-01-10",
+  "base_imponible": 45.6,
+  "total_iva": 1.82,
+  "total": 47.42,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 4.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 13.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 6.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 1.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 13.5,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 9.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.8,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc14",
+  "imagen": "imagenes/doc14.jpg",
+  "plantilla": "clasica",
+  "variante": "rotada",
+  "es_simulado": true
+}
