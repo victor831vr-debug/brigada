@@ -10,7 +10,11 @@ calcula el coste de cada plato y, más adelante, propone los pedidos del día.
 
 ## Estado
 
-**Fase 0, base.** Hay esquema de datos, 20 facturas y albaranes ficticios con su verdad
+**Fase 1, en curso: app de captura.** Foto de una factura o albarán desde el móvil, lectura con
+Claude y bandeja de revisión y aprobación (ver «Probar la app de captura»). La subida de las fotos
+a Google Drive llega en un cambio aparte.
+
+**Fase 0, base (hecha).** Hay esquema de datos, 20 facturas y albaranes ficticios con su verdad
 etiquetada, 10 recetas, el lector con Claude y el script que mide cuánto acierta cada modelo.
 
 | Fase | Qué llega |
@@ -77,6 +81,62 @@ psql "$DATABASE_URL" -f comanda/db/schema.sql -f /tmp/semilla.sql
 Para el test del esquema, define `COMANDA_TEST_DATABASE_URL` con una base vacía que se pueda
 borrar; sin esa variable el test se salta.
 
+## Probar la app de captura
+
+La app (Streamlit) tiene dos pantallas: **Capturar** (foto, lectura) y **Bandeja** (revisar,
+corregir y aprobar). Hasta que apruebas un documento no cuenta en ningún coste.
+
+### 1. Base de datos
+
+Necesitas un Postgres 15 o superior con el esquema cargado. Dos caminos:
+
+- **Supabase** (el de uso real): sigue [docs/supabase.md](docs/supabase.md).
+- **Postgres local** (para probar): `createdb comanda && psql comanda -f comanda/db/schema.sql`.
+
+### 2. Variables de entorno
+
+| Variable | Para qué |
+|---|---|
+| `DATABASE_URL` | Cadena de conexión a Postgres |
+| `COMANDA_PIN` | PIN de acceso a la app (obligatorio) |
+| `ANTHROPIC_API_KEY` | Lectura real con Claude. Sin ella, la app arranca en **modo demo** |
+| `COMANDA_LECTOR` | `claude` o `demo`; por defecto, `claude` si hay clave y `demo` si no |
+| `COMANDA_FOTOS` | Carpeta de las copias locales de fotos (por defecto `fotos/`) |
+
+En un Codespace, defínelas como **secretos de Codespaces** (Settings → Codespaces → Secrets de
+tu cuenta de GitHub, con acceso a este repositorio) y reinicia el Codespace para que las vea.
+En local, copia `.env.example` a `.env`.
+
+### 3. Comprobar y arrancar
+
+```bash
+pip install -e ".[dev]"
+python -m comanda.comprobar        # revisa variables, conexión y esquema; no muestra ningún valor
+python -m comanda.comprobar --guardar   # igual, y sube un informe sin datos sensibles a la rama «diagnostico»
+streamlit run app/Capturar.py
+```
+
+El **modo demo** no llama a ningún modelo: devuelve datos ficticios (si subes una de las 20
+imágenes de `datos/sinteticos/documentos/imagenes/`, devuelve la suya). Sirve para ver el circuito
+sin gastar nada.
+
+### 4. Abrirla desde el móvil con un Codespace
+
+1. Arranca la app en la terminal del Codespace (paso anterior).
+2. Abre la pestaña **Ports** (Puertos) y localiza el puerto **8501**. Déjalo en **Private**:
+   en público cualquiera con la URL podría gastar tu clave de la API.
+3. Copia la URL del puerto 8501 y ábrela en el navegador del móvil. Pedirá iniciar sesión en
+   GitHub y luego el PIN de la app. Es HTTPS, necesario para que el móvil deje usar la cámara.
+4. En **Capturar**, pulsa el selector y elige hacer foto. Luego **Leer y enviar a la bandeja**.
+5. En **Bandeja**, revisa, corrige y pulsa **Aprobar**.
+
+Si la subida de la foto falla con un error 403 detrás del proxy de Codespaces, arranca con
+`streamlit run app/Capturar.py --server.enableXsrfProtection false --server.enableCORS false`
+(esto desactiva dos protecciones: úsalo solo con el puerto en privado).
+
+Las fotos de iPhone en formato HEIC no se admiten; el navegador suele convertirlas a JPEG al
+elegir «Hacer foto». Si no, en Ajustes → Cámara → Formatos, elige «Más compatible».
+
 ## Qué hay dentro
 
 ```
@@ -85,7 +145,11 @@ comanda/
   db/semilla.py         carga los datos ficticios en la base
   modelos.py            contrato de salida del lector (Pydantic)
   lector/extraer.py     única puerta a Claude: foto -> documento estructurado, coste y tiempo
-  almacen/fotos.py      dónde se guardan las fotos (local ahora, Google Drive en la fase 1)
+  almacen/fotos.py      dónde se guardan las fotos (local ahora, Google Drive en un cambio aparte)
+  captura/              foto -> lectura -> bandeja: validación, base de datos y servicio
+  comprobar.py          `python -m comanda.comprobar`: revisa la configuración
+app/                    pantallas de Streamlit: Capturar y Bandeja
+docs/                   guías de puesta en marcha (Supabase)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
   sinteticos/           generador reproducible de facturas y albaranes
 datos/sinteticos/       proveedores, productos, catálogo, recetas y documentos (SIMULADOS)

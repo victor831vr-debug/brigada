@@ -1,0 +1,27 @@
+"""Preparación de la foto antes de enviarla al lector."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from PIL import Image, ImageOps
+
+LADO_MAX = 2000  # px. Basta para leer un albarán y deja la imagen muy por debajo del límite de la API.
+
+
+def sha256(ruta: Path) -> str:
+    return hashlib.sha256(Path(ruta).read_bytes()).hexdigest()
+
+
+def reducir(origen: Path, destino: Path, lado_max: int = LADO_MAX) -> Path:
+    """Corrige la rotación guardada por el móvil (EXIF), reduce y guarda como JPEG.
+
+    El original no se toca: es el que va a Drive.
+    """
+    with Image.open(origen) as im:
+        im = ImageOps.exif_transpose(im)
+        im.thumbnail((lado_max, lado_max))
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        im.convert("RGB").save(destino, "JPEG", quality=85)
+    return destino

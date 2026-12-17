@@ -1,0 +1,60 @@
+"""Pantalla de captura: foto de una factura o albarán -> lectura -> bandeja."""
+
+import tempfile
+from pathlib import Path
+
+import streamlit as st
+from comun import almacen_local, almacen_nube, conexion, configurar, lector
+
+from comanda.captura import repositorio, servicio
+
+configurar("Capturar")
+
+st.title("Capturar")
+st.caption("Haz la foto del albarán o la factura. Se lee y queda en la bandeja para que la revises: "
+           "hasta que la apruebes no cuenta en ningún coste.")
+
+clave = st.session_state.setdefault("_clave_subida", 0)
+fotos = st.file_uploader(
+    "Foto del documento", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
+    key=f"fotos_{clave}", help="En el móvil, elige «Hacer foto» o «Cámara».")
+
+with st.expander("Opciones"):
+    modelo = st.radio("Modelo de lectura", ["haiku", "sonnet"], horizontal=True,
+                      help="Haiku es unas 19 veces más barato. Si lee mal, relee con Sonnet desde la bandeja.")
+
+if st.button("Leer y enviar a la bandeja", type="primary", disabled=not fotos, use_container_width=True):
+    resultados = []
+    barra = st.progress(0.0)
+    with conexion() as conn:
+        for i, foto in enumerate(fotos, start=1):
+            with tempfile.TemporaryDirectory() as tmp:
+                ruta = Path(tmp) / f"subida{Path(foto.name).suffix.lower() or '.jpg'}"
+                ruta.write_bytes(foto.getvalue())
+                doc_id = servicio.registrar_foto(
+                    conn, ruta, lector(), almacen_local(), almacen_nube(), modelo)
+            d = repositorio.cargar(conn, doc_id)
+            repetida = repositorio.misma_foto(conn, d["foto_sha256"], doc_id)
+            resultados.append((foto.name, d, repetida))
+            barra.progress(i / len(fotos))
+    st.session_state["_resultados"] = resultados
+    st.session_state["_clave_subida"] = clave + 1  # vacía el selector de fotos
+    st.rerun()
+
+for nombre, d, repetida in st.session_state.pop("_resultados", []):
+    intento = (d["lectura"] or {}).get("intentos", [{}])[-1]
+    if intento.get("error"):
+        st.error(f"**{nombre}**: no se pudo leer ({intento['error']}). Está en la bandeja para "
+                 "rellenarlo a mano o releerlo.")
+    else:
+        st.success(f"**{nombre}**: {d['proveedor_leido'] or 'proveedor ?'} · "
+                   f"{d['numero'] or 'sin número'} · {len(d['lineas'])} líneas "
+                   f"({intento.get('coste_usd', 0):.4f} $, {intento.get('segundos', 0):.1f} s)")
+    if repetida:
+        st.warning(f"**{nombre}**: esta foto ya se había subido (documento #{repetida[0]['id']}).")
+    if not d["foto_drive_id"] and almacen_nube() is not None:
+        st.warning(f"**{nombre}**: no se pudo copiar a Google Drive. Queda la copia local.")
+
+with conexion() as conn:
+    n = len(repositorio.pendientes(conn))
+st.page_link("pages/1_Bandeja.py", label=f"Bandeja: {n} pendiente{'s' if n != 1 else ''}", icon="📥")

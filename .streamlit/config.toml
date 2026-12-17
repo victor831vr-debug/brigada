@@ -1,0 +1,9 @@
+[server]
+maxUploadSize = 30        # MB por foto; una foto de móvil pesa 3-8 MB
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"   # sin el botón «Deploy»

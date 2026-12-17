@@ -1,0 +1,220 @@
+"""Acceso a la base de datos de la captura. Cada función recibe una conexión abierta."""
+
+from __future__ import annotations
+
+import unicodedata
+from datetime import date
+from typing import Any
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+from comanda.captura.validacion import campos_corregidos
+from comanda.lector.extraer import Lectura
+from comanda.modelos import DocumentoLeido, LineaLeida
+
+
+class DocumentoDuplicado(Exception):
+    """Ya existe un documento validado de ese proveedor con el mismo tipo y número."""
+
+
+def _norm(texto: str | None) -> str:
+    t = unicodedata.normalize("NFKD", texto or "")
+    return "".join(c for c in t if not unicodedata.combining(c)).casefold().strip()
+
+
+def _fecha(texto: str | None) -> date | None:
+    try:
+        return date.fromisoformat((texto or "").strip())
+    except ValueError:
+        return None
+
+
+# --------------------------------------------------------------------------- proveedores
+
+def listar_proveedores(conn) -> list[dict]:
+    return conn.execute("select id, nombre, cif from proveedor order by nombre").fetchall()
+
+
+def buscar_proveedor(conn, nombre: str | None, cif: str | None) -> int | None:
+    """Empareja el proveedor leído con uno existente: primero por CIF, luego por nombre."""
+    provs = listar_proveedores(conn)
+    if cif:
+        for p in provs:
+            if p["cif"] and _norm(p["cif"]) == _norm(cif):
+                return p["id"]
+    if nombre:
+        for p in provs:
+            if _norm(p["nombre"]) == _norm(nombre):
+                return p["id"]
+    return None
+
+
+def crear_proveedor(conn, nombre: str, cif: str | None) -> int:
+    fila = conn.execute(
+        "insert into proveedor (nombre, cif, es_simulado) values (%s, %s, false) returning id",
+        (nombre.strip(), (cif or "").strip() or None)).fetchone()
+    return fila["id"]
+
+
+# --------------------------------------------------------------------------- captura
+
+def crear_captura(conn, *, foto_ruta: str, foto_sha256: str, foto_drive_id: str | None = None,
+                  origen: str = "foto") -> int:
+    """Crea el documento pendiente en cuanto llega la foto, antes de leerla."""
+    fila = conn.execute(
+        "insert into documento_compra (estado, origen, foto_ruta, foto_drive_id, foto_sha256, es_simulado) "
+        "values ('pendiente', %s, %s, %s, %s, false) returning id",
+        (origen, foto_ruta, foto_drive_id, foto_sha256)).fetchone()
+    return fila["id"]
+
+
+def _intento(lectura: Lectura, modelo_clave: str) -> dict:
+    return {"modelo": lectura.modelo, "clave": modelo_clave, "tokens_entrada": lectura.tokens_entrada,
+            "tokens_salida": lectura.tokens_salida, "segundos": round(lectura.segundos, 2),
+            "coste_usd": round(lectura.coste_usd, 6), "error": lectura.error}
+
+
+def guardar_lectura(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -> None:
+    """Guarda lo leído como pendiente y deja una propuesta en la bandeja.
+
+    Si ya había una propuesta pendiente (se relee con otro modelo), la sustituye.
+    Si la lectura falló, el documento queda igualmente en la bandeja para rellenarlo a mano.
+    """
+    previa = conn.execute("select lectura from documento_compra where id = %s", (doc_id,)).fetchone()
+    intentos = (previa["lectura"] or {}).get("intentos", []) if previa else []
+    intentos.append(_intento(lectura, modelo_clave))
+
+    doc = lectura.documento
+    conn.execute("delete from linea where documento_id = %s", (doc_id,))
+    if doc is None:
+        conn.execute("update documento_compra set lectura = %s where id = %s",
+                     (Jsonb({"intentos": intentos}), doc_id))
+        propuesta: dict[str, Any] = {}
+    else:
+        prov_id = buscar_proveedor(conn, doc.proveedor_nombre, doc.proveedor_cif)
+        conn.execute(
+            "update documento_compra set tipo = %s, proveedor_id = %s, numero = %s, fecha = %s, "
+            "fecha_vencimiento = %s, base_imponible = %s, total_iva = %s, total = %s, "
+            "proveedor_leido = %s, cif_leido = %s, lectura = %s where id = %s",
+            (doc.tipo, prov_id, doc.numero or None, _fecha(doc.fecha),
+             _fecha(doc.fecha_vencimiento) if doc.tipo == "F" else None,
+             doc.base_imponible, doc.total_iva, doc.total, doc.proveedor_nombre, doc.proveedor_cif,
+             Jsonb({"intentos": intentos}), doc_id))
+        _insertar_lineas(conn, doc_id, doc.lineas)
+        propuesta = doc.model_dump()
+
+    conn.execute("delete from aprobacion where tipo = 'documento' and entidad_id = %s and estado = 'pendiente'",
+                 (doc_id,))
+    conn.execute("insert into aprobacion (tipo, entidad_id, propuesta) values ('documento', %s, %s)",
+                 (doc_id, Jsonb(propuesta)))
+
+
+def anotar_intento(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -> None:
+    """Registra una relectura fallida sin tocar lo que ya había leído."""
+    previa = conn.execute("select lectura from documento_compra where id = %s", (doc_id,)).fetchone()
+    intentos = (previa["lectura"] or {}).get("intentos", [])
+    intentos.append(_intento(lectura, modelo_clave))
+    conn.execute("update documento_compra set lectura = %s where id = %s", (Jsonb({"intentos": intentos}), doc_id))
+
+
+def _insertar_lineas(conn, doc_id: int, lineas: list[LineaLeida]) -> None:
+    for orden, ln in enumerate(lineas, start=1):
+        conn.execute(
+            "insert into linea (documento_id, orden, descripcion_original, cantidad, unidad, "
+            "precio_unitario, descuento_pct, iva_pct, importe, albaran_numero) "
+            "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (doc_id, orden, ln.descripcion, ln.cantidad, ln.unidad, ln.precio_unitario,
+             ln.descuento_pct or 0, ln.iva_pct, ln.importe, ln.albaran_numero))
+
+
+def marcar_foto_nube(conn, doc_id: int, drive_id: str) -> None:
+    conn.execute("update documento_compra set foto_drive_id = %s where id = %s", (drive_id, doc_id))
+
+
+# --------------------------------------------------------------------------- bandeja
+
+def pendientes(conn) -> list[dict]:
+    return conn.execute(
+        "select d.id, d.tipo, d.numero, d.fecha, d.creado_en, d.proveedor_leido, p.nombre as proveedor, "
+        "       (d.lectura->'intentos'->-1->>'error') as error_lectura "
+        "from documento_compra d left join proveedor p on p.id = d.proveedor_id "
+        "where d.estado = 'pendiente' order by d.creado_en").fetchall()
+
+
+def cargar(conn, doc_id: int) -> dict | None:
+    """Cabecera, líneas y propuesta original de un documento."""
+    cab = conn.execute(
+        "select d.*, p.nombre as proveedor from documento_compra d "
+        "left join proveedor p on p.id = d.proveedor_id where d.id = %s", (doc_id,)).fetchone()
+    if cab is None:
+        return None
+    cab["lineas"] = conn.execute(
+        "select descripcion_original, cantidad, unidad, precio_unitario, descuento_pct, iva_pct, "
+        "importe, albaran_numero from linea where documento_id = %s order by orden", (doc_id,)).fetchall()
+    ap = conn.execute(
+        "select propuesta from aprobacion where tipo = 'documento' and entidad_id = %s "
+        "order by id desc limit 1", (doc_id,)).fetchone()
+    cab["propuesta"] = ap["propuesta"] if ap else {}
+    return cab
+
+
+def duplicados(conn, proveedor_id: int | None, tipo: str, numero: str, excluir_id: int,
+               solo_validados: bool = False) -> list[dict]:
+    """Otros documentos con el mismo proveedor, tipo y número.
+
+    Para avisar en la bandeja se cuentan también los pendientes; para bloquear la
+    aprobación, solo los ya validados.
+    """
+    if not proveedor_id or not numero:
+        return []
+    estados = "= 'validado'" if solo_validados else "<> 'rechazado'"
+    return conn.execute(
+        "select id, estado, fecha from documento_compra "
+        f"where proveedor_id = %s and tipo = %s and numero = %s and id <> %s and estado {estados}",
+        (proveedor_id, tipo, numero, excluir_id)).fetchall()
+
+
+def misma_foto(conn, sha: str, excluir_id: int) -> list[dict]:
+    return conn.execute(
+        "select id, estado from documento_compra where foto_sha256 = %s and id <> %s and estado <> 'rechazado'",
+        (sha, excluir_id)).fetchall()
+
+
+def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidido_por: str = "usuario") -> list[str]:
+    """Valida el documento con la versión corregida por la persona. Devuelve los campos que cambió."""
+    if duplicados(conn, proveedor_id, final.tipo, final.numero, doc_id, solo_validados=True):
+        raise DocumentoDuplicado(f"Ya existe la {final.tipo} {final.numero} de ese proveedor.")
+    ap = conn.execute(
+        "select id, propuesta from aprobacion where tipo = 'documento' and entidad_id = %s "
+        "and estado = 'pendiente' order by id desc limit 1", (doc_id,)).fetchone()
+    propuesta = ap["propuesta"] if ap else {}
+    final_dict = final.model_dump()
+    cambios = campos_corregidos(propuesta, final_dict) if propuesta else ["sin lectura previa"]
+
+    try:
+        conn.execute(
+            "update documento_compra set tipo = %s, proveedor_id = %s, numero = %s, fecha = %s, "
+            "fecha_vencimiento = %s, base_imponible = %s, total_iva = %s, total = %s, "
+            "estado = 'validado', validado_en = now() where id = %s",
+            (final.tipo, proveedor_id, final.numero.strip(), _fecha(final.fecha),
+             _fecha(final.fecha_vencimiento) if final.tipo == "F" else None,
+             final.base_imponible, final.total_iva, final.total, doc_id))
+    except psycopg.errors.UniqueViolation as exc:
+        raise DocumentoDuplicado(f"Ya existe la {final.tipo} {final.numero} de ese proveedor.") from exc
+    conn.execute("delete from linea where documento_id = %s", (doc_id,))
+    _insertar_lineas(conn, doc_id, final.lineas)
+    if ap:
+        conn.execute(
+            "update aprobacion set estado = %s, decision = %s, decidido_por = %s, decidido_en = now() "
+            "where id = %s",
+            ("editado" if cambios else "aprobado", Jsonb({"documento": final_dict, "campos_corregidos": cambios}),
+             decidido_por, ap["id"]))
+    return cambios
+
+
+def rechazar(conn, doc_id: int, decidido_por: str = "usuario") -> None:
+    conn.execute("update documento_compra set estado = 'rechazado' where id = %s", (doc_id,))
+    conn.execute(
+        "update aprobacion set estado = 'rechazado', decidido_por = %s, decidido_en = now() "
+        "where tipo = 'documento' and entidad_id = %s and estado = 'pendiente'", (decidido_por, doc_id))

@@ -87,3 +87,34 @@ Decisión: tabla `aprobacion` con lo que propuso la IA y lo que quedó tras la r
 documentos leídos entran como `pendiente` y solo los `validado` alimentan precios y costes.
 
 Consecuencias: cada corrección queda guardada y sirve para medir y mejorar el lector.
+
+## 006 · App de captura: Streamlit, foto nativa y bandeja con avisos
+
+Fecha: 2026-12-17 · Estado: aceptada (aprobada por Victor) · **borrador de redacción**
+
+Contexto: hace falta una app usable desde el móvil que reciba la foto de una factura o albarán,
+la lea y deje las líneas en la bandeja para revisarlas.
+
+Decisión:
+- Streamlit con dos pantallas (Capturar y Bandeja) y acceso con PIN.
+- La foto se sube con el selector de archivos, que en el móvil abre la cámara nativa a
+  resolución completa. Antes de leerla se corrige la rotación y se reduce a 2000 px.
+- El documento se crea como `pendiente` en cuanto llega la foto; la lectura rellena cabecera y
+  líneas. Si la lectura falla, el documento entra igualmente en la bandeja para rellenarlo a mano.
+- La validación mínima da avisos (líneas contra base, base más IVA contra total, importe de
+  línea, duplicados, fechas) y solo bloquea si falta proveedor, número o fecha.
+- Al aprobar se guarda la lectura original y la versión corregida, con la lista de campos
+  corregidos: es la tasa real de correcciones por campo.
+- En `documento_compra`, tipo, proveedor, número y fecha pueden faltar mientras está pendiente y
+  son obligatorios al validar. El número es único solo entre documentos validados.
+- Columna `origen` (foto, email, manual) y `correo_id`: preparan la entrada de facturas en PDF
+  desde el correo, que se cruzarán con los albaranes subidos a mano por proveedor y mes y se
+  detectarán como duplicados por proveedor, tipo y número. No está implementado.
+- RLS activado en todas las tablas y vistas con `security_invoker`, para que Supabase no las
+  exponga por su API REST. La app usa la conexión directa de Postgres.
+
+Alternativas: la cámara incrustada de Streamlit (baja resolución en móvil); bloquear la aprobación
+ante cualquier aviso (un papel puede estar mal sumado); una tabla aparte de capturas.
+
+Consecuencias: el original de la foto queda en una carpeta local hasta que se conecte Google
+Drive. Las líneas se guardan sin producto normalizado; eso es el paso siguiente de la fase 1.

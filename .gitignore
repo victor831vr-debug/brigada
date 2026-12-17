@@ -10,3 +10,8 @@ build/
 eval/resultados/simulado/
 # Documentos reales del local: nunca en este repositorio.
 datos/privados/
+
+# App de captura: copias locales de fotos y secretos de Streamlit.
+fotos/
+.streamlit/secrets.toml
+diagnostico/
