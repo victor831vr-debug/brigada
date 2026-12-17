@@ -78,10 +78,13 @@ create table pedido_linea (
 
 create table documento_compra (
     id                    serial primary key,
-    tipo                  char(1) not null check (tipo in ('F', 'A')),
-    proveedor_id          int not null references proveedor(id),
-    numero                text not null,
-    fecha                 date not null,
+    -- Mientras el documento está pendiente de revisión, tipo, proveedor, número y
+    -- fecha pueden faltar (lectura fallida o proveedor desconocido). Al validarlo
+    -- son obligatorios (ver documento_validado_completo).
+    tipo                  char(1) check (tipo in ('F', 'A')),
+    proveedor_id          int references proveedor(id),
+    numero                text,
+    fecha                 date,
     fecha_vencimiento     date,                             -- solo facturas
     base_imponible        numeric(12,2),                    -- puede faltar en albaranes sin valorar
     total_iva             numeric(12,2),
@@ -90,16 +93,32 @@ create table documento_compra (
     pedido_id             int references pedido(id),
     estado                text not null default 'pendiente'
                           check (estado in ('pendiente', 'validado', 'rechazado')),
-    foto_ruta             text,                             -- copia local o en Supabase Storage
-    foto_drive_id         text,                             -- id del archivo en Google Drive (fase 1)
-    lectura               jsonb,                            -- modelo, coste, tiempo y salida en bruto
+    -- Cómo entró: foto hecha con la app, PDF recibido por correo (más adelante) o tecleado.
+    origen                text not null default 'foto' check (origen in ('foto', 'email', 'manual')),
+    correo_id             text,                             -- id del mensaje, si origen = 'email'
+    proveedor_leido       text,                             -- nombre y CIF tal como los leyó la IA,
+    cif_leido             text,                             --   por si el proveedor aún no existe
+    foto_ruta             text,                             -- copia local de la foto
+    foto_drive_id         text,                             -- id del archivo en Google Drive
+    foto_sha256           text,                             -- detecta la misma foto subida dos veces
+    lectura               jsonb,                            -- intentos de lectura: modelo, coste, tiempo
     es_simulado           boolean not null default true,
     creado_en             timestamptz not null default now(),
     validado_en           timestamptz,
-    unique (proveedor_id, tipo, numero),
     check (tipo = 'A' or factura_id is null),
-    check (tipo = 'F' or fecha_vencimiento is null)
+    check (tipo = 'F' or fecha_vencimiento is null),
+    constraint documento_validado_completo check (
+        estado <> 'validado'
+        or (tipo is not null and proveedor_id is not null and numero is not null and fecha is not null)
+    )
 );
+
+-- Un documento validado no puede repetirse. Los pendientes sí (misma foto subida dos veces):
+-- la bandeja lo avisa y se aprueba solo uno.
+create unique index documento_validado_unico on documento_compra (proveedor_id, tipo, numero)
+    where estado = 'validado';
+
+create index documento_foto_idx on documento_compra (foto_sha256);
 
 create index documento_compra_cruce_idx on documento_compra (proveedor_id, tipo, fecha);
 
@@ -260,5 +279,23 @@ select
     coalesce(f.cantidad, 0) - coalesce(a.cantidad, 0) as diferencia
 from en_factura f
 full join en_albaranes a on a.factura_id = f.factura_id and a.producto_id = f.producto_id;
+
+-- ---------------------------------------------------------------------------
+-- Seguridad. En Supabase todo lo que está en `public` se expone por su API REST.
+-- Sin políticas, RLS deja las tablas cerradas a esa API. La app se conecta con el
+-- usuario de Postgres (cadena DATABASE_URL), que no pasa por RLS.
+-- ---------------------------------------------------------------------------
+
+do $$
+declare t text;
+begin
+    for t in select tablename from pg_tables where schemaname = 'public' loop
+        execute format('alter table public.%I enable row level security', t);
+    end loop;
+end $$;
+
+alter view precio_compra set (security_invoker = true);
+alter view cruce_factura_albaranes set (security_invoker = true);
+alter view cruce_factura_albaranes_cantidades set (security_invoker = true);
 
 commit;
