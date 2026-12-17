@@ -69,10 +69,22 @@ def crear_captura(conn, *, foto_ruta: str, foto_sha256: str, foto_drive_id: str 
     return fila["id"]
 
 
-def _intento(lectura: Lectura, modelo_clave: str) -> dict:
-    return {"modelo": lectura.modelo, "clave": modelo_clave, "tokens_entrada": lectura.tokens_entrada,
-            "tokens_salida": lectura.tokens_salida, "segundos": round(lectura.segundos, 2),
-            "coste_usd": round(lectura.coste_usd, 6), "error": lectura.error}
+def _registrar_intento(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -> None:
+    """Guarda el intento de lectura (modelo, tiempo, tokens, coste, resultado) para las métricas."""
+    hubo_antes = conn.execute("select 1 from lectura_intento where documento_id = %s limit 1", (doc_id,)).fetchone()
+    conn.execute(
+        "insert into lectura_intento (documento_id, modelo, clave, es_relectura, segundos, tokens_entrada, "
+        "tokens_salida, coste_usd, resultado, error, tipo_detectado) "
+        "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        (doc_id, lectura.modelo, modelo_clave, bool(hubo_antes), round(lectura.segundos, 2), lectura.tokens_entrada,
+         lectura.tokens_salida, round(lectura.coste_usd, 6), "leida" if lectura.documento else "fallo",
+         lectura.error, lectura.documento.tipo if lectura.documento else None))
+
+
+def intentos(conn, doc_id: int) -> list[dict]:
+    return conn.execute(
+        "select modelo, clave, es_relectura, segundos, tokens_entrada, tokens_salida, coste_usd, resultado, error, "
+        "tipo_detectado, creado_en from lectura_intento where documento_id = %s order by id", (doc_id,)).fetchall()
 
 
 def guardar_lectura(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -> None:
@@ -81,26 +93,21 @@ def guardar_lectura(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -> N
     Si ya había una propuesta pendiente (se relee con otro modelo), la sustituye.
     Si la lectura falló, el documento queda igualmente en la bandeja para rellenarlo a mano.
     """
-    previa = conn.execute("select lectura from documento_compra where id = %s", (doc_id,)).fetchone()
-    intentos = (previa["lectura"] or {}).get("intentos", []) if previa else []
-    intentos.append(_intento(lectura, modelo_clave))
+    _registrar_intento(conn, doc_id, lectura, modelo_clave)
 
     doc = lectura.documento
     conn.execute("delete from linea where documento_id = %s", (doc_id,))
     if doc is None:
-        conn.execute("update documento_compra set lectura = %s where id = %s",
-                     (Jsonb({"intentos": intentos}), doc_id))
         propuesta: dict[str, Any] = {}
     else:
         prov_id = buscar_proveedor(conn, doc.proveedor_nombre, doc.proveedor_cif)
         conn.execute(
             "update documento_compra set tipo = %s, proveedor_id = %s, numero = %s, fecha = %s, "
             "fecha_vencimiento = %s, base_imponible = %s, total_iva = %s, total = %s, "
-            "proveedor_leido = %s, cif_leido = %s, lectura = %s where id = %s",
+            "proveedor_leido = %s, cif_leido = %s where id = %s",
             (doc.tipo, prov_id, doc.numero or None, _fecha(doc.fecha),
              _fecha(doc.fecha_vencimiento) if doc.tipo == "F" else None,
-             doc.base_imponible, doc.total_iva, doc.total, doc.proveedor_nombre, doc.proveedor_cif,
-             Jsonb({"intentos": intentos}), doc_id))
+             doc.base_imponible, doc.total_iva, doc.total, doc.proveedor_nombre, doc.proveedor_cif, doc_id))
         _insertar_lineas(conn, doc_id, doc.lineas)
         propuesta = doc.model_dump()
 
@@ -112,10 +119,7 @@ def guardar_lectura(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -> N
 
 def anotar_intento(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -> None:
     """Registra una relectura fallida sin tocar lo que ya había leído."""
-    previa = conn.execute("select lectura from documento_compra where id = %s", (doc_id,)).fetchone()
-    intentos = (previa["lectura"] or {}).get("intentos", [])
-    intentos.append(_intento(lectura, modelo_clave))
-    conn.execute("update documento_compra set lectura = %s where id = %s", (Jsonb({"intentos": intentos}), doc_id))
+    _registrar_intento(conn, doc_id, lectura, modelo_clave)
 
 
 def _insertar_lineas(conn, doc_id: int, lineas: list[LineaLeida]) -> None:
@@ -137,7 +141,8 @@ def marcar_foto_nube(conn, doc_id: int, drive_id: str) -> None:
 def pendientes(conn) -> list[dict]:
     return conn.execute(
         "select d.id, d.tipo, d.numero, d.fecha, d.creado_en, d.proveedor_leido, p.nombre as proveedor, "
-        "       (d.lectura->'intentos'->-1->>'error') as error_lectura "
+        "       (select li.error from lectura_intento li where li.documento_id = d.id "
+        "        order by li.id desc limit 1) as error_lectura "
         "from documento_compra d left join proveedor p on p.id = d.proveedor_id "
         "where d.estado = 'pendiente' order by d.creado_en").fetchall()
 
@@ -156,6 +161,7 @@ def cargar(conn, doc_id: int) -> dict | None:
         "select propuesta from aprobacion where tipo = 'documento' and entidad_id = %s "
         "order by id desc limit 1", (doc_id,)).fetchone()
     cab["propuesta"] = ap["propuesta"] if ap else {}
+    cab["intentos"] = intentos(conn, doc_id)
     return cab
 
 
@@ -183,6 +189,8 @@ def misma_foto(conn, sha: str, excluir_id: int) -> list[dict]:
 
 def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidido_por: str = "usuario") -> list[str]:
     """Valida el documento con la versión corregida por la persona. Devuelve los campos que cambió."""
+    if final.tipo not in ("F", "A"):
+        raise ValueError("Solo las facturas y los albaranes pueden aprobarse; el resto se archiva.")
     if duplicados(conn, proveedor_id, final.tipo, final.numero, doc_id, solo_validados=True):
         raise DocumentoDuplicado(f"Ya existe la {final.tipo} {final.numero} de ese proveedor.")
     ap = conn.execute(
@@ -218,3 +226,40 @@ def rechazar(conn, doc_id: int, decidido_por: str = "usuario") -> None:
     conn.execute(
         "update aprobacion set estado = 'rechazado', decidido_por = %s, decidido_en = now() "
         "where tipo = 'documento' and entidad_id = %s and estado = 'pendiente'", (decidido_por, doc_id))
+
+
+def archivar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int | None, decidido_por: str = "usuario") -> None:
+    """Guarda un presupuesto u otro documento sin que cuente como compra (estado «archivado»).
+
+    No entra en las vistas de precios ni de costes, que solo leen documentos validados.
+    """
+    conn.execute(
+        "update documento_compra set tipo = %s, proveedor_id = %s, numero = %s, fecha = %s, "
+        "fecha_vencimiento = null, base_imponible = %s, total_iva = %s, total = %s, estado = 'archivado' "
+        "where id = %s",
+        (final.tipo, proveedor_id, final.numero.strip() or None, _fecha(final.fecha),
+         final.base_imponible, final.total_iva, final.total, doc_id))
+    conn.execute("delete from linea where documento_id = %s", (doc_id,))
+    _insertar_lineas(conn, doc_id, final.lineas)
+    conn.execute(
+        "update aprobacion set estado = 'aprobado', decision = %s, decidido_por = %s, decidido_en = now() "
+        "where tipo = 'documento' and entidad_id = %s and estado = 'pendiente'",
+        (Jsonb({"accion": "archivar", "documento": final.model_dump()}), decidido_por, doc_id))
+
+
+def archivados(conn) -> list[dict]:
+    return conn.execute(
+        "select d.id, d.tipo, d.numero, d.creado_en, d.proveedor_leido, p.nombre as proveedor "
+        "from documento_compra d left join proveedor p on p.id = d.proveedor_id "
+        "where d.estado = 'archivado' order by d.creado_en desc").fetchall()
+
+
+def devolver_a_la_bandeja(conn, doc_id: int) -> None:
+    """Saca un documento archivado y lo vuelve a dejar pendiente, con una nueva propuesta de aprobación."""
+    previa = conn.execute(
+        "select decision from aprobacion where tipo = 'documento' and entidad_id = %s and decision is not null "
+        "order by id desc limit 1", (doc_id,)).fetchone()
+    propuesta = (previa["decision"] or {}).get("documento", {}) if previa else {}
+    conn.execute("update documento_compra set estado = 'pendiente' where id = %s and estado = 'archivado'", (doc_id,))
+    conn.execute("insert into aprobacion (tipo, entidad_id, propuesta) values ('documento', %s, %s)",
+                 (doc_id, Jsonb(propuesta)))

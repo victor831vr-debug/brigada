@@ -194,6 +194,11 @@ def comprobar_base(url: str) -> list[Resultado]:
             out.append(_r(ERROR, "Hay un esquema antiguo (de la fase 0): falta la columna documento_compra.origen. "
                                  "Dímelo y preparo una migración que no borre datos."))
             return out
+        tiene_intentos = conn.execute("select to_regclass('public.lectura_intento') as t").fetchone()["t"]
+        if not tiene_intentos:
+            out.append(_r(ERROR, "Falta la tabla de intentos de lectura (métricas y presupuestos). En Supabase, SQL "
+                                 "Editor: ejecuta comanda/db/migraciones/003_metricas_y_tipos.sql."))
+            return out
         out.append(_r(OK, "El esquema está aplicado."))
 
         sin_rls = [f["tablename"] for f in conn.execute(

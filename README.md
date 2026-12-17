@@ -83,8 +83,11 @@ borrar; sin esa variable el test se salta.
 
 ## Probar la app de captura
 
-La app (Streamlit) tiene dos pantallas: **Capturar** (foto, lectura) y **Bandeja** (revisar,
-corregir y aprobar). Hasta que apruebas un documento no cuenta en ningún coste.
+La app (Streamlit) tiene cuatro pantallas: **Capturar** (foto, lectura), **Bandeja** (revisar,
+corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura) y **Ajustes**
+(Google Drive). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
+facturas, albaranes, presupuestos y otros documentos: solo las facturas y los albaranes se pueden
+aprobar; los demás se archivan aparte y nunca entran en costes ni en precios.
 
 ### 1. Base de datos
 
@@ -148,7 +151,7 @@ comanda/
   modelos.py            contrato de salida del lector (Pydantic)
   lector/extraer.py     única puerta a Claude: foto -> documento estructurado, coste y tiempo
   almacen/              dónde se guardan las fotos: local (fotos.py) y Google Drive (drive.py, google_auth.py)
-  captura/              foto -> lectura -> bandeja: validación, base de datos y servicio
+  captura/              foto -> lectura -> bandeja: validación, base de datos, servicio y métricas
   comprobar.py          `python -m comanda.comprobar`: revisa la configuración
 app/                    pantallas de Streamlit: Capturar y Bandeja
 docs/                   guías de puesta en marcha (Supabase, Google Drive)

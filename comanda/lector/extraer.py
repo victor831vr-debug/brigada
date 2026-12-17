@@ -32,7 +32,10 @@ Recibes la foto de una factura o de un albarán de un proveedor y devuelves sus 
 
 Reglas:
 - Copia los textos tal cual aparecen (descripción, número de documento, nombre del proveedor).
-- tipo: "F" si es una factura, "A" si es un albarán o nota de entrega.
+- tipo: "F" si es una factura, "A" si es un albarán o nota de entrega, "P" si es un presupuesto,
+  proforma u oferta (aunque lleve importes y líneas), "O" para cualquier otro documento.
+  Fíjate en el título del documento; ante la duda entre factura y presupuesto, mira si dice
+  «factura» y lleva número de factura y fecha de emisión.
 - Fechas en formato AAAA-MM-DD. Si el año aparece con dos cifras, es 20XX.
 - Números con punto decimal (1.234,56 en el papel es 1234.56).
 - Si un dato no aparece en el documento, devuélvelo como null. No lo calcules ni lo inventes.

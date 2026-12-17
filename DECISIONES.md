@@ -146,3 +146,29 @@ Consecuencias: con la pantalla de consentimiento en modo prueba el permiso caduc
 reconectar (un toque). Publicar la aplicación lo evita; Google puede exigir antes una página de inicio y
 una política de privacidad (`docs/privacidad.md`). El token en la base es sensible: la base debe seguir
 siendo privada y con RLS.
+
+## 008 · Métricas por intento, avisos de totales y presupuestos fuera de las compras
+
+Fecha: 2026-12-17 · Estado: aceptada (aprobada por Victor tras una prueba desde el móvil) · **borrador de redacción**
+
+Contexto: la primera prueba real mostró tres cosas. Los tiempos y costes se guardaban dentro de un campo
+JSON sin pantalla; la bandeja decía «Todo cuadra» cuando faltaban base, IVA y total (la foto cubría
+solo una parte del documento); y un presupuesto entró como factura.
+
+Decisión:
+- Cada lectura o relectura es una fila de `lectura_intento` con modelo, segundos, tokens, coste,
+  resultado y tipo detectado. La pantalla Métricas da medias por modelo y por día, gasto, fallos,
+  relecturas y los campos que más se corrigen. Los intentos del modo demo no cuentan salvo que se pida.
+- «Todo cuadra» solo aparece si se comprobó algo (`n_comprobaciones` > 0) y salió bien. Sin totales,
+  avisa «No hay totales para comprobar: ¿la foto cubre todo el documento?». Un albarán sin importes
+  muestra una nota neutra.
+- Tipos P (presupuesto) y O (otro), detectados por el lector. Solo F y A pueden pasar a `validado`, y
+  lo exige también la base de datos. P y O se archivan (estado `archivado`) y se pueden devolver a la
+  bandeja. Como las vistas de precios y costes solo leen documentos validados, no entran nunca.
+
+Alternativas: seguir con el JSON (difícil de agregar); calcular las métricas al vuelo desde `lectura`;
+dejar que el aviso de totales fuese opcional; bloquear en la aplicación sin restricción en la base.
+
+Consecuencias: el prompt del lector cambió (nuevo criterio de tipo) y su efecto en la precisión aún no se
+ha medido con la clave real. La foto de un documento archivado va a `Comanda/Archivados/AAAA-MM/` en Drive.
+Un documento archivado por error se recupera desde la bandeja.

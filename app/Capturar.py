@@ -45,7 +45,8 @@ if st.button("Leer y enviar a la bandeja", type="primary", disabled=not fotos, u
     st.rerun()
 
 for nombre, d, repetida in st.session_state.pop("_resultados", []):
-    intento = (d["lectura"] or {}).get("intentos", [{}])[-1]
+    intento = {**d["intentos"][-1], "coste_usd": float(d["intentos"][-1]["coste_usd"]),
+               "segundos": float(d["intentos"][-1]["segundos"])} if d["intentos"] else {}
     if intento.get("error"):
         st.error(f"**{nombre}**: no se pudo leer ({intento['error']}). Está en la bandeja para "
                  "rellenarlo a mano o releerlo.")
@@ -53,6 +54,10 @@ for nombre, d, repetida in st.session_state.pop("_resultados", []):
         st.success(f"**{nombre}**: {d['proveedor_leido'] or 'proveedor ?'} · "
                    f"{d['numero'] or 'sin número'} · {len(d['lineas'])} líneas "
                    f"({intento.get('coste_usd', 0):.4f} $, {intento.get('segundos', 0):.1f} s)")
+    if d["tipo"] in ("P", "O"):
+        que = "presupuesto" if d["tipo"] == "P" else "documento que no es una compra"
+        st.warning(f"**{nombre}**: parece un {que}. Está en la bandeja, pero no se podrá aprobar como compra: "
+                   "revísalo o archívalo.")
     if repetida:
         st.warning(f"**{nombre}**: esta foto ya se había subido (documento #{repetida[0]['id']}).")
     if not d["foto_drive_id"] and nube is not None:
@@ -61,3 +66,5 @@ for nombre, d, repetida in st.session_state.pop("_resultados", []):
 with conexion() as conn:
     n = len(repositorio.pendientes(conn))
 st.page_link("pages/1_Bandeja.py", label=f"Bandeja: {n} pendiente{'s' if n != 1 else ''}", icon="📥")
+st.page_link("pages/3_Metricas.py", label="Métricas: tiempos, costes y correcciones", icon="📊")
+st.page_link("pages/2_Ajustes.py", label="Ajustes: Google Drive", icon="⚙️")

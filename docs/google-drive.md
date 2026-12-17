@@ -46,7 +46,7 @@ En GitHub: **Settings → Codespaces → Secrets → New secret**, con acceso a 
 
 Reinicia el Codespace. Si tu base de datos ya tenía el esquema de la captura, ejecuta una vez en el
 SQL Editor de Supabase el contenido de `comanda/db/migraciones/002_credenciales.sql` (crea la tabla
-del token).
+del token) y después `003_metricas_y_tipos.sql`.
 
 ## 5. Conectar desde la app
 

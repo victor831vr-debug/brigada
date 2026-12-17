@@ -75,9 +75,16 @@ def asegurar_foto_local(doc: dict, almacen_nube=None, dir_cache: Path = Path("/t
 def archivar_en_nube(conn, doc_id: int, almacen_nube) -> None:
     """Al aprobar: mueve la foto de Drive a `<Proveedor>/<AAAA-MM>/<tipo>_<numero>` y la renombra."""
     doc = repositorio.cargar(conn, doc_id)
-    if not doc or not doc["foto_drive_id"] or not doc["proveedor"] or not doc["fecha"]:
+    if not doc or not doc["foto_drive_id"]:
         return
     sufijo = Path(doc["foto_ruta"] or "foto.jpg").suffix or ".jpg"
+    if doc["estado"] == "archivado":  # presupuestos y otros: aparte, sin mezclarse con las compras
+        etiqueta = {"P": "Presupuesto", "O": "Otro"}.get(doc["tipo"], "Otro")
+        almacen_nube.archivar(doc["foto_drive_id"], f"Archivados/{doc['creado_en']:%Y-%m}",
+                              f"{etiqueta}_{doc['numero'] or doc_id}{sufijo}")
+        return
+    if not doc["proveedor"] or not doc["fecha"]:
+        return
     almacen_nube.archivar(doc["foto_drive_id"], f"{doc['proveedor']}/{doc['fecha']:%Y-%m}",
                           f"{doc['tipo']}_{doc['numero']}{sufijo}")
 

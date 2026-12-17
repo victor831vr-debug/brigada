@@ -290,3 +290,18 @@ def test_conectar_con_contrasena_con_simbolos():
     with conectar(url) as c:
         assert c.execute("select 1 as uno").fetchone()["uno"] == 1
     assert "La conexión funciona." in textos(comprobar_base(url))
+
+
+@pytest.mark.skipif(not URL_PRUEBA, reason="sin COMANDA_TEST_DATABASE_URL")
+def test_comprobar_detecta_la_falta_de_la_migracion_003():
+    from pathlib import Path
+
+    import psycopg
+
+    esquema = (Path(__file__).resolve().parents[1] / "comanda" / "db" / "schema.sql").read_text(encoding="utf-8")
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute(esquema)
+        c.execute("drop table lectura_intento")
+    rs = comprobar_base(URL_PRUEBA)
+    assert ERROR in niveles(rs) and "003_metricas_y_tipos.sql" in textos(rs)

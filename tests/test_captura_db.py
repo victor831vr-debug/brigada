@@ -70,7 +70,8 @@ def test_foto_deja_documento_pendiente_con_lineas_y_propuesta(conn, entorno):
     assert d["estado"] == "pendiente" and d["origen"] == "foto" and d["es_simulado"] is False
     assert d["numero"] and len(d["lineas"]) > 0 and Path(d["foto_ruta"]).exists()
     assert d["propuesta"]["numero"] == d["numero"]
-    assert d["lectura"]["intentos"][0]["modelo"].startswith("demo")
+    assert [i["modelo"] for i in d["intentos"]] == ["demo-haiku"] and d["intentos"][0]["resultado"] == "leida"
+    assert d["intentos"][0]["es_relectura"] is False and d["intentos"][0]["tipo_detectado"] in ("F", "A")
     assert [p["id"] for p in repo.pendientes(conn)] == [doc_id]
 
 
@@ -100,7 +101,9 @@ def test_relectura_fallida_conserva_lo_leido(conn, entorno):
     servicio.releer(conn, doc_id, LectorRoto(), "sonnet", entorno["dir_trabajo"])
     despues = repo.cargar(conn, doc_id)
     assert despues["lineas"] == antes["lineas"] and despues["numero"] == antes["numero"]
-    assert len(despues["lectura"]["intentos"]) == 2
+    assert [(i["clave"], i["resultado"], i["es_relectura"]) for i in despues["intentos"]] == [
+        ("haiku", "leida", False), ("sonnet", "fallo", True)]
+    assert "API caída" in despues["intentos"][1]["error"]
 
 
 def test_relectura_correcta_sustituye_la_propuesta(conn, entorno):
@@ -109,7 +112,7 @@ def test_relectura_correcta_sustituye_la_propuesta(conn, entorno):
     n = conn.execute("select count(*) as n from aprobacion where entidad_id = %s and estado = 'pendiente'",
                      (doc_id,)).fetchone()["n"]
     assert n == 1
-    assert len(repo.cargar(conn, doc_id)["lectura"]["intentos"]) == 2
+    assert [i["es_relectura"] for i in repo.cargar(conn, doc_id)["intentos"]] == [False, True]
 
 
 def test_proveedor_se_empareja_por_cif(conn, entorno):

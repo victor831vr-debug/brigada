@@ -1,6 +1,8 @@
 from datetime import date
 
-from comanda.captura.validacion import campos_corregidos, hay_errores, validar
+import pytest
+
+from comanda.captura.validacion import campos_corregidos, hay_errores, n_comprobaciones, validar
 from comanda.modelos import DocumentoLeido, LineaLeida
 
 HOY = date(2026, 12, 17)
@@ -67,7 +69,9 @@ def test_albaran_sin_valorar_no_avisa_de_importes():
     d = doc(tipo="A", fecha_vencimiento=None, base_imponible=None, total_iva=None, total=None)
     for ln in d.lineas:
         ln.precio_unitario = ln.importe = None
-    assert validar(d, HOY) == []
+    avisos = validar(d, HOY)
+    assert [a.nivel for a in avisos] == ["info"] and "Albarán sin importes" in avisos[0].mensaje
+    assert n_comprobaciones(d) == 0
 
 
 def test_campos_corregidos():
@@ -76,3 +80,35 @@ def test_campos_corregidos():
     b["lineas"][1]["cantidad"] = 6
     assert campos_corregidos(a, b) == ["numero", "linea 2.cantidad"]
     assert campos_corregidos(a, a) == []
+
+
+def test_sin_totales_no_da_el_visto_bueno():
+    # Caso real: la foto cubría solo parte del documento y base, IVA y total estaban vacíos.
+    d = doc(base_imponible=None, total_iva=None, total=None)
+    avisos = validar(d, HOY)
+    assert [a.nivel for a in avisos] == ["aviso"]
+    assert "No hay totales para comprobar" in avisos[0].mensaje and "foto cubre" in avisos[0].mensaje
+
+
+def test_factura_con_lineas_sin_importes_ni_totales_avisa():
+    d = doc(base_imponible=None, total_iva=None, total=None)
+    for ln in d.lineas:
+        ln.precio_unitario = ln.importe = None
+    assert any(a.nivel == "aviso" for a in validar(d, HOY)) and n_comprobaciones(d) == 0
+
+
+def test_faltan_solo_algunos_totales():
+    avisos = validar(doc(total_iva=None, total=None), HOY)
+    assert any("Falta IVA, total" in a.mensaje for a in avisos)
+
+
+def test_n_comprobaciones():
+    assert n_comprobaciones(doc()) == 4          # 2 líneas + suma contra base + base más IVA contra total
+    assert n_comprobaciones(doc(total=None)) == 3
+    assert n_comprobaciones(doc(base_imponible=None, total_iva=None, total=None)) == 2
+
+
+@pytest.mark.parametrize("tipo, texto", [("P", "presupuesto"), ("O", "otro")])
+def test_presupuesto_u_otro_no_se_puede_aprobar(tipo, texto):
+    avisos = validar(doc(tipo=tipo, fecha_vencimiento=None), HOY)
+    assert hay_errores(avisos) and texto in " ".join(a.mensaje for a in avisos)

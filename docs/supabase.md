@@ -24,8 +24,10 @@ tablas cerradas a la API pública de Supabase.
 
 1. En el proyecto, abre **SQL Editor** → **New query**.
 2. Pega el contenido de `comanda/db/schema.sql` y pulsa **Run**.
-   Si ya habías ejecutado una versión anterior del esquema (antes de la conexión con Drive), no la
-   repitas: ejecuta solo `comanda/db/migraciones/002_credenciales.sql`.
+   Si ya habías ejecutado una versión anterior del esquema, no la repitas: ejecuta, en este orden,
+   las migraciones que te falten de `comanda/db/migraciones/`: `002_credenciales.sql` (token de Drive) y
+   `003_metricas_y_tipos.sql` (métricas, presupuestos y archivado). Se pueden ejecutar más de una vez.
+   `python -m comanda.comprobar` te dice cuál falta.
 3. No hace falta cargar datos ficticios. Los proveedores reales se crean desde la bandeja la
    primera vez que aparecen.
 
