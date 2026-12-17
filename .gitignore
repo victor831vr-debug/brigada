@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+# Ejecuciones con respuestas falsas: no son mediciones.
+eval/resultados/simulado/
+# Documentos reales del local: nunca en este repositorio.
+datos/privados/
