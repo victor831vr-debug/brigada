@@ -1,0 +1,13 @@
+Diagnóstico de configuración · 2026-12-17 21:34 UTC · versión d283951
+
+Variables de entorno
+  ✅ DATABASE_URL existe.
+  ✅ COMANDA_PIN existe.
+  ✅ ANTHROPIC_API_KEY existe.
+
+Cadena de conexión
+  ❌ El puerto de DATABASE_URL no es un número: suele ser una contraseña con «:» o «/» sin codificar.
+  ❌ La cadena no acaba en «/postgres» (nombre de la base). Una «/», «?» o «#» en la contraseña la rompe: codifícala o genera otra sin símbolos.
+  ❌ La cadena no lleva contraseña.
+
+Resultado: hay algo que corregir.
