@@ -3,6 +3,7 @@ import os
 import pytest
 
 from comanda.comprobar import ERROR, OK, analizar_url, comprobar_base, comprobar_variables, main
+from comanda.db.conexion import parametros_psycopg
 
 POOLER = "postgresql://postgres.abcdefgh:Secreta123@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"
 
@@ -35,19 +36,48 @@ def test_usuario_sin_id_de_proyecto():
 
 @pytest.mark.parametrize("url, fragmento", [
     ("postgresql://postgres.a:[TU-CONTRASEÑA]@h.pooler.supabase.com:5432/postgres", "corchetes"),
-    ("postgresql://postgres.a:pa@ss@h.pooler.supabase.com:5432/postgres", "«@»"),
-    ("postgresql://postgres.a:pa/ss@h.pooler.supabase.com:5432/postgres", "/postgres"),
-    ("postgresql://postgres.a:pa%zz@h.pooler.supabase.com:5432/postgres", "%"),
+    ("postgresql://postgres.a@h.pooler.supabase.com:5432/postgres", "no lleva contraseña"),
+    ("postgresql://h.pooler.supabase.com:5432/postgres", "no lleva contraseña"),
+    ("postgresql://:clave@h.pooler.supabase.com:5432/postgres", "no lleva usuario"),
+    ("postgresql://postgres.a:clave@:5432/postgres", "Falta el servidor"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:54x2/postgres", "puerto no es un número"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:5432", "nombre de la base"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:5432/", "nombre de la base"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:5432/postgres/mas", "más «/»"),
     ("mysql://x", "postgresql://"),
 ])
-def test_contrasenas_y_formas_rotas(url, fragmento):
+def test_cada_fallo_dice_que_parte_esta_mal(url, fragmento):
     resultado = analizar_url(url)
     assert ERROR in niveles(resultado) and fragmento in textos(resultado)
 
 
+@pytest.mark.parametrize("clave", ["ab#cd", "ab/cd", "ab?cd", "ab@cd", "ab cd", "a/b#c?d@e", "ab[cd]ef", "ab:cd"])
+def test_simbolos_en_la_contrasena_avisan_pero_no_bloquean(clave):
+    # Caso real: con «#», «/» o «?» sin codificar, un analizador de URL estándar daba tres errores a la vez
+    # (puerto no numérico, sin «/postgres» y sin contraseña) aunque la cadena parecía correcta.
+    url = POOLER.replace("Secreta123", clave)
+    resultado = analizar_url(url)
+    assert ERROR not in niveles(resultado)
+    assert "símbolos reservados" in textos(resultado)
+    args = parametros_psycopg(url)
+    assert args["password"] == clave and args["port"] == 5432 and args["dbname"] == "postgres"
+    assert args["host"] == "aws-0-eu-central-1.pooler.supabase.com" and args["user"] == "postgres.abcdefgh"
+
+
+def test_porcentaje_valido_se_decodifica_e_invalido_es_literal():
+    assert parametros_psycopg(POOLER.replace("Secreta123", "pa%40ss"))["password"] == "pa@ss"
+    url = POOLER.replace("Secreta123", "100%zz")
+    assert parametros_psycopg(url)["password"] == "100%zz"
+    assert "«%»" in textos(analizar_url(url)) and ERROR not in niveles(analizar_url(url))
+
+
+def test_parametros_de_la_cadena_pasan_a_psycopg():
+    assert parametros_psycopg(POOLER + "?sslmode=require")["sslmode"] == "require"
+
+
 def test_contrasena_con_arroba_codificada_vale():
     url = POOLER.replace("Secreta123", "pa%40ss")
-    assert ERROR not in niveles(analizar_url(url))
+    assert ERROR not in niveles(analizar_url(url)) and "símbolos" not in textos(analizar_url(url))
 
 
 def test_ningun_resultado_contiene_la_contrasena():
@@ -122,6 +152,8 @@ ENTORNOS = [
     {"DATABASE_URL": "postgresql://postgres:S3cretPass99@db.projabcdefgh.supabase.co:5432/postgres"},
     # contraseña con @ y host por IP
     {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cret@Pass99@10.20.30.40:6543/postgres"},
+    # contraseña con símbolos reservados de URL (el caso real que fallaba)
+    {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cret#Pass/99?x@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"},
     # puerto raro
     {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cretPass99@aws-0-eu-central-1.pooler.supabase.com:7777/postgres"},
 ]
@@ -147,7 +179,7 @@ def informe_de(env_extra):
 @pytest.mark.parametrize("env", ENTORNOS)
 def test_el_informe_nunca_lleva_secretos(env):
     texto = informe_de(env)
-    for secreto in SECRETOS + ["127.0.0.1", "projabcdefgh"]:
+    for secreto in SECRETOS + ["127.0.0.1", "projabcdefgh", "S3cret#Pass", "Pass/99", "99?x"]:
         if secreto in ("127.0.0.1",) and "127.0.0.1" not in env["DATABASE_URL"]:
             continue
         assert secreto not in texto, secreto
@@ -247,3 +279,14 @@ def test_comprobar_drive(monkeypatch):
     for estado, esperado in (("conectado", OK), ("caducado", "aviso")):
         monkeypatch.setattr(google_auth, "estado_conexion", lambda *a, e=estado: (e, ""))
         assert comprobar.comprobar_drive(env, URL_PRUEBA)[0].nivel == esperado
+
+
+@pytest.mark.skipif(not URL_PRUEBA, reason="sin COMANDA_TEST_DATABASE_URL")
+def test_conectar_con_contrasena_con_simbolos():
+    from comanda.db.conexion import conectar, separar
+
+    p = separar(URL_PRUEBA)
+    url = f"postgresql://{p.usuario}:ab/c#d?e@{p.host}:{p.puerto}/{p.base}"
+    with conectar(url) as c:
+        assert c.execute("select 1 as uno").fetchone()["uno"] == 1
+    assert "La conexión funciona." in textos(comprobar_base(url))

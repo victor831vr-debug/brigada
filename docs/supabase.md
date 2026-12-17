@@ -49,8 +49,11 @@ En GitHub: **Settings → Codespaces → Secrets → New secret**.
 Crea igualmente `COMANDA_PIN` con el PIN que quieras para la app (6 cifras o más).
 Reinicia el Codespace: los secretos solo se cargan al arrancarlo.
 
-Si la contraseña lleva símbolos como `@`, `/`, `:`, `?` o `#`, la cadena se rompe: genera otra
-contraseña solo con letras y números, o codifica el símbolo (`@` es `%40`).
+Si la contraseña lleva símbolos como `@`, `/`, `:`, `?` o `#`, la app los admite tal cual, pero
+herramientas como `psql` no, y `python -m comanda.comprobar` te avisará. Lo más sencillo es restablecer
+la contraseña (Project Settings → Database → Reset database password) con solo letras y números y
+actualizar el secreto. Si prefieres conservarla, codifica el símbolo en la cadena (`@` es `%40`,
+`/` es `%2F`, `#` es `%23`, `?` es `%3F`, `:` es `%3A`).
 
 ## 5. Comprobar que todo está bien
 

@@ -14,7 +14,8 @@ import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+
+from comanda.db.conexion import CadenaInvalida, conectar, separar, simbolos_en_contrasena
 
 OK, AVISO, ERROR = "ok", "aviso", "error"
 ICONOS = {OK: "✅", AVISO: "⚠️ ", ERROR: "❌"}
@@ -73,41 +74,45 @@ def comprobar_variables(env: dict[str, str]) -> list[Resultado]:
 # --------------------------------------------------------------------------- cadena de conexión
 
 def analizar_url(url: str) -> list[Resultado]:
-    """Revisa la forma de DATABASE_URL sin conectar y sin devolver ninguna parte secreta."""
-    out: list[Resultado] = []
-    if not re.match(r"^postgres(ql)?://", url):
+    """Revisa la forma de DATABASE_URL sin conectar y sin devolver ninguna parte secreta.
+
+    Cada fallo dice qué parte está mal (usuario, contraseña, servidor, puerto o base), nunca su valor.
+    """
+    try:
+        p = separar(url)
+    except CadenaInvalida:
         return [_r(ERROR, "DATABASE_URL debe empezar por «postgresql://».")]
-    if "[" in url or "]" in url:
-        out.append(_r(ERROR, "DATABASE_URL conserva corchetes: sustituye [TU-CONTRASEÑA] por la contraseña, "
-                             "sin corchetes."))
-    resto = url.split("://", 1)[1]
-    if resto.count("@") > 1:
-        out.append(_r(ERROR, "La contraseña contiene una «@» sin codificar. Cámbiala por %40 en la cadena "
-                             "(o genera otra contraseña sin símbolos)."))
-    try:
-        p = urlparse(url)
-    except ValueError:
-        out.append(_r(ERROR, "DATABASE_URL no tiene un formato válido (revisa corchetes y símbolos de la "
-                             "contraseña)."))
-        return out
-    try:
-        puerto = p.port
-    except ValueError:
-        puerto = None
-        out.append(_r(ERROR, "El puerto de DATABASE_URL no es un número: suele ser una contraseña con «:» o "
-                             "«/» sin codificar."))
-    if not p.path or not re.fullmatch(r"/[^/]+", p.path):
-        out.append(_r(ERROR, "La cadena no acaba en «/postgres» (nombre de la base). Una «/», «?» o «#» en "
-                             "la contraseña la rompe: codifícala o genera otra sin símbolos."))
-    if p.password and re.search(r"%(?![0-9A-Fa-f]{2})", p.password):
-        out.append(_r(ERROR, "La contraseña contiene un «%» que no es una codificación válida (usa %25)."))
-    if p.password is None and p.hostname and p.hostname not in ("localhost", "127.0.0.1", "::1"):
-        out.append(_r(ERROR, "La cadena no lleva contraseña."))
-    if out and any(r.nivel == ERROR for r in out):
+    out: list[Resultado] = []
+    local = p.host in ("localhost", "127.0.0.1", "::1")
+
+    cruda = p.contrasena_cruda or ""
+    if cruda.startswith("[") and cruda.endswith("]"):
+        out.append(_r(ERROR, "La contraseña está entre corchetes: es el marcador de la plantilla. Sustituye "
+                             "[TU-CONTRASEÑA] por la contraseña real, sin corchetes."))
+    if p.contrasena is None and not local:
+        out.append(_r(ERROR, "La cadena no lleva contraseña (falta «:contraseña» antes de la «@»)."))
+    if not p.usuario and not local:
+        out.append(_r(ERROR, "La cadena no lleva usuario."))
+    if not p.host:
+        out.append(_r(ERROR, "Falta el servidor (lo que va detrás de la «@»)."))
+    if p.puerto is not None and not p.puerto.isdigit():
+        out.append(_r(ERROR, "El puerto no es un número."))
+    if not p.base:
+        out.append(_r(ERROR, "Falta el nombre de la base al final de la cadena (normalmente «/postgres»)."))
+    elif "/" in p.base:
+        out.append(_r(ERROR, "Después del nombre de la base hay más «/»."))
+    if any(r.nivel == ERROR for r in out):
         return out  # el resto de comprobaciones no tendría sentido
 
-    host = p.hostname or ""
-    usuario = p.username or ""
+    if re.search(r"%(?![0-9A-Fa-f]{2})", cruda):
+        out.append(_r(AVISO, "La contraseña contiene un «%» que no es una codificación válida: se usa tal cual."))
+    if simbolos_en_contrasena(p):
+        out.append(_r(AVISO, "La contraseña lleva símbolos reservados de URL (uno de «/ ? # @ : [ ]» o un espacio) "
+                             "sin codificar. La app lo admite, pero herramientas como psql no. Lo más sencillo: "
+                             "restablece la contraseña en Supabase con solo letras y números y actualiza el secreto."))
+
+    puerto = int(p.puerto) if p.puerto else None
+    host, usuario = p.host, p.usuario
     if host.endswith("pooler.supabase.com"):
         out.append(_r(OK, "El servidor es un pooler de Supabase."))
         if puerto == 5432:
@@ -126,7 +131,7 @@ def analizar_url(url: str) -> list[Resultado]:
     elif re.match(r"^db\.[a-z0-9]+\.supabase\.co$", host):
         out.append(_r(ERROR, "Es la conexión directa de Supabase (db.xxx.supabase.co), que solo funciona por "
                              "IPv6 y desde Codespaces suele fallar. Usa la del Session pooler."))
-    elif host in ("localhost", "127.0.0.1", "::1"):
+    elif local:
         out.append(_r(AVISO, "La base es local: vale para probar, pero no para el uso real desde el móvil."))
     else:
         out.append(_r(AVISO, "El servidor no es de Supabase; si es otro Postgres, ignora este aviso."))
@@ -151,20 +156,15 @@ PISTAS = [
 
 def _limpiar(mensaje: str, url: str) -> str:
     """Quita del mensaje de error cualquier rastro de la contraseña o de la cadena."""
-    p = urlparse(url)
-    for secreto in (url, p.password or ""):
-        if secreto:
-            mensaje = mensaje.replace(secreto, "***")
+    for secreto in _trozos_secretos(url):
+        mensaje = mensaje.replace(secreto, "***")
     return " ".join(mensaje.split())[:300]
 
 
 def comprobar_base(url: str) -> list[Resultado]:
-    import psycopg
-    from psycopg.rows import dict_row
-
     out: list[Resultado] = []
     try:
-        conn = psycopg.connect(url, row_factory=dict_row, connect_timeout=10)
+        conn = conectar(url, connect_timeout=10)
     except Exception as exc:  # noqa: BLE001
         msg = _limpiar(str(exc), url)
         pista = next((t for k, t in PISTAS if k in msg.lower()), None)
@@ -209,16 +209,13 @@ def comprobar_base(url: str) -> list[Resultado]:
 
 def comprobar_drive(env: dict[str, str], url: str) -> list[Resultado]:
     """Estado de la conexión con Google Drive: tabla del token, token guardado y si Google lo acepta."""
-    import psycopg
-    from psycopg.rows import dict_row
-
     from comanda.almacen import google_auth
 
     cliente = google_auth.credenciales_cliente(env)
     if cliente is None:
         return [_r(AVISO, "Drive sin configurar: faltan los secretos del cliente de Google.")]
     try:
-        with psycopg.connect(url, row_factory=dict_row, connect_timeout=10) as conn:
+        with conectar(url, connect_timeout=10) as conn:
             hay_tabla = conn.execute("select to_regclass('public.credencial_externa') as t").fetchone()["t"]
             if not hay_tabla:
                 return [_r(AVISO, "Falta la tabla del token de Drive. En Supabase, SQL Editor: ejecuta "
@@ -243,6 +240,27 @@ RAMA_DIAGNOSTICO = "diagnostico"
 RUTA_INFORME = Path("diagnostico") / "ultima.txt"
 
 
+def _trozos_secretos(url: str) -> set[str]:
+    """Partes de la cadena de conexión que no deben aparecer nunca en un informe ni en un mensaje."""
+    trozos: set[str] = {url} if url else set()
+    try:
+        p = separar(url)
+    except CadenaInvalida:
+        p = None
+    if p is not None:
+        usuario = p.usuario
+        partes = [p.host, usuario, p.contrasena or "", p.contrasena_cruda or "", p.puerto or "", p.base]
+        # Id del proyecto de Supabase: en el usuario del pooler y en el host de la conexión directa.
+        for patron, texto in ((r"^postgres\.(.+)$", usuario), (r"^db\.([a-z0-9]+)\.supabase\.co$", p.host)):
+            m = re.match(patron, texto)
+            if m:
+                partes.append(m.group(1))
+        trozos.update(x for x in partes if len(x) >= 4 and x not in ("postgres", "localhost"))
+    # Por si la cadena está mal formada: cada trozo largo entre separadores también cuenta.
+    trozos.update(x for x in re.split(r"[/@:?#]", url) if len(x) >= 8 and not x.startswith("postgres"))
+    return trozos
+
+
 def valores_secretos(env: dict[str, str]) -> set[str]:
     """Todo lo que no debe aparecer jamás en el informe: valores de variables y partes de la cadena."""
     secretos: set[str] = set()
@@ -250,27 +268,7 @@ def valores_secretos(env: dict[str, str]) -> set[str]:
         v = env.get(nombre, "").strip()
         if len(v) >= (6 if nombre == "COMANDA_PIN" else 4):
             secretos.add(v)
-    url = env.get("DATABASE_URL", "").strip()
-    if url:
-        secretos.add(url)
-        try:
-            p = urlparse(url)
-            puerto = p.port
-        except ValueError:
-            p, puerto = None, None
-        if p is not None:
-            usuario = unquote(p.username or "")
-            partes = [p.hostname or "", usuario, unquote(p.password or ""), p.password or "",
-                      str(puerto) if puerto else "", p.netloc]
-            # Id del proyecto de Supabase: en el usuario del pooler y en el host de la conexión directa.
-            candidatos = ((r"^postgres\.(.+)$", usuario), (r"^db\.([a-z0-9]+)\.supabase\.co$", p.hostname or ""))
-            for patron, texto in candidatos:
-                m = re.match(patron, texto)
-                if m:
-                    partes.append(m.group(1))
-            secretos.update(x for x in partes if len(x) >= 4 and x not in ("postgres", "localhost"))
-        # Por si la cadena está mal formada: cada trozo largo entre separadores también cuenta.
-        secretos.update(x for x in re.split(r"[/@:?#]", url) if len(x) >= 8 and not x.startswith("postgres"))
+    secretos |= _trozos_secretos(env.get("DATABASE_URL", "").strip())
     return secretos
 
 
