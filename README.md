@@ -112,6 +112,7 @@ En local, copia `.env.example` a `.env`.
 ```bash
 pip install -e ".[dev]"
 python -m comanda.comprobar        # revisa variables, conexión y esquema; no muestra ningún valor
+python -m comanda.comprobar --guardar   # igual, y sube un informe sin datos sensibles a la rama «diagnostico»
 streamlit run app/Capturar.py
 ```
 

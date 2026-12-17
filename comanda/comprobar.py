@@ -6,11 +6,15 @@ y el esquema. No imprime nunca el valor de una variable ni la contraseña.
 
 from __future__ import annotations
 
+import argparse
 import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
-from urllib.parse import urlparse
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 OK, AVISO, ERROR = "ok", "aviso", "error"
 ICONOS = {OK: "✅", AVISO: "⚠️ ", ERROR: "❌"}
@@ -22,10 +26,13 @@ TABLAS_ESPERADAS = ["proveedor", "documento_compra", "linea", "aprobacion"]
 class Resultado:
     nivel: str
     texto: str
+    # Versión para el informe que se sube al repositorio. None = el mismo texto, que entonces
+    # no puede llevar ningún dato de la configuración (host, usuario, puerto, mensajes del servidor).
+    publico: str | None = None
 
 
-def _r(nivel: str, texto: str) -> Resultado:
-    return Resultado(nivel, texto)
+def _r(nivel: str, texto: str, publico: str | None = None) -> Resultado:
+    return Resultado(nivel, texto, publico)
 
 
 # --------------------------------------------------------------------------- variables
@@ -95,12 +102,15 @@ def analizar_url(url: str) -> list[Resultado]:
     if host.endswith("pooler.supabase.com"):
         out.append(_r(OK, "El servidor es un pooler de Supabase."))
         if puerto == 5432:
-            out.append(_r(OK, "Puerto 5432: Session pooler, el que usa la app."))
+            out.append(_r(OK, "Puerto 5432: Session pooler, el que usa la app.",
+                          "El puerto es el del Session pooler, el que usa la app."))
         elif puerto == 6543:
             out.append(_r(ERROR, "Puerto 6543 es el Transaction pooler. Usa el Session pooler (puerto 5432): "
-                                 "en Connect elige «Session pooler»."))
+                                 "en Connect elige «Session pooler».",
+                          "El puerto es el del Transaction pooler; hay que usar el del Session pooler."))
         else:
-            out.append(_r(AVISO, f"Puerto {puerto}: lo normal en el Session pooler es 5432."))
+            out.append(_r(AVISO, f"Puerto {puerto}: lo normal en el Session pooler es 5432.",
+                          "El puerto no es el habitual del Session pooler."))
         if not usuario.startswith("postgres."):
             out.append(_r(ERROR, "En el pooler el usuario debe ser «postgres.<id-del-proyecto>», no solo "
                                  "«postgres». Copia la cadena del Session pooler tal cual."))
@@ -149,7 +159,8 @@ def comprobar_base(url: str) -> list[Resultado]:
     except Exception as exc:  # noqa: BLE001
         msg = _limpiar(str(exc), url)
         pista = next((t for k, t in PISTAS if k in msg.lower()), None)
-        out.append(_r(ERROR, f"No se pudo conectar ({type(exc).__name__}): {msg}"))
+        out.append(_r(ERROR, f"No se pudo conectar ({type(exc).__name__}): {msg}",
+                      f"No se pudo conectar ({type(exc).__name__})."))
         if pista:
             out.append(_r(ERROR, f"Pista: {pista}"))
         return out
@@ -187,10 +198,107 @@ def comprobar_base(url: str) -> list[Resultado]:
     return out
 
 
+# --------------------------------------------------------------------------- informe saneado
+
+RAMA_DIAGNOSTICO = "diagnostico"
+RUTA_INFORME = Path("diagnostico") / "ultima.txt"
+
+
+def valores_secretos(env: dict[str, str]) -> set[str]:
+    """Todo lo que no debe aparecer jamás en el informe: valores de variables y partes de la cadena."""
+    secretos: set[str] = set()
+    for nombre in ("ANTHROPIC_API_KEY", "COMANDA_PIN"):
+        v = env.get(nombre, "").strip()
+        if len(v) >= (6 if nombre == "COMANDA_PIN" else 4):
+            secretos.add(v)
+    url = env.get("DATABASE_URL", "").strip()
+    if url:
+        secretos.add(url)
+        try:
+            p = urlparse(url)
+            puerto = p.port
+        except ValueError:
+            p, puerto = None, None
+        if p is not None:
+            usuario = unquote(p.username or "")
+            partes = [p.hostname or "", usuario, unquote(p.password or ""), p.password or "",
+                      str(puerto) if puerto else "", p.netloc]
+            # Id del proyecto de Supabase: en el usuario del pooler y en el host de la conexión directa.
+            candidatos = ((r"^postgres\.(.+)$", usuario), (r"^db\.([a-z0-9]+)\.supabase\.co$", p.hostname or ""))
+            for patron, texto in candidatos:
+                m = re.match(patron, texto)
+                if m:
+                    partes.append(m.group(1))
+            secretos.update(x for x in partes if len(x) >= 4 and x not in ("postgres", "localhost"))
+        # Por si la cadena está mal formada: cada trozo largo entre separadores también cuenta.
+        secretos.update(x for x in re.split(r"[/@:?#]", url) if len(x) >= 8 and not x.startswith("postgres"))
+    return secretos
+
+
+def informe_publico(secciones: list[tuple[str, list[Resultado]]], env: dict[str, str], hay_error: bool,
+                    version: str = "") -> str:
+    """Texto del informe, sin ningún dato de la configuración. Falla si detecta un secreto."""
+    ahora = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    lineas = [f"Diagnóstico de configuración · {ahora}" + (f" · versión {version}" if version else "")]
+    for titulo, resultados in secciones:
+        lineas.append("")
+        lineas.append(titulo)
+        for r in resultados:
+            lineas.append(f"  {ICONOS[r.nivel]} {r.publico if r.publico is not None else r.texto}")
+    lineas += ["", "Resultado: " + ("hay algo que corregir." if hay_error else "todo en orden.")]
+    texto = "\n".join(lineas) + "\n"
+    for secreto in valores_secretos(env):
+        if secreto in texto:
+            raise RuntimeError("El informe contenía un dato de la configuración; no se guarda. "
+                               "Avisa del fallo sin pegar nada de la terminal.")
+    return texto
+
+
+def _git(args: list[str], cwd: Path, entrada: str | None = None, env: dict[str, str] | None = None) -> str:
+    r = subprocess.run(["git", *args], cwd=cwd, input=entrada, capture_output=True, text=True, env=env,
+                       check=False)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {args[0]} falló: {r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ''}")
+    return r.stdout.strip()
+
+
+def subir_informe(texto: str, repo: Path, remoto: str = "origin") -> str:
+    """Sube el informe a la rama `diagnostico` sin tocar la rama actual, el índice ni el árbol de trabajo.
+
+    Construye el commit con comandos de bajo nivel de git: la rama solo contiene diagnostico/ultima.txt
+    y cada ejecución añade un commit encima del anterior.
+    """
+    ident = {**os.environ, "GIT_AUTHOR_NAME": "comanda-diagnostico", "GIT_COMMITTER_NAME": "comanda-diagnostico",
+             "GIT_AUTHOR_EMAIL": "diagnostico@users.noreply.github.com",
+             "GIT_COMMITTER_EMAIL": "diagnostico@users.noreply.github.com"}
+    padre = None
+    try:
+        _git(["fetch", "--quiet", remoto, RAMA_DIAGNOSTICO], repo)
+        padre = _git(["rev-parse", "FETCH_HEAD"], repo)
+    except RuntimeError:
+        pass  # la rama aún no existe
+    blob = _git(["hash-object", "-w", "--stdin"], repo, entrada=texto)
+    interior = _git(["mktree"], repo, entrada=f"100644 blob {blob}\t{RUTA_INFORME.name}\n")
+    raiz = _git(["mktree"], repo, entrada=f"040000 tree {interior}\t{RUTA_INFORME.parent.name}\n")
+    args = ["commit-tree", raiz, "-m", "Diagnóstico de configuración"]
+    if padre:
+        args += ["-p", padre]
+    commit = _git(args, repo, env=ident)
+    _git(["push", "--quiet", remoto, f"{commit}:refs/heads/{RAMA_DIAGNOSTICO}"], repo)
+    return commit
+
+
 # --------------------------------------------------------------------------- principal
 
-def main(env: dict[str, str] | None = None) -> int:
+def main(env: dict[str, str] | None = None, argv: list[str] | None = None, repo: Path | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m comanda.comprobar", description=__doc__.split("\n\n")[0])
+    parser.add_argument("--guardar", action="store_true",
+                        help=f"guarda un informe sin datos sensibles en {RUTA_INFORME} y lo sube a la rama "
+                             f"«{RAMA_DIAGNOSTICO}»")
+    args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     env = dict(os.environ if env is None else env)
+    repo = repo or Path(__file__).resolve().parents[1]
+
     secciones: list[tuple[str, list[Resultado]]] = [("Variables de entorno", comprobar_variables(env))]
     url = env.get("DATABASE_URL", "").strip()
     if url:
@@ -206,11 +314,26 @@ def main(env: dict[str, str] | None = None) -> int:
             print(f"  {ICONOS[r.nivel]} {r.texto}")
             hay_error |= r.nivel == ERROR
     print()
-    if hay_error:
-        print("Hay algo que corregir antes de arrancar la app.")
-        return 1
-    print("Todo en orden: ya puedes arrancar con «streamlit run app/Capturar.py».")
-    return 0
+    print("Hay algo que corregir antes de arrancar la app." if hay_error
+          else "Todo en orden: ya puedes arrancar con «streamlit run app/Capturar.py».")
+
+    if args.guardar:
+        try:
+            version = _git(["rev-parse", "--short", "HEAD"], repo)
+        except (RuntimeError, OSError):
+            version = ""
+        texto = informe_publico(secciones, env, hay_error, version)
+        destino = repo / RUTA_INFORME
+        destino.parent.mkdir(exist_ok=True)
+        destino.write_text(texto, encoding="utf-8")
+        print(f"\nInforme sin datos sensibles guardado en {RUTA_INFORME}.")
+        try:
+            subir_informe(texto, repo)
+            print(f"Subido a la rama «{RAMA_DIAGNOSTICO}». Ya se puede leer desde el proyecto.")
+        except (RuntimeError, OSError) as exc:
+            print(f"No se pudo subir a la rama «{RAMA_DIAGNOSTICO}» ({exc}).")
+            print(f"Pega aquí el resultado de:  cat {RUTA_INFORME}   (no lleva ningún dato sensible).")
+    return 1 if hay_error else 0
 
 
 if __name__ == "__main__":

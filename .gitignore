@@ -14,3 +14,4 @@ datos/privados/
 # App de captura: copias locales de fotos y secretos de Streamlit.
 fotos/
 .streamlit/secrets.toml
+diagnostico/
