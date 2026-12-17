@@ -47,6 +47,26 @@ python eval/medir_lectura.py
 El paso 5 escribe `eval/resultados/<fecha>_referencia.md` con acierto por campo, coste y
 tiempo por documento para Claude Haiku 5.5 y Claude Sonnet 5.5.
 
+### Medir en GitHub Codespaces
+
+Así la clave no pasa por tu portátil ni por ningún archivo.
+
+1. En GitHub, ve a **Settings → Codespaces → Secrets** de tu cuenta y crea el secreto
+   `ANTHROPIC_API_KEY`. En "Repository access" elige este repositorio.
+2. En el repositorio, pulsa **Code → Codespaces → Create codespace** sobre la rama que quieras
+   medir. El contenedor instala las dependencias solo (`.devcontainer/`).
+3. En la terminal del Codespace:
+
+   ```bash
+   echo ${ANTHROPIC_API_KEY:+clave cargada}     # debe imprimir "clave cargada"
+   python eval/medir_lectura.py
+   ```
+
+4. Guarda el resultado con `git add eval/resultados && git commit -m "Medición de referencia"`
+   y `git push`.
+
+Si creaste el Codespace antes que el secreto, reinícialo para que vea la clave.
+
 ### Base de datos (opcional en la fase 0)
 
 ```bash
