@@ -1,4 +1,4 @@
-Diagnóstico de configuración · 2026-12-17 21:57 UTC · versión cef12fe
+Diagnóstico de configuración · 2026-12-17 21:59 UTC · versión cef12fe
 
 Variables de entorno
   ✅ DATABASE_URL existe.
@@ -14,6 +14,10 @@ Cadena de conexión
 
 Base de datos
   ✅ La conexión funciona.
-  ❌ El esquema no está aplicado (faltan: proveedor, documento_compra, linea, aprobacion). En Supabase: SQL Editor → New query, pega el contenido de comanda/db/schema.sql y pulsa Run.
+  ✅ El esquema está aplicado.
+  ✅ Todas las tablas tienen RLS activado (cerradas a la API pública de Supabase).
 
-Resultado: hay algo que corregir.
+Google Drive
+  ⚠️  Drive sin configurar: faltan los secretos del cliente de Google.
+
+Resultado: todo en orden.
