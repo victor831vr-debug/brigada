@@ -4,7 +4,7 @@ Orquestador de operaciones para un restaurante de brunch, con IA aplicada y una 
 aprueba cada paso. Lee facturas y albaranes por foto, sigue los precios de cada proveedor,
 calcula el coste de cada plato y, más adelante, propone los pedidos del día.
 
-> Proyecto de portfolio. La marca, los proveedores, los precios y las recetas de este
+> Proyecto en desarrollo. La marca, los proveedores, los precios y las recetas de este
 > repositorio son **ficticios** y están marcados como simulados. Ningún dato procede de un
 > negocio real.
 

@@ -3,8 +3,8 @@
 Registro de las decisiones de diseño: qué se eligió, qué se descartó y por qué.
 Cada entrada se escribe cuando se toma la decisión y no se borra; si cambia, se añade otra.
 
-> Las entradas marcadas como **borrador** las propuso Claude. Victor las revisa y las
-> reescribe con sus palabras, que son las que se defienden en una entrevista.
+> Las entradas marcadas como **borrador** las propuso Claude y Victor las revisa y
+> reescribe con sus palabras.
 
 ## Plantilla
 
