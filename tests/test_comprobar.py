@@ -62,8 +62,14 @@ def test_variables_ausentes_y_espacios():
 
 
 def test_variables_completas():
+    rs = comprobar_variables({"COMANDA_PIN": "123456", "DATABASE_URL": POOLER, "ANTHROPIC_API_KEY": "sk-ant-xyz",
+                              "GOOGLE_CLIENT_ID": "id-cliente", "GOOGLE_CLIENT_SECRET": "secreto-cliente"})
+    assert niveles(rs) == [OK] * 5
+
+
+def test_google_ausente_solo_avisa():
     rs = comprobar_variables({"COMANDA_PIN": "123456", "DATABASE_URL": POOLER, "ANTHROPIC_API_KEY": "sk-ant-xyz"})
-    assert niveles(rs) == [OK, OK, OK]
+    assert ERROR not in niveles(rs) and "Drive" in textos(rs)
 
 
 def test_no_imprime_valores(capsys):
@@ -105,7 +111,8 @@ import subprocess  # noqa: E402
 
 from comanda.comprobar import RUTA_INFORME, informe_publico, subir_informe  # noqa: E402
 
-SECRETOS = ["projabcdefgh", "S3cretPass99", "pin-muy-secreto", "sk-ant-api03-LLAVESECRETA", "10.20.30.40", "6543"]
+SECRETOS = ["projabcdefgh", "S3cretPass99", "pin-muy-secreto", "sk-ant-api03-LLAVESECRETA", "10.20.30.40", "6543",
+            "cliente-123456", "GOCSPX-secretoGoogle"]
 ENTORNOS = [
     # conexión rechazada: el mensaje de psycopg lleva host y puerto
     {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cretPass99@127.0.0.1:1/postgres"},
@@ -123,7 +130,10 @@ ENTORNOS = [
 def informe_de(env_extra):
     from comanda.comprobar import ERROR as _E
     from comanda.comprobar import Resultado  # noqa: F401
-    env = {"COMANDA_PIN": "pin-muy-secreto", "ANTHROPIC_API_KEY": "sk-ant-api03-LLAVESECRETA", **env_extra}
+    env = {"COMANDA_PIN": "pin-muy-secreto", "ANTHROPIC_API_KEY": "sk-ant-api03-LLAVESECRETA",
+           "GOOGLE_CLIENT_ID": "cliente-123456.apps.googleusercontent.com",
+           "GOOGLE_CLIENT_SECRET": "GOCSPX-secretoGoogle",
+           **env_extra}
     secciones = [("Variables de entorno", comprobar_variables(env))]
     url = env["DATABASE_URL"]
     forma = analizar_url(url)
@@ -206,3 +216,34 @@ def test_main_guardar_sin_remoto_da_el_plan_b(tmp_path, capsys):
     salida = capsys.readouterr().out
     assert "No se pudo subir" in salida and "cat diagnostico/ultima.txt" in salida
     assert (local / RUTA_INFORME).exists()
+
+
+@pytest.mark.skipif(not URL_PRUEBA, reason="sin COMANDA_TEST_DATABASE_URL")
+def test_comprobar_drive(monkeypatch):
+    from pathlib import Path
+
+    import psycopg
+
+    from comanda import comprobar
+    from comanda.almacen import google_auth
+
+    esquema = (Path(__file__).resolve().parents[1] / "comanda" / "db" / "schema.sql").read_text(encoding="utf-8")
+    env = {"GOOGLE_CLIENT_ID": "cliente-123456", "GOOGLE_CLIENT_SECRET": "secreto-google"}
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute(esquema)
+    assert comprobar.comprobar_drive({}, URL_PRUEBA)[0].nivel == "aviso"            # sin cliente
+    assert "Conectar con Google" in textos(comprobar.comprobar_drive(env, URL_PRUEBA))  # sin token
+
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute("insert into credencial_externa (servicio, refresh_token) values ('google_drive', 'tok')")
+        c.execute("drop table credencial_externa")                                  # base de la versión anterior
+    assert "002_credenciales.sql" in textos(comprobar.comprobar_drive(env, URL_PRUEBA))
+
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute((Path(__file__).resolve().parents[1] / "comanda/db/migraciones/002_credenciales.sql")
+                  .read_text(encoding="utf-8"))
+        c.execute("insert into credencial_externa (servicio, refresh_token) values ('google_drive', 'tok')")
+    for estado, esperado in (("conectado", OK), ("caducado", "aviso")):
+        monkeypatch.setattr(google_auth, "estado_conexion", lambda *a, e=estado: (e, ""))
+        assert comprobar.comprobar_drive(env, URL_PRUEBA)[0].nivel == esperado

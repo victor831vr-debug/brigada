@@ -189,3 +189,53 @@ def test_origen_email_admitido_y_otro_no(conn):
 def test_rls_activado_en_todas_las_tablas(conn):
     filas = conn.execute("select tablename from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert filas == []
+
+
+# --------------------------------------------------------------------------- Drive en el recorrido
+
+def test_aprobar_y_archivar_en_drive(conn, entorno):
+    from test_drive import DriveFalso
+
+    from comanda.almacen.drive import AlmacenGoogleDrive
+
+    drive = DriveFalso()
+    nube = AlmacenGoogleDrive(drive)
+    doc_id = registrar(conn, entorno, almacen_nube=nube)
+    d = repo.cargar(conn, doc_id)
+    assert drive.ruta(d["foto_drive_id"]).startswith("Comanda/entrada/")
+    final = final_de(conn, doc_id)
+    prov = repo.crear_proveedor(conn, final.proveedor_nombre, final.proveedor_cif)
+    repo.aprobar(conn, doc_id, final, prov)
+    conn.commit()
+    servicio.archivar_en_nube(conn, doc_id, nube)
+    ruta = drive.ruta(d["foto_drive_id"])
+    assert ruta.startswith(f"Comanda/{final.proveedor_nombre}/{final.fecha[:7]}/")
+    assert ruta.endswith(f"{final.tipo}_{final.numero}.jpg")
+
+
+def test_reintentar_subida_y_foto_local_desde_drive(conn, entorno, tmp_path, monkeypatch):
+    from test_drive import DriveFalso
+
+    from comanda.almacen.drive import AlmacenGoogleDrive
+
+    drive = DriveFalso()
+    nube = AlmacenGoogleDrive(drive)
+    doc_id = registrar(conn, entorno, almacen_nube=NubeFalsa(falla=True))
+    assert repo.cargar(conn, doc_id)["foto_drive_id"] is None
+    assert servicio.reintentar_subida(conn, doc_id, nube, tmp_path / "cache") is True
+    d = repo.cargar(conn, doc_id)
+    assert d["foto_drive_id"] and servicio.reintentar_subida(conn, doc_id, nube, tmp_path / "cache") is False
+
+    # en otro equipo no está la copia local: se baja de Drive
+    Path(d["foto_ruta"]).unlink()
+    bajadas = []
+
+    def descargar(file_id, destino):
+        bajadas.append(file_id)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_bytes(b"x")
+        return destino
+    monkeypatch.setattr(nube, "descargar", descargar)
+    ruta = servicio.asegurar_foto_local(d, nube, tmp_path / "cache")
+    assert ruta.exists() and bajadas == [d["foto_drive_id"]]
+    assert servicio.asegurar_foto_local({**d, "foto_drive_id": None}, nube, tmp_path / "otra") is None

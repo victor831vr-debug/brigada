@@ -17,6 +17,9 @@ app = [
     "streamlit>=1.40",
     "psycopg[binary]>=3.2",
     "pandas>=2",
+    "google-api-python-client>=2.100",
+    "google-auth>=2.30",
+    "requests>=2.31",
 ]
 dev = ["pytest>=8", "ruff>=0.6", "comanda[app]"]
 

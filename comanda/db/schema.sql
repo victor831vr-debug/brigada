@@ -217,6 +217,17 @@ create table aprobacion (
 create index aprobacion_pendiente_idx on aprobacion (estado, tipo) where estado = 'pendiente';
 
 -- ---------------------------------------------------------------------------
+-- Credenciales de servicios externos (token de Google Drive). Solo la app, con la
+-- conexión directa a Postgres, puede leerla: RLS sin políticas la cierra a la API pública.
+-- ---------------------------------------------------------------------------
+
+create table credencial_externa (
+    servicio              text primary key,                 -- 'google_drive'
+    refresh_token         text not null,
+    actualizado_en        timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
 -- Vistas
 -- ---------------------------------------------------------------------------
 

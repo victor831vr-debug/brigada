@@ -11,8 +11,8 @@ calcula el coste de cada plato y, más adelante, propone los pedidos del día.
 ## Estado
 
 **Fase 1, en curso: app de captura.** Foto de una factura o albarán desde el móvil, lectura con
-Claude y bandeja de revisión y aprobación (ver «Probar la app de captura»). La subida de las fotos
-a Google Drive llega en un cambio aparte.
+Claude y bandeja de revisión y aprobación (ver «Probar la app de captura»). Cada foto se copia
+también a Google Drive (ver [docs/google-drive.md](docs/google-drive.md)).
 
 **Fase 0, base (hecha).** Hay esquema de datos, 20 facturas y albaranes ficticios con su verdad
 etiquetada, 10 recetas, el lector con Claude y el script que mide cuánto acierta cada modelo.
@@ -102,6 +102,7 @@ Necesitas un Postgres 15 o superior con el esquema cargado. Dos caminos:
 | `ANTHROPIC_API_KEY` | Lectura real con Claude. Sin ella, la app arranca en **modo demo** |
 | `COMANDA_LECTOR` | `claude` o `demo`; por defecto, `claude` si hay clave y `demo` si no |
 | `COMANDA_FOTOS` | Carpeta de las copias locales de fotos (por defecto `fotos/`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcionales. Activan la copia a Google Drive; guía en [docs/google-drive.md](docs/google-drive.md) |
 
 En un Codespace, defínelas como **secretos de Codespaces** (Settings → Codespaces → Secrets de
 tu cuenta de GitHub, con acceso a este repositorio) y reinicia el Codespace para que las vea.
@@ -129,6 +130,7 @@ sin gastar nada.
    GitHub y luego el PIN de la app. Es HTTPS, necesario para que el móvil deje usar la cámara.
 4. En **Capturar**, pulsa el selector y elige hacer foto. Luego **Leer y enviar a la bandeja**.
 5. En **Bandeja**, revisa, corrige y pulsa **Aprobar**.
+6. Para activar la copia a Drive, sigue [docs/google-drive.md](docs/google-drive.md) y conecta desde **Ajustes**.
 
 Si la subida de la foto falla con un error 403 detrás del proxy de Codespaces, arranca con
 `streamlit run app/Capturar.py --server.enableXsrfProtection false --server.enableCORS false`
@@ -145,11 +147,11 @@ comanda/
   db/semilla.py         carga los datos ficticios en la base
   modelos.py            contrato de salida del lector (Pydantic)
   lector/extraer.py     única puerta a Claude: foto -> documento estructurado, coste y tiempo
-  almacen/fotos.py      dónde se guardan las fotos (local ahora, Google Drive en un cambio aparte)
+  almacen/              dónde se guardan las fotos: local (fotos.py) y Google Drive (drive.py, google_auth.py)
   captura/              foto -> lectura -> bandeja: validación, base de datos y servicio
   comprobar.py          `python -m comanda.comprobar`: revisa la configuración
 app/                    pantallas de Streamlit: Capturar y Bandeja
-docs/                   guías de puesta en marcha (Supabase)
+docs/                   guías de puesta en marcha (Supabase, Google Drive)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
   sinteticos/           generador reproducible de facturas y albaranes
 datos/sinteticos/       proveedores, productos, catálogo, recetas y documentos (SIMULADOS)

@@ -118,3 +118,31 @@ ante cualquier aviso (un papel puede estar mal sumado); una tabla aparte de capt
 
 Consecuencias: el original de la foto queda en una carpeta local hasta que se conecte Google
 Drive. Las líneas se guardan sin producto normalizado; eso es el paso siguiente de la fase 1.
+
+## 007 · Google Drive: OAuth de la cuenta personal, flujo de dispositivo y token en la base
+
+Fecha: 2026-12-17 · Estado: aceptada (OAuth con la cuenta personal aprobado por Victor) · **borrador de redacción**
+
+Contexto: las fotos de facturas y albaranes deben guardarse en Google Drive a la vez que se leen. La
+persona que usa la app trabaja desde el móvil y no puede ejecutar comandos de terminal.
+
+Decisión:
+- OAuth con la cuenta personal de Google y el permiso mínimo `drive.file`: la app solo ve lo que crea.
+- Autorización desde la propia app (pantalla Ajustes) con el flujo de dispositivo de Google: enlace y
+  código, sin navegador local ni puertos abiertos. El cliente OAuth es de tipo «TVs y dispositivos de
+  entrada limitada».
+- El refresh token se guarda en la tabla `credencial_externa` (RLS, sin políticas), no en un secreto de
+  Codespaces: reconectar es un botón del móvil y no hay que editar secretos. El ID y el secreto del
+  cliente sí van como secretos de Codespaces.
+- Subida y lectura en paralelo. Si Drive falla, la captura sigue con su copia local y la bandeja ofrece
+  reintentar. Al aprobar, la foto se mueve a `Proveedor/AAAA-MM/` y se renombra.
+- La conexión se comprueba al abrir Capturar (como mucho cada 5 minutos) y en `comanda.comprobar`.
+
+Alternativas: cuenta de servicio (sube a un Drive personal con problemas de cuota y las carpetas
+compartidas no lo resuelven; la unidad compartida exige Workspace); flujo de navegador con redirección
+al Codespace (URL cambiante); token en un secreto de Codespaces (obliga a editar secretos cada vez).
+
+Consecuencias: con la pantalla de consentimiento en modo prueba el permiso caduca a los 7 días y hay que
+reconectar (un toque). Publicar la aplicación lo evita; Google puede exigir antes una página de inicio y
+una política de privacidad (`docs/privacidad.md`). El token en la base es sensible: la base debe seguir
+siendo privada y con RLS.

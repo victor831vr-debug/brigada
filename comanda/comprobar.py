@@ -52,6 +52,15 @@ def comprobar_variables(env: dict[str, str]) -> list[Resultado]:
                                  "Vuelve a pegarla sin ellos."))
         else:
             out.append(_r(OK, f"{nombre} existe."))
+    for nombre in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"):
+        valor = env.get(nombre, "")
+        if not valor:
+            out.append(_r(AVISO, f"Falta {nombre}: sin ella Drive queda sin configurar y las fotos se guardan "
+                                 "solo en local (guía: docs/google-drive.md)."))
+        elif valor != valor.strip():
+            out.append(_r(ERROR, f"{nombre} tiene espacios o un salto de línea al principio o al final."))
+        else:
+            out.append(_r(OK, f"{nombre} existe."))
     pin = env.get("COMANDA_PIN", "")
     if pin and len(pin.strip()) < 4:
         out.append(_r(AVISO, "COMANDA_PIN es muy corto. Mejor de 6 cifras o más."))
@@ -198,6 +207,36 @@ def comprobar_base(url: str) -> list[Resultado]:
     return out
 
 
+def comprobar_drive(env: dict[str, str], url: str) -> list[Resultado]:
+    """Estado de la conexión con Google Drive: tabla del token, token guardado y si Google lo acepta."""
+    import psycopg
+    from psycopg.rows import dict_row
+
+    from comanda.almacen import google_auth
+
+    cliente = google_auth.credenciales_cliente(env)
+    if cliente is None:
+        return [_r(AVISO, "Drive sin configurar: faltan los secretos del cliente de Google.")]
+    try:
+        with psycopg.connect(url, row_factory=dict_row, connect_timeout=10) as conn:
+            hay_tabla = conn.execute("select to_regclass('public.credencial_externa') as t").fetchone()["t"]
+            if not hay_tabla:
+                return [_r(AVISO, "Falta la tabla del token de Drive. En Supabase, SQL Editor: ejecuta "
+                                  "comanda/db/migraciones/002_credenciales.sql.")]
+            token = google_auth.cargar_token(conn)
+    except Exception as exc:  # noqa: BLE001
+        return [_r(AVISO, f"No se pudo leer el token de Drive ({type(exc).__name__}).")]
+    estado, _ = google_auth.estado_conexion(cliente, token)
+    return [{
+        "conectado": _r(OK, "Drive conectado: Google acepta el permiso."),
+        "sin_token": _r(AVISO, "Drive aún no está conectado: en la app, pantalla Ajustes, «Conectar con Google»."),
+        "caducado": _r(AVISO, "Google ya no acepta el permiso de Drive (caduca a los 7 días en modo prueba): "
+                              "en la app, Ajustes, «Reconectar»."),
+        "error": _r(AVISO, "No se pudo comprobar Drive con Google; reinténtalo."),
+        "sin_cliente": _r(AVISO, "Drive sin configurar."),
+    }[estado]]
+
+
 # --------------------------------------------------------------------------- informe saneado
 
 RAMA_DIAGNOSTICO = "diagnostico"
@@ -207,7 +246,7 @@ RUTA_INFORME = Path("diagnostico") / "ultima.txt"
 def valores_secretos(env: dict[str, str]) -> set[str]:
     """Todo lo que no debe aparecer jamás en el informe: valores de variables y partes de la cadena."""
     secretos: set[str] = set()
-    for nombre in ("ANTHROPIC_API_KEY", "COMANDA_PIN"):
+    for nombre in ("ANTHROPIC_API_KEY", "COMANDA_PIN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"):
         v = env.get(nombre, "").strip()
         if len(v) >= (6 if nombre == "COMANDA_PIN" else 4):
             secretos.add(v)
@@ -305,7 +344,10 @@ def main(env: dict[str, str] | None = None, argv: list[str] | None = None, repo:
         forma = analizar_url(url)
         secciones.append(("Cadena de conexión", forma))
         if not any(r.nivel == ERROR for r in forma):
-            secciones.append(("Base de datos", comprobar_base(url)))
+            base = comprobar_base(url)
+            secciones.append(("Base de datos", base))
+            if not any(r.nivel == ERROR for r in base):
+                secciones.append(("Google Drive", comprobar_drive(env, url)))
 
     hay_error = False
     for titulo, resultados in secciones:

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-from comun import conexion, configurar, lector
+from comun import almacen_nube, conexion, configurar, lector
 
 from comanda.captura import repositorio, servicio
 from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, lineas_desde_filas
@@ -41,13 +41,21 @@ intentos = (d["lectura"] or {}).get("intentos", [])
 ultimo = intentos[-1] if intentos else {}
 k = f"d{elegido}_{len(intentos)}_"  # una relectura renueva el formulario
 
-ruta = Path(d["foto_ruta"]) if d["foto_ruta"] else None
+nube = almacen_nube()
+ruta = servicio.asegurar_foto_local(d, nube, Path("/tmp/comanda/cache"))
 with st.expander("Foto", expanded=True):
-    if ruta and ruta.exists():
+    if ruta:
         st.image(str(ruta), use_container_width=True)
     else:
-        st.warning("La copia local de la foto no está en este equipo. "
-                   "El original está en Google Drive, si se llegó a subir.")
+        st.warning("La foto no está en este equipo ni se pudo bajar de Google Drive.")
+    if nube is not None:
+        if d["foto_drive_id"]:
+            st.caption("☁️ Copia en Google Drive.")
+        elif ruta and st.button("Subir a Google Drive", key=k + "subir"):
+            with conexion() as conn:
+                ok = servicio.reintentar_subida(conn, elegido, nube)
+            st.session_state["_mensaje"] = "Foto subida a Drive." if ok else "No se pudo subir a Drive."
+            st.rerun()
 
 if ultimo:
     if ultimo.get("error"):
@@ -135,8 +143,15 @@ if st.button("✅ Aprobar", type="primary", disabled=hay_errores(avisos), use_co
         with conexion() as conn:
             pid = prov_id if prov_id is not None else repositorio.crear_proveedor(conn, nombre_nuevo, cif_nuevo)
             cambios = repositorio.aprobar(conn, elegido, final, pid)
-        st.session_state["_mensaje"] = (f"Documento #{elegido} aprobado"
-                                        + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios."))
+        mensaje = (f"Documento #{elegido} aprobado"
+                   + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios."))
+        if nube is not None and d["foto_drive_id"]:
+            try:
+                with conexion() as conn:
+                    servicio.archivar_en_nube(conn, elegido, nube)
+            except Exception:  # noqa: BLE001 - la aprobación ya está hecha; la foto queda en «entrada»
+                mensaje += " No se pudo mover la foto a su carpeta de Drive."
+        st.session_state["_mensaje"] = mensaje
         st.rerun()
     except repositorio.DocumentoDuplicado as exc:
         st.error(str(exc))
@@ -144,7 +159,7 @@ if st.button("✅ Aprobar", type="primary", disabled=hay_errores(avisos), use_co
 c1, c2 = st.columns(2)
 if c1.button("🔁 Releer con Sonnet", use_container_width=True):
     with st.spinner("Leyendo con Sonnet…"), conexion() as conn:
-        res = servicio.releer(conn, elegido, lector(), "sonnet")
+        res = servicio.releer(conn, elegido, lector(), "sonnet", almacen_nube=nube)
     st.session_state["_mensaje"] = "Relectura terminada." if not res.error else f"La relectura falló: {res.error}"
     st.rerun()
 if c2.button("🗑️ Rechazar", use_container_width=True):

@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 
 import streamlit as st
-from comun import almacen_local, almacen_nube, conexion, configurar, lector
+from comun import almacen_local, almacen_nube, aviso_drive, conexion, configurar, lector
 
 from comanda.captura import repositorio, servicio
 
@@ -13,6 +13,9 @@ configurar("Capturar")
 st.title("Capturar")
 st.caption("Haz la foto del albarán o la factura. Se lee y queda en la bandeja para que la revises: "
            "hasta que la apruebes no cuenta en ningún coste.")
+
+aviso_drive()
+nube = almacen_nube()
 
 clave = st.session_state.setdefault("_clave_subida", 0)
 fotos = st.file_uploader(
@@ -32,7 +35,7 @@ if st.button("Leer y enviar a la bandeja", type="primary", disabled=not fotos, u
                 ruta = Path(tmp) / f"subida{Path(foto.name).suffix.lower() or '.jpg'}"
                 ruta.write_bytes(foto.getvalue())
                 doc_id = servicio.registrar_foto(
-                    conn, ruta, lector(), almacen_local(), almacen_nube(), modelo)
+                    conn, ruta, lector(), almacen_local(), nube, modelo)
             d = repositorio.cargar(conn, doc_id)
             repetida = repositorio.misma_foto(conn, d["foto_sha256"], doc_id)
             resultados.append((foto.name, d, repetida))
@@ -52,7 +55,7 @@ for nombre, d, repetida in st.session_state.pop("_resultados", []):
                    f"({intento.get('coste_usd', 0):.4f} $, {intento.get('segundos', 0):.1f} s)")
     if repetida:
         st.warning(f"**{nombre}**: esta foto ya se había subido (documento #{repetida[0]['id']}).")
-    if not d["foto_drive_id"] and almacen_nube() is not None:
+    if not d["foto_drive_id"] and nube is not None:
         st.warning(f"**{nombre}**: no se pudo copiar a Google Drive. Queda la copia local.")
 
 with conexion() as conn:
