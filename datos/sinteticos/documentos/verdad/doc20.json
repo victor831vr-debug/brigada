@@ -1,0 +1,49 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC 2026-05133",
+  "fecha": "2026-12-15",
+  "fecha_vencimiento": "2027-01-14",
+  "base_imponible": 255.84,
+  "total_iva": 12.03,
+  "total": 267.87,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 8.0,
+      "unidad": "docena",
+      "precio_unitario": 3.15,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 25.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 200.79,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 29.85,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc20",
+  "imagen": "imagenes/doc20.jpg",
+  "plantilla": "clasica",
+  "variante": "sombra",
+  "es_simulado": true
+}

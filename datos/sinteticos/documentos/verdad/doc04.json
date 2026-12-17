@@ -1,0 +1,59 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Lácteos Monteazul S.A.",
+  "proveedor_cif": "A00000202",
+  "numero": "AL-26-1124",
+  "fecha": "2026-11-24",
+  "fecha_vencimiento": null,
+  "base_imponible": 247.56,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 0.98,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 1.96,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Mantequilla 82% bloque 1kg",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 9.8,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 9.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Queso crema 1,5kg",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 11.25,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 135.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Queso feta 900g",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 8.4,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 100.8,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc04",
+  "imagen": "imagenes/doc04.jpg",
+  "plantilla": "moderna",
+  "variante": "sello",
+  "es_simulado": true
+}

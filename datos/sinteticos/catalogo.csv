@@ -1,0 +1,36 @@
+proveedor,codigo_proveedor,nombre_en_documento,producto,unidad_compra,factor_a_base,precio_ficticio
+HVC,HV-101,AGUACATE HASS CAL.18,aguacate,kg,1,4.20
+HVC,HV-102,TOMATE RAMA,tomate,kg,1,2.10
+HVC,HV-103,NARANJA ZUMO CAJA 15KG,naranja,caja,15,13.50
+HVC,HV-104,FRESA 1ª BANDEJA 500G,fresa,ud,0.5,2.40
+HVC,HV-105,ARANDANO TARRINA 125G,arándano,ud,0.125,1.35
+HVC,HV-106,PLATANO CANARIAS,plátano,kg,1,2.30
+HVC,HV-107,ESPINACA BABY 1KG,espinaca,ud,1,5.60
+HVC,HV-108,CEBOLLA MORADA,cebolla,kg,1,1.40
+HVC,HV-109,PIMIENTO ROJO,pimiento rojo,kg,1,2.60
+HVC,HV-110,LIMON,limón,kg,1,1.90
+LMA,L-2001,Leche entera brik 1L,leche entera,ud,1,0.98
+LMA,L-2002,Nata 35% MG 1L,nata 35%,ud,1,4.10
+LMA,L-2003,Mantequilla 82% bloque 1kg,mantequilla,ud,1,9.80
+LMA,L-2004,"Queso crema 1,5kg",queso crema,ud,1.5,11.25
+LMA,L-2005,Yogur griego 1kg,yogur griego,ud,1,3.90
+LMA,L-2006,Queso feta 900g,queso feta,ud,0.9,8.40
+OTF,PM-01,Hogaza masa madre 800g,pan de masa madre,ud,1,3.20
+OTF,BR-02,Brioche individual,brioche,ud,1,0.55
+OTF,CR-03,Croissant mantequilla,croissant,ud,1,0.62
+OTF,PB-04,Pan de molde brioche,pan de molde,ud,1,3.10
+TCN,CF-500,Café grano mezcla brunch 1kg,café en grano,ud,1,18.50
+TCN,CF-510,Café grano descafeinado 1kg,café en grano,ud,1,21.00
+TCN,TE-200,Té verde sencha 250g,té verde,ud,0.25,7.80
+TCN,CA-300,Cacao puro 1kg,cacao en polvo,ud,1,12.40
+DAC,AC-1001,HUEVO L DOCENA,huevo,docena,12,2.90
+DAC,AC-1002,HARINA TRIGO 5KG,harina de trigo,ud,5,4.75
+DAC,AC-1003,AZUCAR BLANCO 1KG,azúcar,ud,1,1.15
+DAC,AC-1004,AOVE GARRAFA 5L,aceite de oliva virgen extra,ud,5,34.50
+DAC,AC-1005,JAMON COCIDO EXTRA,jamón cocido,kg,1,11.90
+DAC,AC-1006,SALMON AHUMADO LONCHAS 1KG,salmón ahumado,ud,1,24.80
+DAC,AC-1007,BACON AHUMADO TIRAS,bacon,kg,1,8.70
+DAC,AC-1008,SIROPE ARCE 1L,sirope de arce,ud,1,9.95
+DAC,AC-1009,GRANOLA AVENA MIEL 1KG,granola,ud,1,6.20
+DAC,AC-1010,LAVAVAJILLAS PROF. 5L,detergente lavavajillas,ud,5,14.30
+DAC,AC-1011,SERVILLETA 30X30 PQ 100,servilletas,ud,100,2.15

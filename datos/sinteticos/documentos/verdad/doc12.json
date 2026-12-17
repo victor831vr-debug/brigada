@@ -1,0 +1,79 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HV/2026/1243",
+  "fecha": "2026-11-20",
+  "fecha_vencimiento": "2026-12-20",
+  "base_imponible": 54.6,
+  "total_iva": 2.18,
+  "total": 56.78,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 16.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 8.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 22.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.1,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.6,
+      "albaran_numero": null
+    }
+  ],
+  "id": "doc12",
+  "imagen": "imagenes/doc12.jpg",
+  "plantilla": "clasica",
+  "variante": "baja_resolucion",
+  "es_simulado": true
+}
