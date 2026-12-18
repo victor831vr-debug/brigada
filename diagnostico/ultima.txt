@@ -1,4 +1,4 @@
-Diagnóstico de configuración · 2026-12-18 07:51 UTC · versión 56b9198
+Diagnóstico de configuración · 2026-12-18 08:02 UTC · versión 15c2470
 
 Variables de entorno
   ✅ DATABASE_URL existe.
