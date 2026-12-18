@@ -48,7 +48,10 @@ def por_modelo(conn, desde: date | None = None, con_demo: bool = False) -> list[
         "              filter (where li.resultado = 'leida'))::numeric, 2) as segundos_p95, "
         "       round(avg(li.coste_usd), 5) as coste_medio, round(sum(li.coste_usd), 4) as coste_total, "
         "       round(avg(li.tokens_entrada)) as tokens_entrada_medio, "
-        "       round(avg(li.tokens_salida)) as tokens_salida_medio "
+        "       round(avg(li.tokens_salida)) as tokens_salida_medio, "
+        "       round((sum(li.tokens_salida) filter (where li.resultado = 'leida') "
+        "              / nullif(sum(li.segundos) filter (where li.resultado = 'leida'), 0))::numeric, 1) "
+        "         as tokens_salida_por_s "
         f"from lectura_intento li where {where} group by li.modelo order by lecturas desc", params).fetchall()
 
 
@@ -86,3 +89,13 @@ def correcciones(conn, desde: date | None = None) -> dict:
     editados = sum(1 for f in filas if f["estado"] == "editado")
     return {"aprobados": len(filas), "con_correcciones": editados,
             "campos": contador.most_common(10)}
+
+
+def mas_lentas(conn, desde: date | None = None, con_demo: bool = False, limite: int = 5) -> list[dict]:
+    """Las lecturas más lentas, con lo que explica el tiempo: tokens de salida y líneas del documento."""
+    where, params = _filtro(desde, con_demo)
+    return conn.execute(
+        "select li.documento_id, li.modelo, li.segundos, li.tokens_salida, "
+        "       (select count(*) from linea l where l.documento_id = li.documento_id) as lineas, li.creado_en "
+        f"from lectura_intento li where {where} and li.resultado = 'leida' "
+        "order by li.segundos desc limit %s", [*params, limite]).fetchall()

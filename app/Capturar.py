@@ -4,7 +4,17 @@ import tempfile
 from pathlib import Path
 
 import streamlit as st
-from comun import almacen_local, almacen_nube, aviso_drive, conexion, configurar, lector
+from comun import (
+    almacen_local,
+    almacen_nube,
+    aviso_drive,
+    boton_con_bloqueo,
+    conexion,
+    configurar,
+    esta_ocupado,
+    lector,
+    liberar,
+)
 
 from comanda.captura import repositorio, servicio
 
@@ -18,30 +28,41 @@ aviso_drive()
 nube = almacen_nube()
 
 clave = st.session_state.setdefault("_clave_subida", 0)
+ocupado = esta_ocupado("leer")
 fotos = st.file_uploader(
     "Foto del documento", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
-    key=f"fotos_{clave}", help="En el móvil, elige «Hacer foto» o «Cámara».")
+    key=f"fotos_{clave}", help="En el móvil, elige «Hacer foto» o «Cámara».", disabled=ocupado)
 
 with st.expander("Opciones"):
-    modelo = st.radio("Modelo de lectura", ["haiku", "sonnet"], horizontal=True,
+    modelo = st.radio("Modelo de lectura", ["haiku", "sonnet"], horizontal=True, disabled=ocupado,
                       help="Haiku es unas 19 veces más barato. Si lee mal, relee con Sonnet desde la bandeja.")
 
-if st.button("Leer y enviar a la bandeja", type="primary", disabled=not fotos, use_container_width=True):
+zona_carga = st.container()  # el indicador de carga va encima del botón, a la vista en el móvil
+
+# El botón se desactiva al pulsarlo: leer una foto puede tardar entre 5 y 25 segundos y una segunda
+# pulsación subiría el documento por duplicado.
+if boton_con_bloqueo("Leyendo… no cierres ni vuelvas a pulsar" if ocupado else "Leer y enviar a la bandeja",
+                     "leer", disabled=not fotos, type="primary", use_container_width=True):
     resultados = []
-    barra = st.progress(0.0)
-    with conexion() as conn:
-        for i, foto in enumerate(fotos, start=1):
-            with tempfile.TemporaryDirectory() as tmp:
-                ruta = Path(tmp) / f"subida{Path(foto.name).suffix.lower() or '.jpg'}"
-                ruta.write_bytes(foto.getvalue())
-                doc_id = servicio.registrar_foto(
-                    conn, ruta, lector(), almacen_local(), nube, modelo)
-            d = repositorio.cargar(conn, doc_id)
-            repetida = repositorio.misma_foto(conn, d["foto_sha256"], doc_id)
-            resultados.append((foto.name, d, repetida))
-            barra.progress(i / len(fotos))
-    st.session_state["_resultados"] = resultados
-    st.session_state["_clave_subida"] = clave + 1  # vacía el selector de fotos
+    try:
+        with zona_carga, st.spinner(f"Leyendo {len(fotos)} foto{'s' if len(fotos) != 1 else ''}… "
+                                    "puede tardar hasta medio minuto con documentos largos."):
+            barra = st.progress(0.0)
+            with conexion() as conn:
+                for i, foto in enumerate(fotos, start=1):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        ruta = Path(tmp) / f"subida{Path(foto.name).suffix.lower() or '.jpg'}"
+                        ruta.write_bytes(foto.getvalue())
+                        doc_id = servicio.registrar_foto(
+                            conn, ruta, lector(), almacen_local(), nube, modelo)
+                    d = repositorio.cargar(conn, doc_id)
+                    repetida = repositorio.misma_foto(conn, d["foto_sha256"], doc_id)
+                    resultados.append((foto.name, d, repetida))
+                    barra.progress(i / len(fotos))
+        st.session_state["_resultados"] = resultados
+        st.session_state["_clave_subida"] = clave + 1  # vacía el selector de fotos
+    finally:
+        liberar("leer")
     st.rerun()
 
 for nombre, d, repetida in st.session_state.pop("_resultados", []):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import time
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -50,6 +51,9 @@ class LectorDemo:
         }
 
     def leer(self, reducida: Path, original: Path, modelo: str) -> Lectura:
+        retardo = float(os.environ.get("COMANDA_DEMO_RETARDO") or 0)
+        if retardo:  # simula la latencia de un modelo real (5-25 s), útil para probar los indicadores de carga
+            time.sleep(retardo)
         huella = hashlib.sha256(Path(original).read_bytes()).hexdigest()
         verdad = self.por_huella.get(huella) or self.verdades[int(huella[:8], 16) % len(self.verdades)]
         doc = DocumentoLeido.model_validate(verdad.model_dump(

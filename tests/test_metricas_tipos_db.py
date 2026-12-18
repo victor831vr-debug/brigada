@@ -122,6 +122,18 @@ def test_resumen_y_por_modelo_sin_demo(conn):  # noqa: F811
     assert por["claude-sonnet-5-5"]["fallos"] == 1 and por["claude-sonnet-5-5"]["segundos_media"] is None
 
 
+def test_mas_lentas_y_tokens_por_segundo(conn):  # noqa: F811
+    docs = sembrar(conn)
+    conn.execute("update lectura_intento set tokens_salida = 600 where documento_id = %s and clave = 'haiku'",
+                 (docs[1],))
+    conn.commit()
+    lentas = metricas.mas_lentas(conn)
+    assert [float(x["segundos"]) for x in lentas] == [6.0, 4.0]          # solo lecturas correctas, sin demo
+    assert lentas[0]["tokens_salida"] == 600 and lentas[0]["lineas"] == 0
+    haiku = next(m for m in metricas.por_modelo(conn) if m["modelo"] == "claude-haiku-5-5")
+    assert float(haiku["tokens_salida_por_s"]) == 60.0                   # 600 tokens / 10 s
+
+
 def test_incluir_demo_y_periodos(conn):  # noqa: F811
     sembrar(conn)
     assert metricas.resumen(conn, con_demo=True)["lecturas"] == 4
@@ -191,3 +203,18 @@ def test_documento_leido_acepta_los_cuatro_tipos():
         assert DocumentoLeido(tipo=t, **base).tipo == t
     with pytest.raises(ValueError):
         DocumentoLeido(tipo="Z", **base)
+
+
+def test_doble_pulsacion_no_repite_la_decision(conn, entorno):  # noqa: F811
+    d = registrar(conn, entorno)
+    final = final_de(conn, d)
+    prov = repo.crear_proveedor(conn, final.proveedor_nombre, final.proveedor_cif)
+    repo.aprobar(conn, d, final, prov)
+    conn.commit()
+    for accion in (lambda: repo.aprobar(conn, d, final, prov), lambda: repo.rechazar(conn, d),
+                   lambda: repo.archivar(conn, d, final.model_copy(update={"tipo": "P"}), prov)):
+        with pytest.raises(repo.DocumentoYaTratado):
+            accion()
+        conn.rollback()
+    assert repo.cargar(conn, d)["estado"] == "validado"
+    assert conn.execute("select count(*) as n from aprobacion where entidad_id = %s", (d,)).fetchone()["n"] == 1

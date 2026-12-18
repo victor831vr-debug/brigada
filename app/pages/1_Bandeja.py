@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-from comun import almacen_nube, conexion, configurar, lector
+from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar
 
 from comanda.captura import repositorio, servicio
 from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, lineas_desde_filas
@@ -15,6 +15,8 @@ configurar("Bandeja")
 st.title("Bandeja")
 if "_mensaje" in st.session_state:
     st.toast(st.session_state.pop("_mensaje"))
+if "_error" in st.session_state:
+    st.error(st.session_state.pop("_error"))
 
 NUEVO = "➕ Proveedor nuevo"
 
@@ -169,47 +171,85 @@ if not any(a.nivel in ("error", "aviso") for a in avisos):
         st.info("No se ha podido comprobar nada: no hay importes que cuadrar.")
 
 # --- decisiones --------------------------------------------------------------------------
-if tipo in TIPOS_NO_COMPRA:
-    if st.button("📁 Archivar (no cuenta como compra)", type="primary", use_container_width=True):
+# Cada botón se desactiva al pulsarlo (y los demás mientras tanto): releer puede tardar hasta medio minuto
+# y una segunda pulsación repetiría la acción.
+ACCIONES = ("aprobar", "archivar", "releer", "rechazar")
+en_curso = any(esta_ocupado(a) for a in ACCIONES)
+
+
+def otra_en_curso(accion: str) -> bool:
+    return en_curso and not esta_ocupado(accion)
+
+
+def mover_foto_a_drive() -> str:
+    """Mueve la foto a su carpeta definitiva. Devuelve un texto de aviso si no se pudo."""
+    if nube is None or not d["foto_drive_id"]:
+        return ""
+    try:
         with conexion() as conn:
-            repositorio.archivar(conn, elegido, final, prov_id)
-        mensaje = f"Documento #{elegido} archivado."
-        if nube is not None and d["foto_drive_id"]:
-            try:
-                with conexion() as conn:
-                    servicio.archivar_en_nube(conn, elegido, nube)
-            except Exception:  # noqa: BLE001 - queda archivado; la foto sigue en «entrada»
-                mensaje += " No se pudo mover la foto a su carpeta de Drive."
+            servicio.archivar_en_nube(conn, elegido, nube)
+    except Exception:  # noqa: BLE001 - la decisión ya está guardada; la foto queda en «entrada»
+        return " No se pudo mover la foto a su carpeta de Drive."
+    return ""
+
+
+if tipo in TIPOS_NO_COMPRA:
+    if boton_con_bloqueo("📁 Archivar (no cuenta como compra)", "archivar", disabled=otra_en_curso("archivar"),
+                         type="primary", use_container_width=True):
+        try:
+            with conexion() as conn:
+                repositorio.archivar(conn, elegido, final, prov_id)
+            mensaje = f"Documento #{elegido} archivado." + mover_foto_a_drive()
+        except repositorio.DocumentoYaTratado:
+            mensaje = f"El documento #{elegido} ya se había tratado."
+        finally:
+            liberar("archivar")
         st.session_state["_mensaje"] = mensaje
         st.rerun()
-elif st.button("✅ Aprobar", type="primary", disabled=hay_errores(avisos), use_container_width=True):
+elif boton_con_bloqueo("✅ Aprobar", "aprobar", disabled=hay_errores(avisos) or otra_en_curso("aprobar"),
+                       type="primary", use_container_width=True):
+    mensaje = ""
     try:
         with conexion() as conn:
             pid = prov_id if prov_id is not None else repositorio.crear_proveedor(conn, nombre_nuevo, cif_nuevo)
             cambios = repositorio.aprobar(conn, elegido, final, pid)
         mensaje = (f"Documento #{elegido} aprobado"
-                   + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios."))
-        if nube is not None and d["foto_drive_id"]:
-            try:
-                with conexion() as conn:
-                    servicio.archivar_en_nube(conn, elegido, nube)
-            except Exception:  # noqa: BLE001 - la aprobación ya está hecha; la foto queda en «entrada»
-                mensaje += " No se pudo mover la foto a su carpeta de Drive."
-        st.session_state["_mensaje"] = mensaje
-        st.rerun()
+                   + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios.") + mover_foto_a_drive())
+    except repositorio.DocumentoYaTratado:
+        mensaje = f"El documento #{elegido} ya se había tratado."
     except repositorio.DocumentoDuplicado as exc:
-        st.error(str(exc))
+        st.session_state["_error"] = str(exc)  # se muestra tras recargar, con el botón ya libre
+    finally:
+        liberar("aprobar")
+    if mensaje:
+        st.session_state["_mensaje"] = mensaje
+    st.rerun()
 
 c1, c2 = st.columns(2)
-if c1.button("🔁 Releer con Sonnet", use_container_width=True):
-    with st.spinner("Leyendo con Sonnet…"), conexion() as conn:
-        res = servicio.releer(conn, elegido, lector(), "sonnet", almacen_nube=nube)
-    st.session_state["_mensaje"] = "Relectura terminada." if not res.error else f"La relectura falló: {res.error}"
+with c1:
+    releer_ahora = boton_con_bloqueo("🔁 Releer con Sonnet", "releer", disabled=otra_en_curso("releer"),
+                                     use_container_width=True)
+with c2:
+    rechazar_ahora = boton_con_bloqueo("🗑️ Rechazar", "rechazar", disabled=otra_en_curso("rechazar"),
+                                       use_container_width=True)
+if releer_ahora:
+    try:
+        with st.spinner("Leyendo con Sonnet… puede tardar hasta medio minuto."), conexion() as conn:
+            res = servicio.releer(conn, elegido, lector(), "sonnet", almacen_nube=nube)
+        st.session_state["_mensaje"] = ("Relectura terminada." if not res.error
+                                        else f"La relectura falló: {res.error}")
+    finally:
+        liberar("releer")
     st.rerun()
-if c2.button("🗑️ Rechazar", use_container_width=True):
-    with conexion() as conn:
-        repositorio.rechazar(conn, elegido)
-    st.session_state["_mensaje"] = f"Documento #{elegido} rechazado."
+if rechazar_ahora:
+    try:
+        with conexion() as conn:
+            repositorio.rechazar(conn, elegido)
+        st.session_state["_mensaje"] = f"Documento #{elegido} rechazado."
+    except repositorio.DocumentoYaTratado:
+        st.session_state["_mensaje"] = f"El documento #{elegido} ya se había tratado."
+    finally:
+        liberar("rechazar")
     st.rerun()
 
 mostrar_archivados()

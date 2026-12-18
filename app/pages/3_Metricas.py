@@ -20,6 +20,7 @@ with conexion() as conn:
     modelos = metricas.por_modelo(conn, desde, con_demo)
     dias = metricas.por_dia(conn, desde, con_demo)
     corr = metricas.correcciones(conn, desde)
+    lentas = metricas.mas_lentas(conn, desde, con_demo)
 
 if not r["lecturas"]:
     st.info("Todavía no hay lecturas en este periodo. Haz una foto en **Capturar**."
@@ -39,8 +40,15 @@ st.subheader("Por modelo")
 st.dataframe(pd.DataFrame(modelos).rename(columns={
     "modelo": "Modelo", "lecturas": "Lecturas", "fallos": "Fallos", "segundos_media": "Segundos (media)",
     "segundos_p95": "Segundos (p95)", "coste_medio": "$ por lectura", "coste_total": "$ total",
-    "tokens_entrada_medio": "Tokens entrada", "tokens_salida_medio": "Tokens salida"}),
+    "tokens_entrada_medio": "Tokens entrada", "tokens_salida_medio": "Tokens salida",
+    "tokens_salida_por_s": "Tokens salida/s"}),
     hide_index=True, use_container_width=True)
+
+st.subheader("Lecturas más lentas")
+st.caption("El tiempo lo marcan sobre todo los tokens de salida: un documento largo tarda más.")
+st.dataframe(pd.DataFrame(lentas).rename(columns={
+    "documento_id": "Documento", "modelo": "Modelo", "segundos": "Segundos", "tokens_salida": "Tokens salida",
+    "lineas": "Líneas", "creado_en": "Cuándo"}), hide_index=True, use_container_width=True)
 
 st.subheader("Por día")
 df = pd.DataFrame(dias).rename(columns={"dia": "Día", "lecturas": "Lecturas",

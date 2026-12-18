@@ -14,6 +14,17 @@ from comanda.lector.extraer import Lectura
 from comanda.modelos import DocumentoLeido, LineaLeida
 
 
+class DocumentoYaTratado(Exception):
+    """El documento ya no está pendiente (aprobado, archivado o rechazado, p. ej. por una doble pulsación)."""
+
+
+def _exigir_pendiente(conn, doc_id: int) -> None:
+    """Bloquea la fila y comprueba que sigue pendiente, para que dos pulsaciones no se pisen."""
+    fila = conn.execute("select estado from documento_compra where id = %s for update", (doc_id,)).fetchone()
+    if fila is None or fila["estado"] != "pendiente":
+        raise DocumentoYaTratado(f"El documento #{doc_id} ya no está pendiente.")
+
+
 class DocumentoDuplicado(Exception):
     """Ya existe un documento validado de ese proveedor con el mismo tipo y número."""
 
@@ -191,6 +202,7 @@ def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidid
     """Valida el documento con la versión corregida por la persona. Devuelve los campos que cambió."""
     if final.tipo not in ("F", "A"):
         raise ValueError("Solo las facturas y los albaranes pueden aprobarse; el resto se archiva.")
+    _exigir_pendiente(conn, doc_id)
     if duplicados(conn, proveedor_id, final.tipo, final.numero, doc_id, solo_validados=True):
         raise DocumentoDuplicado(f"Ya existe la {final.tipo} {final.numero} de ese proveedor.")
     ap = conn.execute(
@@ -222,6 +234,7 @@ def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidid
 
 
 def rechazar(conn, doc_id: int, decidido_por: str = "usuario") -> None:
+    _exigir_pendiente(conn, doc_id)
     conn.execute("update documento_compra set estado = 'rechazado' where id = %s", (doc_id,))
     conn.execute(
         "update aprobacion set estado = 'rechazado', decidido_por = %s, decidido_en = now() "
@@ -233,6 +246,7 @@ def archivar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int | None,
 
     No entra en las vistas de precios ni de costes, que solo leen documentos validados.
     """
+    _exigir_pendiente(conn, doc_id)
     conn.execute(
         "update documento_compra set tipo = %s, proveedor_id = %s, numero = %s, fecha = %s, "
         "fecha_vencimiento = null, base_imponible = %s, total_iva = %s, total = %s, estado = 'archivado' "

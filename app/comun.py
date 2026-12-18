@@ -93,6 +93,30 @@ def aviso_drive() -> None:
         st.page_link("pages/2_Ajustes.py", label="Conectar Google Drive", icon="🔗")
 
 
+def boton_con_bloqueo(etiqueta: str, clave: str, disabled: bool = False, **kwargs) -> bool:
+    """Botón que se desactiva en cuanto se pulsa y hasta que la acción termina, para no lanzarla dos veces.
+
+    Funciona en dos pasadas: al pulsar guarda una marca y vuelve a dibujar la pantalla con el botón ya
+    desactivado; esa segunda pasada devuelve True y es la que debe hacer el trabajo. Quien llama debe
+    llamar a `liberar(clave)` al terminar (en un `finally`).
+    """
+    marca = f"_ocupado_{clave}"
+    ocupado = st.session_state.get(marca, False)
+    st.session_state["_ultimo_disabled"] = disabled or ocupado  # para los tests
+    if st.button(etiqueta, key=f"btn_{clave}", disabled=disabled or ocupado, **kwargs) and not ocupado:
+        st.session_state[marca] = True
+        st.rerun()
+    return ocupado
+
+
+def liberar(clave: str) -> None:
+    st.session_state[f"_ocupado_{clave}"] = False
+
+
+def esta_ocupado(clave: str) -> bool:
+    return st.session_state.get(f"_ocupado_{clave}", False)
+
+
 def conexion():
     """Conexión nueva a la base de datos; úsala con `with`."""
     try:
