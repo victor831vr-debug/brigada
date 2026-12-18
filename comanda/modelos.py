@@ -29,7 +29,9 @@ class LineaLeida(BaseModel):
 
 
 class DocumentoLeido(BaseModel):
-    tipo: Literal["F", "A"] = Field(description="F = factura, A = albarán")
+    tipo: Literal["F", "A", "P", "O"] = Field(
+        description="F = factura, A = albarán o nota de entrega, P = presupuesto, proforma u oferta, "
+                    "O = cualquier otro documento (pedido, ticket, extracto...)")
     proveedor_nombre: str
     proveedor_cif: str | None = None
     numero: str

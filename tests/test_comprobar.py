@@ -3,6 +3,7 @@ import os
 import pytest
 
 from comanda.comprobar import ERROR, OK, analizar_url, comprobar_base, comprobar_variables, main
+from comanda.db.conexion import parametros_psycopg
 
 POOLER = "postgresql://postgres.abcdefgh:Secreta123@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"
 
@@ -35,19 +36,48 @@ def test_usuario_sin_id_de_proyecto():
 
 @pytest.mark.parametrize("url, fragmento", [
     ("postgresql://postgres.a:[TU-CONTRASEÑA]@h.pooler.supabase.com:5432/postgres", "corchetes"),
-    ("postgresql://postgres.a:pa@ss@h.pooler.supabase.com:5432/postgres", "«@»"),
-    ("postgresql://postgres.a:pa/ss@h.pooler.supabase.com:5432/postgres", "/postgres"),
-    ("postgresql://postgres.a:pa%zz@h.pooler.supabase.com:5432/postgres", "%"),
+    ("postgresql://postgres.a@h.pooler.supabase.com:5432/postgres", "no lleva contraseña"),
+    ("postgresql://h.pooler.supabase.com:5432/postgres", "no lleva contraseña"),
+    ("postgresql://:clave@h.pooler.supabase.com:5432/postgres", "no lleva usuario"),
+    ("postgresql://postgres.a:clave@:5432/postgres", "Falta el servidor"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:54x2/postgres", "puerto no es un número"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:5432", "nombre de la base"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:5432/", "nombre de la base"),
+    ("postgresql://postgres.a:clave@h.pooler.supabase.com:5432/postgres/mas", "más «/»"),
     ("mysql://x", "postgresql://"),
 ])
-def test_contrasenas_y_formas_rotas(url, fragmento):
+def test_cada_fallo_dice_que_parte_esta_mal(url, fragmento):
     resultado = analizar_url(url)
     assert ERROR in niveles(resultado) and fragmento in textos(resultado)
 
 
+@pytest.mark.parametrize("clave", ["ab#cd", "ab/cd", "ab?cd", "ab@cd", "ab cd", "a/b#c?d@e", "ab[cd]ef", "ab:cd"])
+def test_simbolos_en_la_contrasena_avisan_pero_no_bloquean(clave):
+    # Caso real: con «#», «/» o «?» sin codificar, un analizador de URL estándar daba tres errores a la vez
+    # (puerto no numérico, sin «/postgres» y sin contraseña) aunque la cadena parecía correcta.
+    url = POOLER.replace("Secreta123", clave)
+    resultado = analizar_url(url)
+    assert ERROR not in niveles(resultado)
+    assert "símbolos reservados" in textos(resultado)
+    args = parametros_psycopg(url)
+    assert args["password"] == clave and args["port"] == 5432 and args["dbname"] == "postgres"
+    assert args["host"] == "aws-0-eu-central-1.pooler.supabase.com" and args["user"] == "postgres.abcdefgh"
+
+
+def test_porcentaje_valido_se_decodifica_e_invalido_es_literal():
+    assert parametros_psycopg(POOLER.replace("Secreta123", "pa%40ss"))["password"] == "pa@ss"
+    url = POOLER.replace("Secreta123", "100%zz")
+    assert parametros_psycopg(url)["password"] == "100%zz"
+    assert "«%»" in textos(analizar_url(url)) and ERROR not in niveles(analizar_url(url))
+
+
+def test_parametros_de_la_cadena_pasan_a_psycopg():
+    assert parametros_psycopg(POOLER + "?sslmode=require")["sslmode"] == "require"
+
+
 def test_contrasena_con_arroba_codificada_vale():
     url = POOLER.replace("Secreta123", "pa%40ss")
-    assert ERROR not in niveles(analizar_url(url))
+    assert ERROR not in niveles(analizar_url(url)) and "símbolos" not in textos(analizar_url(url))
 
 
 def test_ningun_resultado_contiene_la_contrasena():
@@ -62,8 +92,14 @@ def test_variables_ausentes_y_espacios():
 
 
 def test_variables_completas():
+    rs = comprobar_variables({"COMANDA_PIN": "123456", "DATABASE_URL": POOLER, "ANTHROPIC_API_KEY": "sk-ant-xyz",
+                              "GOOGLE_CLIENT_ID": "id-cliente", "GOOGLE_CLIENT_SECRET": "secreto-cliente"})
+    assert niveles(rs) == [OK] * 5
+
+
+def test_google_ausente_solo_avisa():
     rs = comprobar_variables({"COMANDA_PIN": "123456", "DATABASE_URL": POOLER, "ANTHROPIC_API_KEY": "sk-ant-xyz"})
-    assert niveles(rs) == [OK, OK, OK]
+    assert ERROR not in niveles(rs) and "Drive" in textos(rs)
 
 
 def test_no_imprime_valores(capsys):
@@ -105,7 +141,8 @@ import subprocess  # noqa: E402
 
 from comanda.comprobar import RUTA_INFORME, informe_publico, subir_informe  # noqa: E402
 
-SECRETOS = ["projabcdefgh", "S3cretPass99", "pin-muy-secreto", "sk-ant-api03-LLAVESECRETA", "10.20.30.40", "6543"]
+SECRETOS = ["projabcdefgh", "S3cretPass99", "pin-muy-secreto", "sk-ant-api03-LLAVESECRETA", "10.20.30.40", "6543",
+            "cliente-123456", "GOCSPX-secretoGoogle"]
 ENTORNOS = [
     # conexión rechazada: el mensaje de psycopg lleva host y puerto
     {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cretPass99@127.0.0.1:1/postgres"},
@@ -115,6 +152,8 @@ ENTORNOS = [
     {"DATABASE_URL": "postgresql://postgres:S3cretPass99@db.projabcdefgh.supabase.co:5432/postgres"},
     # contraseña con @ y host por IP
     {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cret@Pass99@10.20.30.40:6543/postgres"},
+    # contraseña con símbolos reservados de URL (el caso real que fallaba)
+    {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cret#Pass/99?x@aws-0-eu-central-1.pooler.supabase.com:5432/postgres"},
     # puerto raro
     {"DATABASE_URL": "postgresql://postgres.projabcdefgh:S3cretPass99@aws-0-eu-central-1.pooler.supabase.com:7777/postgres"},
 ]
@@ -123,7 +162,10 @@ ENTORNOS = [
 def informe_de(env_extra):
     from comanda.comprobar import ERROR as _E
     from comanda.comprobar import Resultado  # noqa: F401
-    env = {"COMANDA_PIN": "pin-muy-secreto", "ANTHROPIC_API_KEY": "sk-ant-api03-LLAVESECRETA", **env_extra}
+    env = {"COMANDA_PIN": "pin-muy-secreto", "ANTHROPIC_API_KEY": "sk-ant-api03-LLAVESECRETA",
+           "GOOGLE_CLIENT_ID": "cliente-123456.apps.googleusercontent.com",
+           "GOOGLE_CLIENT_SECRET": "GOCSPX-secretoGoogle",
+           **env_extra}
     secciones = [("Variables de entorno", comprobar_variables(env))]
     url = env["DATABASE_URL"]
     forma = analizar_url(url)
@@ -137,7 +179,7 @@ def informe_de(env_extra):
 @pytest.mark.parametrize("env", ENTORNOS)
 def test_el_informe_nunca_lleva_secretos(env):
     texto = informe_de(env)
-    for secreto in SECRETOS + ["127.0.0.1", "projabcdefgh"]:
+    for secreto in SECRETOS + ["127.0.0.1", "projabcdefgh", "S3cret#Pass", "Pass/99", "99?x"]:
         if secreto in ("127.0.0.1",) and "127.0.0.1" not in env["DATABASE_URL"]:
             continue
         assert secreto not in texto, secreto
@@ -206,3 +248,60 @@ def test_main_guardar_sin_remoto_da_el_plan_b(tmp_path, capsys):
     salida = capsys.readouterr().out
     assert "No se pudo subir" in salida and "cat diagnostico/ultima.txt" in salida
     assert (local / RUTA_INFORME).exists()
+
+
+@pytest.mark.skipif(not URL_PRUEBA, reason="sin COMANDA_TEST_DATABASE_URL")
+def test_comprobar_drive(monkeypatch):
+    from pathlib import Path
+
+    import psycopg
+
+    from comanda import comprobar
+    from comanda.almacen import google_auth
+
+    esquema = (Path(__file__).resolve().parents[1] / "comanda" / "db" / "schema.sql").read_text(encoding="utf-8")
+    env = {"GOOGLE_CLIENT_ID": "cliente-123456", "GOOGLE_CLIENT_SECRET": "secreto-google"}
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute(esquema)
+    assert comprobar.comprobar_drive({}, URL_PRUEBA)[0].nivel == "aviso"            # sin cliente
+    assert "Conectar con Google" in textos(comprobar.comprobar_drive(env, URL_PRUEBA))  # sin token
+
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute("insert into credencial_externa (servicio, refresh_token) values ('google_drive', 'tok')")
+        c.execute("drop table credencial_externa")                                  # base de la versión anterior
+    assert "002_credenciales.sql" in textos(comprobar.comprobar_drive(env, URL_PRUEBA))
+
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute((Path(__file__).resolve().parents[1] / "comanda/db/migraciones/002_credenciales.sql")
+                  .read_text(encoding="utf-8"))
+        c.execute("insert into credencial_externa (servicio, refresh_token) values ('google_drive', 'tok')")
+    for estado, esperado in (("conectado", OK), ("caducado", "aviso")):
+        monkeypatch.setattr(google_auth, "estado_conexion", lambda *a, e=estado: (e, ""))
+        assert comprobar.comprobar_drive(env, URL_PRUEBA)[0].nivel == esperado
+
+
+@pytest.mark.skipif(not URL_PRUEBA, reason="sin COMANDA_TEST_DATABASE_URL")
+def test_conectar_con_contrasena_con_simbolos():
+    from comanda.db.conexion import conectar, separar
+
+    p = separar(URL_PRUEBA)
+    url = f"postgresql://{p.usuario}:ab/c#d?e@{p.host}:{p.puerto}/{p.base}"
+    with conectar(url) as c:
+        assert c.execute("select 1 as uno").fetchone()["uno"] == 1
+    assert "La conexión funciona." in textos(comprobar_base(url))
+
+
+@pytest.mark.skipif(not URL_PRUEBA, reason="sin COMANDA_TEST_DATABASE_URL")
+def test_comprobar_detecta_la_falta_de_la_migracion_003():
+    from pathlib import Path
+
+    import psycopg
+
+    esquema = (Path(__file__).resolve().parents[1] / "comanda" / "db" / "schema.sql").read_text(encoding="utf-8")
+    with psycopg.connect(URL_PRUEBA, autocommit=True) as c:
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute(esquema)
+        c.execute("drop table lectura_intento")
+    rs = comprobar_base(URL_PRUEBA)
+    assert ERROR in niveles(rs) and "003_metricas_y_tipos.sql" in textos(rs)

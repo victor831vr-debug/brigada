@@ -81,7 +81,9 @@ create table documento_compra (
     -- Mientras el documento está pendiente de revisión, tipo, proveedor, número y
     -- fecha pueden faltar (lectura fallida o proveedor desconocido). Al validarlo
     -- son obligatorios (ver documento_validado_completo).
-    tipo                  char(1) check (tipo in ('F', 'A')),
+    -- F factura, A albarán, P presupuesto, O otro. Solo F y A pueden validarse: P y O
+    -- nunca llegan a las vistas de precios ni de costes.
+    tipo                  char(1) check (tipo in ('F', 'A', 'P', 'O')),
     proveedor_id          int references proveedor(id),
     numero                text,
     fecha                 date,
@@ -92,7 +94,7 @@ create table documento_compra (
     factura_id            int references documento_compra(id),
     pedido_id             int references pedido(id),
     estado                text not null default 'pendiente'
-                          check (estado in ('pendiente', 'validado', 'rechazado')),
+                          check (estado in ('pendiente', 'validado', 'rechazado', 'archivado')),
     -- Cómo entró: foto hecha con la app, PDF recibido por correo (más adelante) o tecleado.
     origen                text not null default 'foto' check (origen in ('foto', 'email', 'manual')),
     correo_id             text,                             -- id del mensaje, si origen = 'email'
@@ -101,7 +103,7 @@ create table documento_compra (
     foto_ruta             text,                             -- copia local de la foto
     foto_drive_id         text,                             -- id del archivo en Google Drive
     foto_sha256           text,                             -- detecta la misma foto subida dos veces
-    lectura               jsonb,                            -- intentos de lectura: modelo, coste, tiempo
+    lectura               jsonb,                            -- en desuso: los intentos están en lectura_intento
     es_simulado           boolean not null default true,
     creado_en             timestamptz not null default now(),
     validado_en           timestamptz,
@@ -109,7 +111,7 @@ create table documento_compra (
     check (tipo = 'F' or fecha_vencimiento is null),
     constraint documento_validado_completo check (
         estado <> 'validado'
-        or (tipo is not null and proveedor_id is not null and numero is not null and fecha is not null)
+        or (tipo in ('F', 'A') and proveedor_id is not null and numero is not null and fecha is not null)
     )
 );
 
@@ -215,6 +217,41 @@ create table aprobacion (
 );
 
 create index aprobacion_pendiente_idx on aprobacion (estado, tipo) where estado = 'pendiente';
+
+-- ---------------------------------------------------------------------------
+-- Cada intento de lectura de un documento: modelo, tiempo, tokens, coste y resultado.
+-- Alimenta la pantalla de métricas. Una relectura con otro modelo es otra fila.
+-- ---------------------------------------------------------------------------
+
+create table lectura_intento (
+    id                    serial primary key,
+    documento_id          int not null references documento_compra(id) on delete cascade,
+    creado_en             timestamptz not null default now(),
+    modelo                text not null,                    -- id exacto del modelo (o demo-...)
+    clave                 text not null,                    -- haiku | sonnet
+    es_relectura          boolean not null default false,
+    segundos              numeric(8,2) not null default 0,
+    tokens_entrada        int not null default 0,
+    tokens_salida         int not null default 0,
+    coste_usd             numeric(10,6) not null default 0,
+    resultado             text not null check (resultado in ('leida', 'fallo')),
+    error                 text,
+    tipo_detectado        char(1)                           -- F, A, P u O según el lector
+);
+
+create index lectura_intento_fecha_idx on lectura_intento (creado_en);
+create index lectura_intento_doc_idx on lectura_intento (documento_id);
+
+-- ---------------------------------------------------------------------------
+-- Credenciales de servicios externos (token de Google Drive). Solo la app, con la
+-- conexión directa a Postgres, puede leerla: RLS sin políticas la cierra a la API pública.
+-- ---------------------------------------------------------------------------
+
+create table credencial_externa (
+    servicio              text primary key,                 -- 'google_drive'
+    refresh_token         text not null,
+    actualizado_en        timestamptz not null default now()
+);
 
 -- ---------------------------------------------------------------------------
 -- Vistas

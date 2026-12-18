@@ -118,3 +118,57 @@ ante cualquier aviso (un papel puede estar mal sumado); una tabla aparte de capt
 
 Consecuencias: el original de la foto queda en una carpeta local hasta que se conecte Google
 Drive. Las líneas se guardan sin producto normalizado; eso es el paso siguiente de la fase 1.
+
+## 007 · Google Drive: OAuth de la cuenta personal, flujo de dispositivo y token en la base
+
+Fecha: 2026-12-17 · Estado: aceptada (OAuth con la cuenta personal aprobado por Victor) · **borrador de redacción**
+
+Contexto: las fotos de facturas y albaranes deben guardarse en Google Drive a la vez que se leen. La
+persona que usa la app trabaja desde el móvil y no puede ejecutar comandos de terminal.
+
+Decisión:
+- OAuth con la cuenta personal de Google y el permiso mínimo `drive.file`: la app solo ve lo que crea.
+- Autorización desde la propia app (pantalla Ajustes) con el flujo de dispositivo de Google: enlace y
+  código, sin navegador local ni puertos abiertos. El cliente OAuth es de tipo «TVs y dispositivos de
+  entrada limitada».
+- El refresh token se guarda en la tabla `credencial_externa` (RLS, sin políticas), no en un secreto de
+  Codespaces: reconectar es un botón del móvil y no hay que editar secretos. El ID y el secreto del
+  cliente sí van como secretos de Codespaces.
+- Subida y lectura en paralelo. Si Drive falla, la captura sigue con su copia local y la bandeja ofrece
+  reintentar. Al aprobar, la foto se mueve a `Proveedor/AAAA-MM/` y se renombra.
+- La conexión se comprueba al abrir Capturar (como mucho cada 5 minutos) y en `comanda.comprobar`.
+
+Alternativas: cuenta de servicio (sube a un Drive personal con problemas de cuota y las carpetas
+compartidas no lo resuelven; la unidad compartida exige Workspace); flujo de navegador con redirección
+al Codespace (URL cambiante); token en un secreto de Codespaces (obliga a editar secretos cada vez).
+
+Consecuencias: con la pantalla de consentimiento en modo prueba el permiso caduca a los 7 días y hay que
+reconectar (un toque). Publicar la aplicación lo evita; Google puede exigir antes una página de inicio y
+una política de privacidad (`docs/privacidad.md`). El token en la base es sensible: la base debe seguir
+siendo privada y con RLS.
+
+## 008 · Métricas por intento, avisos de totales y presupuestos fuera de las compras
+
+Fecha: 2026-12-17 · Estado: aceptada (aprobada por Victor tras una prueba desde el móvil) · **borrador de redacción**
+
+Contexto: la primera prueba real mostró tres cosas. Los tiempos y costes se guardaban dentro de un campo
+JSON sin pantalla; la bandeja decía «Todo cuadra» cuando faltaban base, IVA y total (la foto cubría
+solo una parte del documento); y un presupuesto entró como factura.
+
+Decisión:
+- Cada lectura o relectura es una fila de `lectura_intento` con modelo, segundos, tokens, coste,
+  resultado y tipo detectado. La pantalla Métricas da medias por modelo y por día, gasto, fallos,
+  relecturas y los campos que más se corrigen. Los intentos del modo demo no cuentan salvo que se pida.
+- «Todo cuadra» solo aparece si se comprobó algo (`n_comprobaciones` > 0) y salió bien. Sin totales,
+  avisa «No hay totales para comprobar: ¿la foto cubre todo el documento?». Un albarán sin importes
+  muestra una nota neutra.
+- Tipos P (presupuesto) y O (otro), detectados por el lector. Solo F y A pueden pasar a `validado`, y
+  lo exige también la base de datos. P y O se archivan (estado `archivado`) y se pueden devolver a la
+  bandeja. Como las vistas de precios y costes solo leen documentos validados, no entran nunca.
+
+Alternativas: seguir con el JSON (difícil de agregar); calcular las métricas al vuelo desde `lectura`;
+dejar que el aviso de totales fuese opcional; bloquear en la aplicación sin restricción en la base.
+
+Consecuencias: el prompt del lector cambió (nuevo criterio de tipo) y su efecto en la precisión aún no se
+ha medido con la clave real. La foto de un documento archivado va a `Comanda/Archivados/AAAA-MM/` en Drive.
+Un documento archivado por error se recupera desde la bandeja.

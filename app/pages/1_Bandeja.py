@@ -4,17 +4,19 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-from comun import conexion, configurar, lector
+from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar
 
 from comanda.captura import repositorio, servicio
 from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, lineas_desde_filas
-from comanda.captura.validacion import Aviso, hay_errores, validar
+from comanda.captura.validacion import TIPOS, TIPOS_NO_COMPRA, Aviso, hay_errores, n_comprobaciones, validar
 from comanda.modelos import DocumentoLeido
 
 configurar("Bandeja")
 st.title("Bandeja")
 if "_mensaje" in st.session_state:
     st.toast(st.session_state.pop("_mensaje"))
+if "_error" in st.session_state:
+    st.error(st.session_state.pop("_error"))
 
 NUEVO = "➕ Proveedor nuevo"
 
@@ -22,14 +24,37 @@ with conexion() as conn:
     pendientes = repositorio.pendientes(conn)
     proveedores = repositorio.listar_proveedores(conn)
 
+
+
+def mostrar_archivados() -> None:
+    """Presupuestos y otros documentos guardados aparte; se pueden devolver a la bandeja."""
+    with conexion() as conn:
+        archivados = repositorio.archivados(conn)
+    if not archivados:
+        return
+    with st.expander(f"Archivados ({len(archivados)})"):
+        st.caption("No cuentan como compra: no entran en costes ni en precios.")
+        for a in archivados:
+            c1, c2 = st.columns([3, 2])
+            c1.write(f"#{a['id']} · {TIPOS.get(a['tipo'], 'Otro')} · {a['proveedor'] or a['proveedor_leido'] or '?'}"
+                     f" · {a['numero'] or 'sin número'}")
+            if c2.button("Devolver a la bandeja", key=f"devolver_{a['id']}"):
+                with conexion() as conn:
+                    repositorio.devolver_a_la_bandeja(conn, a["id"])
+                st.rerun()
+
+
 if not pendientes:
     st.info("No hay nada pendiente. Haz una foto en **Capturar**.")
+    mostrar_archivados()
     st.stop()
 
 
 def etiqueta(p: dict) -> str:
     quien = p["proveedor"] or p["proveedor_leido"] or "proveedor ?"
-    return f"#{p['id']} · {quien} · {p['numero'] or 'sin número'}" + ("  ⚠️ sin leer" if p["error_lectura"] else "")
+    marca = f"[{TIPOS[p['tipo']].lower()}] " if p["tipo"] in TIPOS_NO_COMPRA else ""
+    return (f"#{p['id']} · {marca}{quien} · {p['numero'] or 'sin número'}"
+            + ("  ⚠️ sin leer" if p["error_lectura"] else ""))
 
 
 por_id = {p["id"]: p for p in pendientes}
@@ -37,28 +62,40 @@ elegido = st.selectbox("Documento", list(por_id), format_func=lambda i: etiqueta
 with conexion() as conn:
     d = repositorio.cargar(conn, elegido)
 
-intentos = (d["lectura"] or {}).get("intentos", [])
+intentos = d["intentos"]
 ultimo = intentos[-1] if intentos else {}
 k = f"d{elegido}_{len(intentos)}_"  # una relectura renueva el formulario
 
-ruta = Path(d["foto_ruta"]) if d["foto_ruta"] else None
+nube = almacen_nube()
+ruta = servicio.asegurar_foto_local(d, nube, Path("/tmp/comanda/cache"))
 with st.expander("Foto", expanded=True):
-    if ruta and ruta.exists():
+    if ruta:
         st.image(str(ruta), use_container_width=True)
     else:
-        st.warning("La copia local de la foto no está en este equipo. "
-                   "El original está en Google Drive, si se llegó a subir.")
+        st.warning("La foto no está en este equipo ni se pudo bajar de Google Drive.")
+    if nube is not None:
+        if d["foto_drive_id"]:
+            st.caption("☁️ Copia en Google Drive.")
+        elif ruta and st.button("Subir a Google Drive", key=k + "subir"):
+            with conexion() as conn:
+                ok = servicio.reintentar_subida(conn, elegido, nube)
+            st.session_state["_mensaje"] = "Foto subida a Drive." if ok else "No se pudo subir a Drive."
+            st.rerun()
 
 if ultimo:
     if ultimo.get("error"):
         st.error(f"La última lectura falló: {ultimo['error']}")
     else:
-        st.caption(f"Leído con {ultimo['modelo']} en {ultimo['segundos']} s · {ultimo['coste_usd']:.4f} $")
+        st.caption(f"Leído con {ultimo['modelo']} en {float(ultimo['segundos'])} s · "
+                   f"{float(ultimo['coste_usd']):.4f} $")
 
 # --- cabecera ---------------------------------------------------------------------------
-tipo_txt = st.radio("Tipo", ["Factura", "Albarán"], index=1 if d["tipo"] == "A" else 0,
-                    horizontal=True, key=k + "tipo")
-tipo = "F" if tipo_txt == "Factura" else "A"
+CLAVES_TIPO = list(TIPOS)  # F, A, P, O
+tipo = st.radio("Tipo", CLAVES_TIPO, index=CLAVES_TIPO.index(d["tipo"]) if d["tipo"] in TIPOS else 0,
+                format_func=TIPOS.get, horizontal=True, key=k + "tipo")
+if tipo in TIPOS_NO_COMPRA:
+    st.warning("Este documento no cuenta como compra: no entra en costes ni en precios. "
+               "Si en realidad es una factura o un albarán, cámbialo arriba.")
 
 nombres = [p["nombre"] for p in proveedores] + [NUEVO]
 actual = next((i for i, p in enumerate(proveedores) if p["id"] == d["proveedor_id"]), len(proveedores))
@@ -117,7 +154,7 @@ final = DocumentoLeido(
     lineas=lineas)
 avisos += validar(final, proveedor_conocido=bool(nombre_nuevo and nombre_nuevo.strip()))
 with conexion() as conn:
-    for dup in repositorio.duplicados(conn, prov_id, tipo, numero, elegido):
+    for dup in (repositorio.duplicados(conn, prov_id, tipo, numero, elegido) if tipo in ("F", "A") else []):
         txt = "ya validado" if dup["estado"] == "validado" else "pendiente en la bandeja"
         avisos.append(Aviso("error" if dup["estado"] == "validado" else "aviso", "cabecera",
                             f"Ya existe esta {tipo} {numero} de este proveedor (#{dup['id']}, {txt})."))
@@ -125,31 +162,94 @@ with conexion() as conn:
         avisos.append(Aviso("aviso", "cabecera", f"Esta misma foto ya estaba en el documento #{rep['id']}."))
 
 for a in avisos:
-    (st.error if a.nivel == "error" else st.warning)(f"**{a.campo.capitalize()}**: {a.mensaje}")
-if not avisos:
-    st.success("Todo cuadra.")
+    {"error": st.error, "aviso": st.warning, "info": st.info}[a.nivel](f"**{a.campo.capitalize()}**: {a.mensaje}")
+comprobadas = n_comprobaciones(final)
+if not any(a.nivel in ("error", "aviso") for a in avisos):
+    if comprobadas:
+        st.success(f"Todo cuadra ({comprobadas} comprobación{'es' if comprobadas != 1 else ''}).")
+    elif not any(a.nivel == "info" for a in avisos):
+        st.info("No se ha podido comprobar nada: no hay importes que cuadrar.")
 
 # --- decisiones --------------------------------------------------------------------------
-if st.button("✅ Aprobar", type="primary", disabled=hay_errores(avisos), use_container_width=True):
+# Cada botón se desactiva al pulsarlo (y los demás mientras tanto): releer puede tardar hasta medio minuto
+# y una segunda pulsación repetiría la acción.
+ACCIONES = ("aprobar", "archivar", "releer", "rechazar")
+en_curso = any(esta_ocupado(a) for a in ACCIONES)
+
+
+def otra_en_curso(accion: str) -> bool:
+    return en_curso and not esta_ocupado(accion)
+
+
+def mover_foto_a_drive() -> str:
+    """Mueve la foto a su carpeta definitiva. Devuelve un texto de aviso si no se pudo."""
+    if nube is None or not d["foto_drive_id"]:
+        return ""
+    try:
+        with conexion() as conn:
+            servicio.archivar_en_nube(conn, elegido, nube)
+    except Exception:  # noqa: BLE001 - la decisión ya está guardada; la foto queda en «entrada»
+        return " No se pudo mover la foto a su carpeta de Drive."
+    return ""
+
+
+if tipo in TIPOS_NO_COMPRA:
+    if boton_con_bloqueo("📁 Archivar (no cuenta como compra)", "archivar", disabled=otra_en_curso("archivar"),
+                         type="primary", use_container_width=True):
+        try:
+            with conexion() as conn:
+                repositorio.archivar(conn, elegido, final, prov_id)
+            mensaje = f"Documento #{elegido} archivado." + mover_foto_a_drive()
+        except repositorio.DocumentoYaTratado:
+            mensaje = f"El documento #{elegido} ya se había tratado."
+        finally:
+            liberar("archivar")
+        st.session_state["_mensaje"] = mensaje
+        st.rerun()
+elif boton_con_bloqueo("✅ Aprobar", "aprobar", disabled=hay_errores(avisos) or otra_en_curso("aprobar"),
+                       type="primary", use_container_width=True):
+    mensaje = ""
     try:
         with conexion() as conn:
             pid = prov_id if prov_id is not None else repositorio.crear_proveedor(conn, nombre_nuevo, cif_nuevo)
             cambios = repositorio.aprobar(conn, elegido, final, pid)
-        st.session_state["_mensaje"] = (f"Documento #{elegido} aprobado"
-                                        + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios."))
-        st.rerun()
+        mensaje = (f"Documento #{elegido} aprobado"
+                   + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios.") + mover_foto_a_drive())
+    except repositorio.DocumentoYaTratado:
+        mensaje = f"El documento #{elegido} ya se había tratado."
     except repositorio.DocumentoDuplicado as exc:
-        st.error(str(exc))
+        st.session_state["_error"] = str(exc)  # se muestra tras recargar, con el botón ya libre
+    finally:
+        liberar("aprobar")
+    if mensaje:
+        st.session_state["_mensaje"] = mensaje
+    st.rerun()
 
 c1, c2 = st.columns(2)
-if c1.button("🔁 Releer con Sonnet", use_container_width=True):
-    with st.spinner("Leyendo con Sonnet…"), conexion() as conn:
-        res = servicio.releer(conn, elegido, lector(), "sonnet")
-    st.session_state["_mensaje"] = "Relectura terminada." if not res.error else f"La relectura falló: {res.error}"
+with c1:
+    releer_ahora = boton_con_bloqueo("🔁 Releer con Sonnet", "releer", disabled=otra_en_curso("releer"),
+                                     use_container_width=True)
+with c2:
+    rechazar_ahora = boton_con_bloqueo("🗑️ Rechazar", "rechazar", disabled=otra_en_curso("rechazar"),
+                                       use_container_width=True)
+if releer_ahora:
+    try:
+        with st.spinner("Leyendo con Sonnet… puede tardar hasta medio minuto."), conexion() as conn:
+            res = servicio.releer(conn, elegido, lector(), "sonnet", almacen_nube=nube)
+        st.session_state["_mensaje"] = ("Relectura terminada." if not res.error
+                                        else f"La relectura falló: {res.error}")
+    finally:
+        liberar("releer")
     st.rerun()
-if c2.button("🗑️ Rechazar", use_container_width=True):
-    with conexion() as conn:
-        repositorio.rechazar(conn, elegido)
-    st.session_state["_mensaje"] = f"Documento #{elegido} rechazado."
+if rechazar_ahora:
+    try:
+        with conexion() as conn:
+            repositorio.rechazar(conn, elegido)
+        st.session_state["_mensaje"] = f"Documento #{elegido} rechazado."
+    except repositorio.DocumentoYaTratado:
+        st.session_state["_mensaje"] = f"El documento #{elegido} ya se había tratado."
+    finally:
+        liberar("rechazar")
     st.rerun()
 
+mostrar_archivados()

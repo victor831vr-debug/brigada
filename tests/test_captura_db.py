@@ -70,7 +70,8 @@ def test_foto_deja_documento_pendiente_con_lineas_y_propuesta(conn, entorno):
     assert d["estado"] == "pendiente" and d["origen"] == "foto" and d["es_simulado"] is False
     assert d["numero"] and len(d["lineas"]) > 0 and Path(d["foto_ruta"]).exists()
     assert d["propuesta"]["numero"] == d["numero"]
-    assert d["lectura"]["intentos"][0]["modelo"].startswith("demo")
+    assert [i["modelo"] for i in d["intentos"]] == ["demo-haiku"] and d["intentos"][0]["resultado"] == "leida"
+    assert d["intentos"][0]["es_relectura"] is False and d["intentos"][0]["tipo_detectado"] in ("F", "A")
     assert [p["id"] for p in repo.pendientes(conn)] == [doc_id]
 
 
@@ -100,7 +101,9 @@ def test_relectura_fallida_conserva_lo_leido(conn, entorno):
     servicio.releer(conn, doc_id, LectorRoto(), "sonnet", entorno["dir_trabajo"])
     despues = repo.cargar(conn, doc_id)
     assert despues["lineas"] == antes["lineas"] and despues["numero"] == antes["numero"]
-    assert len(despues["lectura"]["intentos"]) == 2
+    assert [(i["clave"], i["resultado"], i["es_relectura"]) for i in despues["intentos"]] == [
+        ("haiku", "leida", False), ("sonnet", "fallo", True)]
+    assert "API caída" in despues["intentos"][1]["error"]
 
 
 def test_relectura_correcta_sustituye_la_propuesta(conn, entorno):
@@ -109,7 +112,7 @@ def test_relectura_correcta_sustituye_la_propuesta(conn, entorno):
     n = conn.execute("select count(*) as n from aprobacion where entidad_id = %s and estado = 'pendiente'",
                      (doc_id,)).fetchone()["n"]
     assert n == 1
-    assert len(repo.cargar(conn, doc_id)["lectura"]["intentos"]) == 2
+    assert [i["es_relectura"] for i in repo.cargar(conn, doc_id)["intentos"]] == [False, True]
 
 
 def test_proveedor_se_empareja_por_cif(conn, entorno):
@@ -189,3 +192,53 @@ def test_origen_email_admitido_y_otro_no(conn):
 def test_rls_activado_en_todas_las_tablas(conn):
     filas = conn.execute("select tablename from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert filas == []
+
+
+# --------------------------------------------------------------------------- Drive en el recorrido
+
+def test_aprobar_y_archivar_en_drive(conn, entorno):
+    from test_drive import DriveFalso
+
+    from comanda.almacen.drive import AlmacenGoogleDrive
+
+    drive = DriveFalso()
+    nube = AlmacenGoogleDrive(drive)
+    doc_id = registrar(conn, entorno, almacen_nube=nube)
+    d = repo.cargar(conn, doc_id)
+    assert drive.ruta(d["foto_drive_id"]).startswith("Comanda/entrada/")
+    final = final_de(conn, doc_id)
+    prov = repo.crear_proveedor(conn, final.proveedor_nombre, final.proveedor_cif)
+    repo.aprobar(conn, doc_id, final, prov)
+    conn.commit()
+    servicio.archivar_en_nube(conn, doc_id, nube)
+    ruta = drive.ruta(d["foto_drive_id"])
+    assert ruta.startswith(f"Comanda/{final.proveedor_nombre}/{final.fecha[:7]}/")
+    assert ruta.endswith(f"{final.tipo}_{final.numero}.jpg")
+
+
+def test_reintentar_subida_y_foto_local_desde_drive(conn, entorno, tmp_path, monkeypatch):
+    from test_drive import DriveFalso
+
+    from comanda.almacen.drive import AlmacenGoogleDrive
+
+    drive = DriveFalso()
+    nube = AlmacenGoogleDrive(drive)
+    doc_id = registrar(conn, entorno, almacen_nube=NubeFalsa(falla=True))
+    assert repo.cargar(conn, doc_id)["foto_drive_id"] is None
+    assert servicio.reintentar_subida(conn, doc_id, nube, tmp_path / "cache") is True
+    d = repo.cargar(conn, doc_id)
+    assert d["foto_drive_id"] and servicio.reintentar_subida(conn, doc_id, nube, tmp_path / "cache") is False
+
+    # en otro equipo no está la copia local: se baja de Drive
+    Path(d["foto_ruta"]).unlink()
+    bajadas = []
+
+    def descargar(file_id, destino):
+        bajadas.append(file_id)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_bytes(b"x")
+        return destino
+    monkeypatch.setattr(nube, "descargar", descargar)
+    ruta = servicio.asegurar_foto_local(d, nube, tmp_path / "cache")
+    assert ruta.exists() and bajadas == [d["foto_drive_id"]]
+    assert servicio.asegurar_foto_local({**d, "foto_drive_id": None}, nube, tmp_path / "otra") is None

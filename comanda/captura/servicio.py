@@ -59,10 +59,58 @@ def registrar_foto(conn, ruta_foto: Path, lector: Lector, almacen_local: Almacen
     return doc_id
 
 
-def releer(conn, doc_id: int, lector: Lector, modelo: str, dir_trabajo: Path = Path("/tmp/comanda")) -> Lectura:
+def asegurar_foto_local(doc: dict, almacen_nube=None, dir_cache: Path = Path("/tmp/comanda/cache")) -> Path | None:
+    """Ruta de la foto en este equipo. Si no está (otro Codespace), la baja de Drive. None si no hay forma."""
+    if doc.get("foto_ruta") and Path(doc["foto_ruta"]).exists():
+        return Path(doc["foto_ruta"])
+    if almacen_nube is not None and doc.get("foto_drive_id"):
+        sufijo = Path(doc["foto_ruta"] or "foto.jpg").suffix or ".jpg"
+        try:
+            return almacen_nube.descargar(doc["foto_drive_id"], Path(dir_cache) / f"{doc['id']}{sufijo}")
+        except Exception:  # noqa: BLE001 - la bandeja avisa de que no hay foto
+            return None
+    return None
+
+
+def archivar_en_nube(conn, doc_id: int, almacen_nube) -> None:
+    """Al aprobar: mueve la foto de Drive a `<Proveedor>/<AAAA-MM>/<tipo>_<numero>` y la renombra."""
+    doc = repositorio.cargar(conn, doc_id)
+    if not doc or not doc["foto_drive_id"]:
+        return
+    sufijo = Path(doc["foto_ruta"] or "foto.jpg").suffix or ".jpg"
+    if doc["estado"] == "archivado":  # presupuestos y otros: aparte, sin mezclarse con las compras
+        etiqueta = {"P": "Presupuesto", "O": "Otro"}.get(doc["tipo"], "Otro")
+        almacen_nube.archivar(doc["foto_drive_id"], f"Archivados/{doc['creado_en']:%Y-%m}",
+                              f"{etiqueta}_{doc['numero'] or doc_id}{sufijo}")
+        return
+    if not doc["proveedor"] or not doc["fecha"]:
+        return
+    almacen_nube.archivar(doc["foto_drive_id"], f"{doc['proveedor']}/{doc['fecha']:%Y-%m}",
+                          f"{doc['tipo']}_{doc['numero']}{sufijo}")
+
+
+def reintentar_subida(conn, doc_id: int, almacen_nube, dir_cache: Path = Path("/tmp/comanda/cache")) -> bool:
+    """Sube a Drive una foto que no llegó a subirse. Devuelve si lo consiguió."""
+    doc = repositorio.cargar(conn, doc_id)
+    ruta = asegurar_foto_local(doc, None, dir_cache)
+    if not doc or doc["foto_drive_id"] or ruta is None:
+        return False
+    try:
+        drive_id = almacen_nube.guardar(ruta, f"entrada/{doc['creado_en']:%Y-%m}", ruta.name)
+    except Exception:  # noqa: BLE001
+        return False
+    repositorio.marcar_foto_nube(conn, doc_id, drive_id)
+    conn.commit()
+    return True
+
+
+def releer(conn, doc_id: int, lector: Lector, modelo: str, dir_trabajo: Path = Path("/tmp/comanda"),
+           almacen_nube=None) -> Lectura:
     """Vuelve a leer la foto de un documento pendiente con otro modelo."""
     doc = repositorio.cargar(conn, doc_id)
-    original = Path(doc["foto_ruta"])
+    original = asegurar_foto_local(doc, almacen_nube, Path(dir_trabajo) / "cache")
+    if original is None:
+        return Lectura(None, modelo, 0, 0, 0.0, 0.0, error="no se encuentra la foto en este equipo ni en Drive")
     reducida = imagen.reducir(original, Path(dir_trabajo) / f"{original.stem}.reducida.jpg")
     lectura = _leer_seguro(lector, reducida, original, modelo)
     if lectura.documento is None:  # no se pierde lo leído antes

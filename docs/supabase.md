@@ -24,6 +24,10 @@ tablas cerradas a la API pública de Supabase.
 
 1. En el proyecto, abre **SQL Editor** → **New query**.
 2. Pega el contenido de `comanda/db/schema.sql` y pulsa **Run**.
+   Si ya habías ejecutado una versión anterior del esquema, no la repitas: ejecuta, en este orden,
+   las migraciones que te falten de `comanda/db/migraciones/`: `002_credenciales.sql` (token de Drive) y
+   `003_metricas_y_tipos.sql` (métricas, presupuestos y archivado). Se pueden ejecutar más de una vez.
+   `python -m comanda.comprobar` te dice cuál falta.
 3. No hace falta cargar datos ficticios. Los proveedores reales se crean desde la bandeja la
    primera vez que aparecen.
 
@@ -47,8 +51,11 @@ En GitHub: **Settings → Codespaces → Secrets → New secret**.
 Crea igualmente `COMANDA_PIN` con el PIN que quieras para la app (6 cifras o más).
 Reinicia el Codespace: los secretos solo se cargan al arrancarlo.
 
-Si la contraseña lleva símbolos como `@`, `/`, `:`, `?` o `#`, la cadena se rompe: genera otra
-contraseña solo con letras y números, o codifica el símbolo (`@` es `%40`).
+Si la contraseña lleva símbolos como `@`, `/`, `:`, `?` o `#`, la app los admite tal cual, pero
+herramientas como `psql` no, y `python -m comanda.comprobar` te avisará. Lo más sencillo es restablecer
+la contraseña (Project Settings → Database → Reset database password) con solo letras y números y
+actualizar el secreto. Si prefieres conservarla, codifica el símbolo en la cadena (`@` es `%40`,
+`/` es `%2F`, `#` es `%23`, `?` es `%3F`, `:` es `%3A`).
 
 ## 5. Comprobar que todo está bien
 

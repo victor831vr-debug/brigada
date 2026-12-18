@@ -13,10 +13,13 @@ from comanda.modelos import DocumentoLeido
 
 TOLERANCIA = 0.02  # euros: por redondeos de línea a línea
 
+TIPOS = {"F": "Factura", "A": "Albarán", "P": "Presupuesto", "O": "Otro"}
+TIPOS_NO_COMPRA = ("P", "O")  # nunca se validan: no entran en costes ni en precios
+
 
 @dataclass(frozen=True)
 class Aviso:
-    nivel: str  # "error" bloquea la aprobación, "aviso" solo informa
+    nivel: str  # "error" bloquea la aprobación; "aviso" y "info" no (el aviso pide mirar, la info solo informa)
     campo: str  # "cabecera" o "linea N"
     mensaje: str
 
@@ -29,6 +32,10 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
     hoy = hoy or date.today()
     out: list[Aviso] = []
 
+    if doc.tipo in TIPOS_NO_COMPRA:
+        out.append(Aviso("error", "cabecera",
+                         f"Está como {TIPOS[doc.tipo].lower()}, que no cuenta como compra. Si es una factura o un "
+                         "albarán, cambia el tipo; si no, archívalo."))
     if not proveedor_conocido or not doc.proveedor_nombre.strip():
         out.append(Aviso("error", "cabecera", "Falta elegir el proveedor."))
     if not doc.numero.strip():
@@ -68,6 +75,18 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
                 "aviso", "cabecera",
                 f"Las líneas suman {suma:.2f} € y la base imponible es {doc.base_imponible:.2f} €."))
 
+    faltan = [n for n, v in (("base imponible", doc.base_imponible), ("IVA", doc.total_iva), ("total", doc.total))
+              if v is None]
+    sin_precios = bool(doc.lineas) and all(ln.precio_unitario is None and ln.importe is None for ln in doc.lineas)
+    if len(faltan) == 3 and doc.tipo == "A" and sin_precios:
+        out.append(Aviso("info", "cabecera", "Albarán sin importes: no hay totales que comprobar."))
+    elif len(faltan) == 3:
+        out.append(Aviso("aviso", "cabecera", "No hay totales para comprobar: faltan base imponible, IVA y total. "
+                                              "¿La foto cubre todo el documento?"))
+    elif faltan:
+        out.append(Aviso("aviso", "cabecera", f"Falta {', '.join(faltan)}: no se puede comprobar la suma de "
+                                              "los totales."))
+
     if None not in (doc.base_imponible, doc.total_iva, doc.total):
         if not _cerca(doc.base_imponible + doc.total_iva, doc.total):  # type: ignore[operator]
             out.append(Aviso(
@@ -75,6 +94,17 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
                 f"Base + IVA da {doc.base_imponible + doc.total_iva:.2f} € "  # type: ignore[operator]
                 f"y el total es {doc.total:.2f} €."))
     return out
+
+
+def n_comprobaciones(doc: DocumentoLeido) -> int:
+    """Cuántas comprobaciones numéricas se han podido hacer. Con 0, «todo cuadra» no significa nada."""
+    n = sum(1 for ln in doc.lineas
+            if ln.cantidad is not None and ln.precio_unitario is not None and ln.importe is not None)
+    if doc.lineas and all(ln.importe is not None for ln in doc.lineas) and doc.base_imponible is not None:
+        n += 1
+    if None not in (doc.base_imponible, doc.total_iva, doc.total):
+        n += 1
+    return n
 
 
 def hay_errores(avisos: list[Aviso]) -> bool:

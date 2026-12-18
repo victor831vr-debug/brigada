@@ -9,6 +9,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from comanda.almacen import google_auth
+from comanda.almacen.drive import AlmacenGoogleDrive, credenciales, servicio_drive
 from comanda.almacen.fotos import AlmacenFotos, AlmacenLocal
 from comanda.captura.lectores import Lector, lector_por_defecto
 from comanda.db.conexion import conectar
@@ -55,8 +57,64 @@ def almacen_local() -> AlmacenFotos:
 
 
 def almacen_nube() -> AlmacenFotos | None:
-    """Google Drive, cuando esté configurado (llega en un PR aparte)."""
-    return None
+    """Google Drive, si hay cliente OAuth y la persona ya autorizó el acceso (pantalla Ajustes)."""
+    cliente = google_auth.credenciales_cliente()
+    if cliente is None:
+        return None
+    with conexion() as conn:
+        token = google_auth.cargar_token(conn)
+    return _almacen_drive(cliente, token) if token else None
+
+
+@st.cache_resource(ttl=3000)
+def _almacen_drive(cliente: tuple[str, str], token: str) -> AlmacenGoogleDrive:
+    return AlmacenGoogleDrive(servicio_drive(credenciales(cliente[0], cliente[1], token)))
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def estado_drive() -> tuple[str, str]:
+    """(estado, explicación) de la conexión con Drive; se consulta a Google como mucho cada 5 minutos."""
+    cliente = google_auth.credenciales_cliente()
+    with conexion() as conn:
+        token = google_auth.cargar_token(conn)
+    return google_auth.estado_conexion(cliente, token)
+
+
+def aviso_drive() -> None:
+    """Línea de estado de Drive al principio de la pantalla de captura."""
+    estado, texto = estado_drive()
+    if estado == "conectado":
+        st.caption("☁️ Drive conectado: cada foto se copia a Google Drive.")
+    elif estado == "sin_cliente":
+        st.caption("☁️ Drive sin configurar: las fotos se guardan solo en este equipo.")
+    else:
+        accion = "conectes" if estado == "sin_token" else "reconectes"
+        st.warning(f"☁️ {texto} Las fotos se guardan solo en este equipo hasta que lo {accion}.")
+        st.page_link("pages/2_Ajustes.py", label="Conectar Google Drive", icon="🔗")
+
+
+def boton_con_bloqueo(etiqueta: str, clave: str, disabled: bool = False, **kwargs) -> bool:
+    """Botón que se desactiva en cuanto se pulsa y hasta que la acción termina, para no lanzarla dos veces.
+
+    Funciona en dos pasadas: al pulsar guarda una marca y vuelve a dibujar la pantalla con el botón ya
+    desactivado; esa segunda pasada devuelve True y es la que debe hacer el trabajo. Quien llama debe
+    llamar a `liberar(clave)` al terminar (en un `finally`).
+    """
+    marca = f"_ocupado_{clave}"
+    ocupado = st.session_state.get(marca, False)
+    st.session_state["_ultimo_disabled"] = disabled or ocupado  # para los tests
+    if st.button(etiqueta, key=f"btn_{clave}", disabled=disabled or ocupado, **kwargs) and not ocupado:
+        st.session_state[marca] = True
+        st.rerun()
+    return ocupado
+
+
+def liberar(clave: str) -> None:
+    st.session_state[f"_ocupado_{clave}"] = False
+
+
+def esta_ocupado(clave: str) -> bool:
+    return st.session_state.get(f"_ocupado_{clave}", False)
 
 
 def conexion():

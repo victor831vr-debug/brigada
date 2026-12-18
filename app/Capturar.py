@@ -4,7 +4,17 @@ import tempfile
 from pathlib import Path
 
 import streamlit as st
-from comun import almacen_local, almacen_nube, conexion, configurar, lector
+from comun import (
+    almacen_local,
+    almacen_nube,
+    aviso_drive,
+    boton_con_bloqueo,
+    conexion,
+    configurar,
+    esta_ocupado,
+    lector,
+    liberar,
+)
 
 from comanda.captura import repositorio, servicio
 
@@ -14,35 +24,50 @@ st.title("Capturar")
 st.caption("Haz la foto del albarán o la factura. Se lee y queda en la bandeja para que la revises: "
            "hasta que la apruebes no cuenta en ningún coste.")
 
+aviso_drive()
+nube = almacen_nube()
+
 clave = st.session_state.setdefault("_clave_subida", 0)
+ocupado = esta_ocupado("leer")
 fotos = st.file_uploader(
     "Foto del documento", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
-    key=f"fotos_{clave}", help="En el móvil, elige «Hacer foto» o «Cámara».")
+    key=f"fotos_{clave}", help="En el móvil, elige «Hacer foto» o «Cámara».", disabled=ocupado)
 
 with st.expander("Opciones"):
-    modelo = st.radio("Modelo de lectura", ["haiku", "sonnet"], horizontal=True,
+    modelo = st.radio("Modelo de lectura", ["haiku", "sonnet"], horizontal=True, disabled=ocupado,
                       help="Haiku es unas 19 veces más barato. Si lee mal, relee con Sonnet desde la bandeja.")
 
-if st.button("Leer y enviar a la bandeja", type="primary", disabled=not fotos, use_container_width=True):
+zona_carga = st.container()  # el indicador de carga va encima del botón, a la vista en el móvil
+
+# El botón se desactiva al pulsarlo: leer una foto puede tardar entre 5 y 25 segundos y una segunda
+# pulsación subiría el documento por duplicado.
+if boton_con_bloqueo("Leyendo… no cierres ni vuelvas a pulsar" if ocupado else "Leer y enviar a la bandeja",
+                     "leer", disabled=not fotos, type="primary", use_container_width=True):
     resultados = []
-    barra = st.progress(0.0)
-    with conexion() as conn:
-        for i, foto in enumerate(fotos, start=1):
-            with tempfile.TemporaryDirectory() as tmp:
-                ruta = Path(tmp) / f"subida{Path(foto.name).suffix.lower() or '.jpg'}"
-                ruta.write_bytes(foto.getvalue())
-                doc_id = servicio.registrar_foto(
-                    conn, ruta, lector(), almacen_local(), almacen_nube(), modelo)
-            d = repositorio.cargar(conn, doc_id)
-            repetida = repositorio.misma_foto(conn, d["foto_sha256"], doc_id)
-            resultados.append((foto.name, d, repetida))
-            barra.progress(i / len(fotos))
-    st.session_state["_resultados"] = resultados
-    st.session_state["_clave_subida"] = clave + 1  # vacía el selector de fotos
+    try:
+        with zona_carga, st.spinner(f"Leyendo {len(fotos)} foto{'s' if len(fotos) != 1 else ''}… "
+                                    "puede tardar hasta medio minuto con documentos largos."):
+            barra = st.progress(0.0)
+            with conexion() as conn:
+                for i, foto in enumerate(fotos, start=1):
+                    with tempfile.TemporaryDirectory() as tmp:
+                        ruta = Path(tmp) / f"subida{Path(foto.name).suffix.lower() or '.jpg'}"
+                        ruta.write_bytes(foto.getvalue())
+                        doc_id = servicio.registrar_foto(
+                            conn, ruta, lector(), almacen_local(), nube, modelo)
+                    d = repositorio.cargar(conn, doc_id)
+                    repetida = repositorio.misma_foto(conn, d["foto_sha256"], doc_id)
+                    resultados.append((foto.name, d, repetida))
+                    barra.progress(i / len(fotos))
+        st.session_state["_resultados"] = resultados
+        st.session_state["_clave_subida"] = clave + 1  # vacía el selector de fotos
+    finally:
+        liberar("leer")
     st.rerun()
 
 for nombre, d, repetida in st.session_state.pop("_resultados", []):
-    intento = (d["lectura"] or {}).get("intentos", [{}])[-1]
+    intento = {**d["intentos"][-1], "coste_usd": float(d["intentos"][-1]["coste_usd"]),
+               "segundos": float(d["intentos"][-1]["segundos"])} if d["intentos"] else {}
     if intento.get("error"):
         st.error(f"**{nombre}**: no se pudo leer ({intento['error']}). Está en la bandeja para "
                  "rellenarlo a mano o releerlo.")
@@ -50,11 +75,17 @@ for nombre, d, repetida in st.session_state.pop("_resultados", []):
         st.success(f"**{nombre}**: {d['proveedor_leido'] or 'proveedor ?'} · "
                    f"{d['numero'] or 'sin número'} · {len(d['lineas'])} líneas "
                    f"({intento.get('coste_usd', 0):.4f} $, {intento.get('segundos', 0):.1f} s)")
+    if d["tipo"] in ("P", "O"):
+        que = "presupuesto" if d["tipo"] == "P" else "documento que no es una compra"
+        st.warning(f"**{nombre}**: parece un {que}. Está en la bandeja, pero no se podrá aprobar como compra: "
+                   "revísalo o archívalo.")
     if repetida:
         st.warning(f"**{nombre}**: esta foto ya se había subido (documento #{repetida[0]['id']}).")
-    if not d["foto_drive_id"] and almacen_nube() is not None:
+    if not d["foto_drive_id"] and nube is not None:
         st.warning(f"**{nombre}**: no se pudo copiar a Google Drive. Queda la copia local.")
 
 with conexion() as conn:
     n = len(repositorio.pendientes(conn))
 st.page_link("pages/1_Bandeja.py", label=f"Bandeja: {n} pendiente{'s' if n != 1 else ''}", icon="📥")
+st.page_link("pages/3_Metricas.py", label="Métricas: tiempos, costes y correcciones", icon="📊")
+st.page_link("pages/2_Ajustes.py", label="Ajustes: Google Drive", icon="⚙️")

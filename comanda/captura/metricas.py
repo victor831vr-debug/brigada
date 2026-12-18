@@ -1,0 +1,101 @@
+"""Métricas de la captura: tiempos, costes, fallos y correcciones, a partir de la base de datos.
+
+Salen de `lectura_intento` (un intento por lectura o relectura) y de `aprobacion` (lo que propuso la IA
+frente a lo que decidió la persona). Los intentos del modo demo no cuentan salvo que se pidan.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from datetime import date, timedelta
+
+ZONA = "Europe/Madrid"
+
+
+def _filtro(desde: date | None, con_demo: bool) -> tuple[str, list]:
+    cond, params = ["true"], []
+    if desde:
+        cond.append("li.creado_en >= %s")
+        params.append(desde)
+    if not con_demo:
+        cond.append("li.modelo not like 'demo-%%'")
+    return " and ".join(cond), params
+
+
+def desde_hace(dias: int | None, hoy: date | None = None) -> date | None:
+    return None if dias is None else (hoy or date.today()) - timedelta(days=dias)
+
+
+def resumen(conn, desde: date | None = None, con_demo: bool = False) -> dict:
+    """Totales: lecturas, documentos, gasto, relecturas y documentos que no eran compras."""
+    where, params = _filtro(desde, con_demo)
+    return conn.execute(
+        "select count(*) as lecturas, count(distinct li.documento_id) as documentos, "
+        "       coalesce(sum(li.coste_usd), 0) as coste_total, "
+        "       count(*) filter (where li.resultado = 'fallo') as fallos, "
+        "       count(*) filter (where li.es_relectura) as relecturas, "
+        "       count(distinct li.documento_id) filter (where li.tipo_detectado in ('P', 'O')) as no_compras "
+        f"from lectura_intento li where {where}", params).fetchone()
+
+
+def por_modelo(conn, desde: date | None = None, con_demo: bool = False) -> list[dict]:
+    where, params = _filtro(desde, con_demo)
+    return conn.execute(
+        "select li.modelo, count(*) as lecturas, count(*) filter (where li.resultado = 'fallo') as fallos, "
+        "       round(avg(li.segundos) filter (where li.resultado = 'leida'), 2) as segundos_media, "
+        "       round((percentile_cont(0.95) within group (order by li.segundos) "
+        "              filter (where li.resultado = 'leida'))::numeric, 2) as segundos_p95, "
+        "       round(avg(li.coste_usd), 5) as coste_medio, round(sum(li.coste_usd), 4) as coste_total, "
+        "       round(avg(li.tokens_entrada)) as tokens_entrada_medio, "
+        "       round(avg(li.tokens_salida)) as tokens_salida_medio, "
+        "       round((sum(li.tokens_salida) filter (where li.resultado = 'leida') "
+        "              / nullif(sum(li.segundos) filter (where li.resultado = 'leida'), 0))::numeric, 1) "
+        "         as tokens_salida_por_s "
+        f"from lectura_intento li where {where} group by li.modelo order by lecturas desc", params).fetchall()
+
+
+def por_dia(conn, desde: date | None = None, con_demo: bool = False) -> list[dict]:
+    where, params = _filtro(desde, con_demo)
+    return conn.execute(
+        f"select (li.creado_en at time zone '{ZONA}')::date as dia, count(*) as lecturas, "
+        "       round(avg(li.segundos) filter (where li.resultado = 'leida'), 2) as segundos_media, "
+        "       round(sum(li.coste_usd), 4) as coste "
+        f"from lectura_intento li where {where} group by 1 order by 1", params).fetchall()
+
+
+def _campo_general(campo: str) -> str:
+    """«linea 3.cantidad» -> «línea.cantidad»; «lineas: 5 leídas, 4 finales» -> «nº de líneas»."""
+    if campo.startswith("lineas:"):
+        return "nº de líneas"
+    m = re.match(r"linea \d+\.(\w+)", campo)
+    return f"línea.{m.group(1)}" if m else campo
+
+
+def correcciones(conn, desde: date | None = None) -> dict:
+    """De los documentos aprobados: cuántos se corrigieron y qué campos se corrigen más."""
+    cond, params = "d.estado = 'validado' and a.estado in ('aprobado', 'editado')", []
+    if desde:
+        cond += " and a.decidido_en >= %s"
+        params.append(desde)
+    filas = conn.execute(
+        "select a.estado, a.decision->'campos_corregidos' as campos "
+        f"from aprobacion a join documento_compra d on d.id = a.entidad_id and a.tipo = 'documento' "
+        f"where {cond}", params).fetchall()
+    contador: Counter[str] = Counter()
+    for f in filas:
+        for campo in f["campos"] or []:
+            contador[_campo_general(campo)] += 1
+    editados = sum(1 for f in filas if f["estado"] == "editado")
+    return {"aprobados": len(filas), "con_correcciones": editados,
+            "campos": contador.most_common(10)}
+
+
+def mas_lentas(conn, desde: date | None = None, con_demo: bool = False, limite: int = 5) -> list[dict]:
+    """Las lecturas más lentas, con lo que explica el tiempo: tokens de salida y líneas del documento."""
+    where, params = _filtro(desde, con_demo)
+    return conn.execute(
+        "select li.documento_id, li.modelo, li.segundos, li.tokens_salida, "
+        "       (select count(*) from linea l where l.documento_id = li.documento_id) as lineas, li.creado_en "
+        f"from lectura_intento li where {where} and li.resultado = 'leida' "
+        "order by li.segundos desc limit %s", [*params, limite]).fetchall()
