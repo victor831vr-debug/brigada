@@ -199,6 +199,13 @@ def comprobar_base(url: str) -> list[Resultado]:
             out.append(_r(ERROR, "Falta la tabla de intentos de lectura (métricas y presupuestos). En Supabase, SQL "
                                  "Editor: ejecuta comanda/db/migraciones/003_metricas_y_tipos.sql."))
             return out
+        tiene_lectura = conn.execute(
+            "select 1 from information_schema.columns where table_schema = 'public' "
+            "and table_name = 'lectura_intento' and column_name = 'lectura'").fetchone()
+        if not tiene_lectura:
+            out.append(_r(ERROR, "Falta la columna lectura_intento.lectura (acierto por campo). En Supabase, SQL "
+                                 "Editor: ejecuta comanda/db/migraciones/004_lectura_por_intento.sql."))
+            return out
         out.append(_r(OK, "El esquema está aplicado."))
 
         sin_rls = [f["tablename"] for f in conn.execute(

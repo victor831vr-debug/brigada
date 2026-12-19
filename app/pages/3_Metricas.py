@@ -21,6 +21,7 @@ with conexion() as conn:
     dias = metricas.por_dia(conn, desde, con_demo)
     corr = metricas.correcciones(conn, desde)
     lentas = metricas.mas_lentas(conn, desde, con_demo)
+    acierto = metricas.acierto_por_campo(conn, desde, con_demo)
 
 if not r["lecturas"]:
     st.info("Todavía no hay lecturas en este periodo. Haz una foto en **Capturar**."
@@ -66,3 +67,32 @@ else:
     if corr["campos"]:
         st.dataframe(pd.DataFrame(corr["campos"], columns=["Campo", "Veces corregido"]),
                      hide_index=True, use_container_width=True)
+
+st.subheader("Acierto por campo")
+st.caption("Cada campo leído se compara con lo que dejaste al aprobar el documento (tras tus correcciones). "
+           "Si no corriges algo que estaba mal, cuenta como acierto: revisa con el papel delante. "
+           "Con varios modelos solo se comparan los documentos que leyeron todos.")
+if not acierto["modelos"]:
+    st.caption("Todavía no hay documentos aprobados con su lectura guardada (las lecturas anteriores a esta "
+               "versión no la guardaron).")
+else:
+    st.write(f"Documentos comparados: **{acierto['documentos_comparados']}**.")
+    mods = acierto["modelos"]
+    filas = [{"Modelo": k, "Documentos": m["documentos"],
+              "Campos acertados": f"{m['campos_ok']} de {m['campos_total']}",
+              "Acierto": m["campos_ok"] / m["campos_total"] if m["campos_total"] else None,
+              "Documentos sin ningún fallo": f"{m['perfectos']} de {m['documentos']}",
+              "Líneas inventadas": m["lineas_inventadas"]} for k, m in mods.items()]
+    st.dataframe(pd.DataFrame(filas), hide_index=True, use_container_width=True,
+                 column_config={"Acierto": st.column_config.ProgressColumn(format="percent", min_value=0,
+                                                                         max_value=1)})
+    campos = sorted({c for m in mods.values() for c in m["por_campo"]})
+    tabla = pd.DataFrame({"Campo": campos})
+    for k, m in mods.items():
+        tabla[k] = [m["por_campo"][c][0] / m["por_campo"][c][1] if c in m["por_campo"] else None for c in campos]
+    st.dataframe(tabla.sort_values(list(mods)[0]), hide_index=True, use_container_width=True,
+                 column_config={k: st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1)
+                                for k in mods})
+    if len(mods) < 2:
+        st.info("Para comparar modelos, lee los mismos documentos con el otro: "
+                "`python -m comanda.captura.comparar_modelos --modelo sonnet` (en el Codespace).")

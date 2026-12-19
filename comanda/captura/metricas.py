@@ -99,3 +99,59 @@ def mas_lentas(conn, desde: date | None = None, con_demo: bool = False, limite: 
         "       (select count(*) from linea l where l.documento_id = li.documento_id) as lineas, li.creado_en "
         f"from lectura_intento li where {where} and li.resultado = 'leida' "
         "order by li.segundos desc limit %s", [*params, limite]).fetchall()
+
+
+# --------------------------------------------------------------------------- acierto por campo
+
+def acierto_por_campo(conn, desde: date | None = None, con_demo: bool = False) -> dict:
+    """Acierto de cada modelo campo a campo, contra lo que la persona dejó al aprobar.
+
+    La «verdad» es el documento aprobado (con las correcciones hechas en la Bandeja). Cada intento de
+    lectura que guardó su resultado se compara con ella. Si hay más de un modelo, solo cuentan los
+    documentos leídos por todos, para que la comparación sea con los mismos documentos.
+    """
+    cond, params = ["d.estado = 'validado'", "li.resultado = 'leida'", "li.lectura is not null"], []
+    if desde:
+        cond.append("d.validado_en >= %s")
+        params.append(desde)
+    if not con_demo:
+        cond.append("li.modelo not like 'demo-%%'")
+    filas = conn.execute(
+        "select distinct on (li.documento_id, li.clave) li.documento_id, li.clave, li.lectura, "
+        "  (select a.decision->'documento' from aprobacion a where a.tipo = 'documento' "
+        "   and a.entidad_id = d.id and a.decision is not null order by a.id desc limit 1) as final "
+        "from lectura_intento li join documento_compra d on d.id = li.documento_id "
+        f"where {' and '.join(cond)} order by li.documento_id, li.clave, li.id desc", params).fetchall()
+    return resumir_aciertos([f for f in filas if f["final"]])
+
+
+def resumir_aciertos(filas: list[dict]) -> dict:
+    """Agrupa por modelo. `filas`: documento_id, clave, lectura y final (dicts de DocumentoLeido)."""
+    from comanda.evaluacion.metricas import comparar
+    from comanda.modelos import DocumentoLeido, Verdad
+
+    por_doc: dict[int, set[str]] = {}
+    for f in filas:
+        por_doc.setdefault(f["documento_id"], set()).add(f["clave"])
+    claves = {f["clave"] for f in filas}
+    comunes = {d for d, ks in por_doc.items() if ks == claves} if len(claves) > 1 else set(por_doc)
+
+    modelos: dict[str, dict] = {}
+    for f in filas:
+        if f["documento_id"] not in comunes:
+            continue
+        final = DocumentoLeido.model_validate(f["final"])
+        verdad = Verdad(**final.model_dump(), id=str(f["documento_id"]), imagen="", plantilla="", variante="real",
+                        es_simulado=False)
+        res = comparar(verdad, DocumentoLeido.model_validate(f["lectura"]))
+        m = modelos.setdefault(f["clave"], {"documentos": 0, "perfectos": 0, "campos_ok": 0, "campos_total": 0,
+                                            "lineas_inventadas": 0, "por_campo": {}})
+        m["documentos"] += 1
+        m["perfectos"] += int(res.perfecto)
+        m["campos_ok"] += res.campos_ok
+        m["campos_total"] += res.campos_total
+        m["lineas_inventadas"] += res.lineas_inventadas
+        for campo, total in res.totales.items():
+            ok, tot = m["por_campo"].get(campo, (0, 0))
+            m["por_campo"][campo] = (ok + res.aciertos[campo], tot + total)
+    return {"documentos_comparados": len(comunes), "modelos": modelos}

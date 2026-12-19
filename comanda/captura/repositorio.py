@@ -85,11 +85,12 @@ def _registrar_intento(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -
     hubo_antes = conn.execute("select 1 from lectura_intento where documento_id = %s limit 1", (doc_id,)).fetchone()
     conn.execute(
         "insert into lectura_intento (documento_id, modelo, clave, es_relectura, segundos, tokens_entrada, "
-        "tokens_salida, coste_usd, resultado, error, tipo_detectado) "
-        "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+        "tokens_salida, coste_usd, resultado, error, tipo_detectado, lectura) "
+        "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (doc_id, lectura.modelo, modelo_clave, bool(hubo_antes), round(lectura.segundos, 2), lectura.tokens_entrada,
          lectura.tokens_salida, round(lectura.coste_usd, 6), "leida" if lectura.documento else "fallo",
-         lectura.error, lectura.documento.tipo if lectura.documento else None))
+         lectura.error, lectura.documento.tipo if lectura.documento else None,
+         Jsonb(lectura.documento.model_dump()) if lectura.documento else None))
 
 
 def intentos(conn, doc_id: int) -> list[dict]:
