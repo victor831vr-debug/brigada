@@ -32,9 +32,12 @@ def registrar_foto(conn, ruta_foto: Path, lector: Lector, almacen_local: Almacen
     """
     ruta_foto = Path(ruta_foto)
     sello = datetime.now().strftime("%Y%m%d_%H%M%S")
-    nombre = f"{sello}_{uuid.uuid4().hex[:6]}{ruta_foto.suffix.lower() or '.jpg'}"
+    huella = imagen.sha256(ruta_foto)  # de la foto tal como llega, para detectar la misma subida dos veces
+    ext = ".jpg" if imagen.necesita_giro(ruta_foto) else (ruta_foto.suffix.lower() or ".jpg")
+    nombre = f"{sello}_{uuid.uuid4().hex[:6]}{ext}"
+    # Desde aquí se trabaja siempre con la foto ya derecha: copia local, Drive y lector.
+    ruta_foto = imagen.orientar(ruta_foto, Path(dir_trabajo) / "orientadas" / nombre)
     reducida = imagen.reducir(ruta_foto, Path(dir_trabajo) / f"{nombre}.reducida.jpg")
-    huella = imagen.sha256(ruta_foto)
 
     carpeta = f"entrada/{datetime.now():%Y-%m}"
     foto_ruta = almacen_local.guardar(ruta_foto, carpeta, nombre)
