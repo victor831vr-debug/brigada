@@ -193,6 +193,21 @@ def duplicados(conn, proveedor_id: int | None, tipo: str, numero: str, excluir_i
         (proveedor_id, tipo, numero, excluir_id)).fetchall()
 
 
+def candidatos_duplicado(conn, proveedor_id: int | None, tipo: str, excluir_id: int) -> list[dict]:
+    """Documentos del mismo proveedor y tipo (no rechazados) con sus líneas, para buscar duplicados."""
+    if not proveedor_id:
+        return []
+    docs = conn.execute(
+        "select id, estado, numero, fecha::text as fecha, total::float as total from documento_compra "
+        "where proveedor_id = %s and tipo = %s and id <> %s and estado in ('pendiente', 'validado') "
+        "and numero is not null", (proveedor_id, tipo, excluir_id)).fetchall()
+    for d in docs:
+        d["lineas"] = conn.execute(
+            "select descripcion_original as descripcion, cantidad::float as cantidad, importe::float as importe "
+            "from linea where documento_id = %s order by orden", (d["id"],)).fetchall()
+    return docs
+
+
 def misma_foto(conn, sha: str, excluir_id: int) -> list[dict]:
     return conn.execute(
         "select id, estado from documento_compra where foto_sha256 = %s and id <> %s and estado <> 'rechazado'",

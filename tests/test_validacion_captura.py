@@ -112,3 +112,83 @@ def test_n_comprobaciones():
 def test_presupuesto_u_otro_no_se_puede_aprobar(tipo, texto):
     avisos = validar(doc(tipo=tipo, fecha_vencimiento=None), HOY)
     assert hay_errores(avisos) and texto in " ".join(a.mensaje for a in avisos)
+
+
+# --- V3, V5, V6, V7: casos escritos por Victor en DECISIONES (casos 8 a 11) ----------------------
+
+from comanda.captura.validacion import avisos_duplicado, normalizar_numero  # noqa: E402
+
+
+def con_iva(base, iva, total, tipos):
+    """Documento con una línea por (importe, tipo de IVA)."""
+    lineas = [LineaLeida(descripcion=f"P{i}", cantidad=1, precio_unitario=imp, importe=imp, iva_pct=t)
+              for i, (imp, t) in enumerate(tipos)]
+    return doc(base_imponible=base, total_iva=iva, total=total, lineas=lineas)
+
+
+def codigos(avisos):
+    return [a.codigo for a in avisos]
+
+
+def test_caso_10_total_mal_sumado_avisa():
+    d = con_iva(100.0, 10.0, 112.0, [(100.0, 10.0)])
+    av = validar(d, HOY)
+    assert codigos(av) == ["V4"] and av[0].nivel == "aviso"
+
+
+def test_caso_11_iva_por_tipos_que_no_cuadra_por_tres_centimos_avisa():
+    # 4 % de 50 = 2,00; 10 % de 30 = 3,00; 21 % de 20 = 4,20 -> 9,20; el papel pone 9,23
+    d = con_iva(100.0, 9.23, 109.23, [(50.0, 4.0), (30.0, 10.0), (20.0, 21.0)])
+    av = validar(d, HOY)
+    assert codigos(av) == ["V3"] and av[0].nivel == "aviso"
+
+
+def test_iva_por_tipos_que_cuadra_no_avisa():
+    d = con_iva(100.0, 9.20, 109.20, [(50.0, 4.0), (30.0, 10.0), (20.0, 21.0)])
+    assert validar(d, HOY) == []
+
+
+def test_tipo_de_iva_raro_avisa():
+    d = con_iva(100.0, 12.0, 112.0, [(100.0, 12.0)])
+    assert "V3" in codigos(validar(d, HOY))
+
+
+def test_documento_antiguo_solo_informa():
+    av = validar(doc(fecha="2026-08-01", fecha_vencimiento=None), HOY)
+    assert [(a.codigo, a.nivel) for a in av] == [("V7", "info")]
+
+
+def test_normalizar_numero():
+    assert {normalizar_numero(n) for n in ("F-0042", "42", "2026/0042", " f 42 ")} == {"42"}
+
+
+def cand(id_=7, numero="F-0042", fecha="2026-12-01", total=33.0, estado="validado", lineas=None):
+    lineas = lineas if lineas is not None else [
+        {"descripcion": "Tomate", "cantidad": 10.0, "importe": 20.0},
+        {"descripcion": "Lechuga", "cantidad": 5.0, "importe": 10.0}]
+    return dict(id=id_, numero=numero, fecha=fecha, total=total, estado=estado, lineas=lineas)
+
+
+def test_caso_8_mismo_numero_escrito_distinto_y_mismas_lineas():
+    av = avisos_duplicado(doc(numero="42"), [cand()])
+    assert codigos(av) == ["V5"] and av[0].nivel == "aviso"
+    assert "las líneas coinciden" in av[0].mensaje
+
+
+def test_caso_8_mismo_numero_y_lineas_distintas_pide_revisar():
+    av = avisos_duplicado(doc(numero="42"), [cand(lineas=[{"descripcion": "Pera", "cantidad": 1.0, "importe": 3.0}])])
+    assert "no coinciden" in av[0].mensaje
+
+
+def test_numero_exacto_ya_validado_es_el_unico_error():
+    av = avisos_duplicado(doc(numero="F-0042"), [cand()])
+    assert av[0].nivel == "error"
+
+
+def test_caso_9_mismo_total_y_fecha_con_otro_numero_avisa():
+    av = avisos_duplicado(doc(numero="F-77"), [cand(numero="F-0042")])
+    assert codigos(av) == ["V6"] and av[0].nivel == "aviso"
+
+
+def test_distinto_total_y_numero_no_avisa():
+    assert avisos_duplicado(doc(numero="F-77"), [cand(numero="F-9", total=99.0)]) == []
