@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar
 
-from comanda.captura import repositorio, servicio
+from comanda.captura import imagen, repositorio, servicio
 from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, lineas_desde_filas
 from comanda.captura.validacion import TIPOS, TIPOS_NO_COMPRA, Aviso, hay_errores, n_comprobaciones, validar
 from comanda.modelos import DocumentoLeido
@@ -70,7 +70,7 @@ nube = almacen_nube()
 ruta = servicio.asegurar_foto_local(d, nube, Path("/tmp/comanda/cache"))
 with st.expander("Foto", expanded=True):
     if ruta:
-        st.image(str(ruta), use_container_width=True)
+        st.image(imagen.para_mostrar(ruta), use_container_width=True)
     else:
         st.warning("La foto no está en este equipo ni se pudo bajar de Google Drive.")
     if nube is not None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -25,3 +26,32 @@ def reducir(origen: Path, destino: Path, lado_max: int = LADO_MAX) -> Path:
         destino.parent.mkdir(parents=True, exist_ok=True)
         im.convert("RGB").save(destino, "JPEG", quality=85)
     return destino
+
+
+def necesita_giro(origen: Path) -> bool:
+    """True si la foto lleva una orientación EXIF distinta de la normal."""
+    with Image.open(origen) as im:
+        return im.getexif().get(0x0112, 1) not in (0, 1)
+
+
+def orientar(origen: Path, destino: Path) -> Path:
+    """Copia la foto con la rotación del móvil aplicada de verdad y sin la etiqueta EXIF.
+
+    Los móviles guardan los píxeles sin girar y anotan en EXIF cómo girarlos; algunos visores
+    (Streamlit, Drive en vista previa) no la respetan y la foto sale de lado. Si la foto ya está
+    derecha se copia tal cual, sin recomprimir. Para girar se guarda en JPEG con calidad alta.
+    """
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    if not necesita_giro(origen):
+        shutil.copy2(origen, destino)
+        return destino
+    with Image.open(origen) as im:
+        giro = ImageOps.exif_transpose(im)
+        giro.convert("RGB").save(destino, "JPEG", quality=95)
+    return destino
+
+
+def para_mostrar(ruta: Path) -> Image.Image:
+    """Imagen lista para enseñar en pantalla, también si la foto guardada aún lleva EXIF."""
+    with Image.open(ruta) as im:
+        return ImageOps.exif_transpose(im).copy()
