@@ -236,7 +236,8 @@ create table lectura_intento (
     coste_usd             numeric(10,6) not null default 0,
     resultado             text not null check (resultado in ('leida', 'fallo')),
     error                 text,
-    tipo_detectado        char(1)                           -- F, A, P u O según el lector
+    tipo_detectado        char(1),                          -- F, A, P u O según el lector
+    lectura               jsonb                             -- el documento que leyó este intento
 );
 
 create index lectura_intento_fecha_idx on lectura_intento (creado_en);
