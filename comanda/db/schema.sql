@@ -122,6 +122,15 @@ create unique index documento_validado_unico on documento_compra (proveedor_id, 
 
 create index documento_foto_idx on documento_compra (foto_sha256);
 
+-- Documentos de varias páginas: la página 1 es documento_compra.foto_*; aquí van la 2 y siguientes.
+create table documento_pagina (
+    documento_id          int not null references documento_compra(id) on delete cascade,
+    orden                 int not null check (orden >= 2),
+    foto_ruta             text,
+    foto_drive_id         text,
+    primary key (documento_id, orden)
+);
+
 create index documento_compra_cruce_idx on documento_compra (proveedor_id, tipo, fecha);
 
 create table linea (

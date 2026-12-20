@@ -15,8 +15,8 @@ from comanda.modelos import DocumentoLeido
 class Lector(Protocol):
     nombre: str
 
-    def leer(self, reducida: Path, original: Path, modelo: str) -> Lectura:
-        """`modelo` es la clave corta de MODELOS ('haiku', 'sonnet')."""
+    def leer(self, reducida: Path | list[Path], original: Path | list[Path], modelo: str) -> Lectura:
+        """`modelo` es la clave corta de MODELOS ('haiku', 'sonnet'). Con una lista, son las páginas de un documento."""
         ...
 
 
@@ -27,7 +27,7 @@ class LectorClaude:
         self.cliente = cliente
         self.esfuerzo = esfuerzo
 
-    def leer(self, reducida: Path, original: Path, modelo: str) -> Lectura:
+    def leer(self, reducida: Path | list[Path], original: Path | list[Path], modelo: str) -> Lectura:
         return leer_documento(reducida, MODELOS[modelo], cliente=self.cliente, esfuerzo=self.esfuerzo)
 
 
@@ -50,7 +50,9 @@ class LectorDemo:
             for v in self.verdades
         }
 
-    def leer(self, reducida: Path, original: Path, modelo: str) -> Lectura:
+    def leer(self, reducida: Path | list[Path], original: Path | list[Path], modelo: str) -> Lectura:
+        if isinstance(original, (list, tuple)):  # la demo solo mira la primera página
+            original = original[0]
         retardo = float(os.environ.get("COMANDA_DEMO_RETARDO") or 0)
         if retardo:  # simula la latencia de un modelo real (5-25 s), útil para probar los indicadores de carga
             time.sleep(retardo)

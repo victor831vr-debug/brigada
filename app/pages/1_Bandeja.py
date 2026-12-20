@@ -75,10 +75,16 @@ ultimo = intentos[-1] if intentos else {}
 k = f"d{elegido}_{len(intentos)}_"  # una relectura renueva el formulario
 
 nube = almacen_nube()
-ruta = servicio.asegurar_foto_local(d, nube, Path("/tmp/comanda/cache"))
-with st.expander("Foto", expanded=True):
+paginas = servicio.asegurar_paginas_locales(d, nube, Path("/tmp/comanda/cache"))
+ruta = paginas[0] if paginas else None
+with st.expander(f"Foto{'s' if d['paginas'] else ''}", expanded=True):
     if ruta:
-        st.image(imagen.para_mostrar(ruta), use_container_width=True)
+        for n, pagina in enumerate(paginas, start=1):
+            if d["paginas"]:
+                st.caption(f"Página {n} de {1 + len(d['paginas'])}")
+            st.image(imagen.para_mostrar(pagina), use_container_width=True)
+        if len(paginas) < 1 + len(d["paginas"]):
+            st.warning("Falta alguna página: no está en este equipo ni se pudo bajar de Drive.")
     else:
         st.warning("La foto no está en este equipo ni se pudo bajar de Google Drive.")
     if nube is not None:

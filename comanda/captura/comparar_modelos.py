@@ -56,13 +56,16 @@ def main(argv: list[str] | None = None) -> int:
         nube, lector, trabajo = _nube(conn), LectorClaude(), Path(tempfile.mkdtemp(prefix="comanda_comparar_"))
         for n, doc_id in enumerate(ids, start=1):
             doc = repositorio.cargar(conn, doc_id)
-            foto = servicio.asegurar_foto_local(doc, nube, trabajo / "cache")
-            if foto is None:
-                print(f"  #{doc_id}: sin foto, se omite")
+            fotos = servicio.asegurar_paginas_locales(doc, nube, trabajo / "cache")
+            if len(fotos) < 1 + len(doc["paginas"]):
+                print(f"  #{doc_id}: faltan fotos, se omite")
                 continue
-            foto = imagen.orientar(foto, trabajo / "orientadas" / foto.name)
-            reducida = imagen.reducir(foto, trabajo / f"{doc_id}.reducida.jpg")
-            lectura = servicio._leer_seguro(lector, reducida, foto, args.modelo)
+            orientadas = [imagen.orientar(f, trabajo / "orientadas" / f"{doc_id}_{i}{f.suffix}")
+                          for i, f in enumerate(fotos)]
+            reducidas = [imagen.reducir(f, trabajo / f"{doc_id}_{i}.reducida.jpg") for i, f in enumerate(orientadas)]
+            uno = len(fotos) == 1
+            lectura = servicio._leer_seguro(lector, reducidas[0] if uno else reducidas,
+                                            orientadas[0] if uno else orientadas, args.modelo)
             repositorio.anotar_intento(conn, doc_id, lectura, args.modelo)
             conn.commit()
             print(f"  [{n}/{len(ids)}] #{doc_id}: {'leído' if lectura.documento else 'fallo'} "

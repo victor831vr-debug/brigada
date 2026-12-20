@@ -16,7 +16,7 @@ from comun import (
     liberar,
 )
 
-from comanda.captura import repositorio, servicio
+from comanda.captura import imagen, repositorio, servicio
 
 configurar("Capturar")
 
@@ -30,8 +30,13 @@ nube = almacen_nube()
 clave = st.session_state.setdefault("_clave_subida", 0)
 ocupado = esta_ocupado("leer")
 fotos = st.file_uploader(
-    "Foto del documento", type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
-    key=f"fotos_{clave}", help="En el móvil, elige «Hacer foto» o «Cámara».", disabled=ocupado)
+    "Foto o PDF del documento", type=["jpg", "jpeg", "png", "webp", "pdf"], accept_multiple_files=True,
+    key=f"fotos_{clave}", disabled=ocupado,
+    help="En el móvil, elige «Hacer foto» o «Cámara». Un PDF de varias páginas es un solo documento.")
+juntar = len(fotos) > 1 and st.toggle(
+    "Todas son páginas de un mismo documento", value=False, disabled=ocupado,
+    help="Actívalo si has subido varias fotos de una factura de más de una página, en orden. "
+         "Desactivado, cada foto es un documento distinto.")
 
 with st.expander("Opciones"):
     modelo = st.radio("Modelo de lectura", ["haiku", "sonnet"], horizontal=True, disabled=ocupado,
@@ -45,20 +50,31 @@ if boton_con_bloqueo("Leyendo… no cierres ni vuelvas a pulsar" if ocupado else
                      "leer", disabled=not fotos, type="primary", use_container_width=True):
     resultados = []
     try:
-        with zona_carga, st.spinner(f"Leyendo {len(fotos)} foto{'s' if len(fotos) != 1 else ''}… "
+        with zona_carga, st.spinner(f"Leyendo {len(fotos)} archivo{'s' if len(fotos) != 1 else ''}… "
                                     "puede tardar hasta medio minuto con documentos largos."):
             barra = st.progress(0.0)
-            with conexion() as conn:
-                for i, foto in enumerate(fotos, start=1):
-                    with tempfile.TemporaryDirectory() as tmp:
-                        ruta = Path(tmp) / f"subida{Path(foto.name).suffix.lower() or '.jpg'}"
-                        ruta.write_bytes(foto.getvalue())
-                        doc_id = servicio.registrar_foto(
-                            conn, ruta, lector(), almacen_local(), nube, modelo)
+            with tempfile.TemporaryDirectory() as tmp, conexion() as conn:
+                grupos = []  # cada grupo es un documento: (nombre, páginas en orden)
+                for n, foto in enumerate(fotos):
+                    ruta = Path(tmp) / f"subida{n}{Path(foto.name).suffix.lower() or '.jpg'}"
+                    ruta.write_bytes(foto.getvalue())
+                    if ruta.suffix == ".pdf":
+                        try:
+                            grupos.append((foto.name, imagen.paginas_de_pdf(ruta, Path(tmp) / f"pdf{n}")))
+                        except ValueError as exc:
+                            st.error(f"**{foto.name}**: {exc}")
+                    else:
+                        grupos.append((foto.name, [ruta]))
+                if juntar and len(grupos) > 1:
+                    grupos = [(f"{grupos[0][0]} (+{len(grupos) - 1})", [r for _, rs in grupos for r in rs])]
+                for i, (nombre, paginas) in enumerate(grupos, start=1):
+                    doc_id = servicio.registrar_foto(
+                        conn, paginas[0] if len(paginas) == 1 else paginas, lector(), almacen_local(), nube, modelo)
                     d = repositorio.cargar(conn, doc_id)
                     repetida = repositorio.misma_foto(conn, d["foto_sha256"], doc_id)
-                    resultados.append((foto.name, d, repetida))
-                    barra.progress(i / len(fotos))
+                    etiqueta = nombre + (f" · {len(paginas)} páginas" if len(paginas) > 1 else "")
+                    resultados.append((etiqueta, d, repetida))
+                    barra.progress(i / len(grupos))
         st.session_state["_resultados"] = resultados
         st.session_state["_clave_subida"] = clave + 1  # vacía el selector de fotos
     finally:

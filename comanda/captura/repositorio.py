@@ -144,6 +144,19 @@ def _insertar_lineas(conn, doc_id: int, lineas: list[LineaLeida]) -> None:
              ln.descuento_pct or 0, ln.iva_pct, ln.importe, ln.albaran_numero))
 
 
+def anadir_pagina(conn, doc_id: int, orden: int, foto_ruta: str, foto_drive_id: str | None = None) -> None:
+    conn.execute(
+        "insert into documento_pagina (documento_id, orden, foto_ruta, foto_drive_id) values (%s, %s, %s, %s) "
+        "on conflict (documento_id, orden) do update set foto_ruta = excluded.foto_ruta, "
+        "foto_drive_id = coalesce(excluded.foto_drive_id, documento_pagina.foto_drive_id)",
+        (doc_id, orden, foto_ruta, foto_drive_id))
+
+
+def marcar_pagina_nube(conn, doc_id: int, orden: int, drive_id: str) -> None:
+    conn.execute("update documento_pagina set foto_drive_id = %s where documento_id = %s and orden = %s",
+                 (drive_id, doc_id, orden))
+
+
 def marcar_foto_nube(conn, doc_id: int, drive_id: str) -> None:
     conn.execute("update documento_compra set foto_drive_id = %s where id = %s", (drive_id, doc_id))
 
@@ -174,6 +187,9 @@ def cargar(conn, doc_id: int) -> dict | None:
         "order by id desc limit 1", (doc_id,)).fetchone()
     cab["propuesta"] = ap["propuesta"] if ap else {}
     cab["intentos"] = intentos(conn, doc_id)
+    cab["paginas"] = conn.execute(
+        "select orden, foto_ruta, foto_drive_id from documento_pagina where documento_id = %s order by orden",
+        (doc_id,)).fetchall()
     return cab
 
 

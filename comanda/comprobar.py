@@ -206,6 +206,10 @@ def comprobar_base(url: str) -> list[Resultado]:
             out.append(_r(ERROR, "Falta la columna lectura_intento.lectura (acierto por campo). En Supabase, SQL "
                                  "Editor: ejecuta comanda/db/migraciones/004_lectura_por_intento.sql."))
             return out
+        if not conn.execute("select to_regclass('public.documento_pagina') as t").fetchone()["t"]:
+            out.append(_r(ERROR, "Falta la tabla de páginas (documentos de varias páginas). En Supabase, SQL "
+                                 "Editor: ejecuta comanda/db/migraciones/005_paginas.sql."))
+            return out
         out.append(_r(OK, "El esquema está aplicado."))
 
         sin_rls = [f["tablename"] for f in conn.execute(
