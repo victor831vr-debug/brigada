@@ -6,12 +6,17 @@ la aprobación lo que impide guardar el documento (falta proveedor, número o fe
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 
+from comanda.evaluacion.metricas import normalizar
 from comanda.modelos import DocumentoLeido
 
 TOLERANCIA = 0.02  # euros: por redondeos de línea a línea
+TIPOS_IVA = (0.0, 4.0, 10.0, 21.0)  # tipos de IVA habituales en compras de hostelería
+DIAS_ANTIGUO = 90
 
 TIPOS = {"F": "Factura", "A": "Albarán", "P": "Presupuesto", "O": "Otro"}
 TIPOS_NO_COMPRA = ("P", "O")  # nunca se validan: no entran en costes ni en precios
@@ -22,6 +27,7 @@ class Aviso:
     nivel: str  # "error" bloquea la aprobación; "aviso" y "info" no (el aviso pide mirar, la info solo informa)
     campo: str  # "cabecera" o "linea N"
     mensaje: str
+    codigo: str = ""  # V1..V7: permite contar qué avisos saltan y cuáles acierta la evaluación
 
 
 def _cerca(a: float, b: float, tol: float = TOLERANCIA) -> bool:
@@ -47,7 +53,10 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
     elif fecha is None:
         out.append(Aviso("error", "cabecera", f"La fecha «{doc.fecha}» no es válida (AAAA-MM-DD)."))
     elif fecha > hoy:
-        out.append(Aviso("aviso", "cabecera", f"La fecha {fecha.isoformat()} es futura."))
+        out.append(Aviso("aviso", "cabecera", f"La fecha {fecha.isoformat()} es futura.", "V7"))
+    elif fecha and (hoy - fecha).days > DIAS_ANTIGUO:
+        out.append(Aviso("info", "cabecera",
+                         f"La fecha {fecha.isoformat()} es de hace más de {DIAS_ANTIGUO} días.", "V7"))
 
     if doc.fecha_vencimiento:
         venc = _fecha(doc.fecha_vencimiento)
@@ -65,7 +74,8 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
             if not _cerca(esperado, ln.importe):
                 out.append(Aviso(
                     "aviso", f"línea {n}",
-                    f"{ln.descripcion}: cantidad × precio da {esperado:.2f} € y el importe es {ln.importe:.2f} €."))
+                    f"{ln.descripcion}: cantidad × precio da {esperado:.2f} € y el importe es {ln.importe:.2f} €.",
+                    "V1"))
 
     importes = [ln.importe for ln in doc.lineas]
     if doc.lineas and all(i is not None for i in importes) and doc.base_imponible is not None:
@@ -73,7 +83,7 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
         if not _cerca(suma, doc.base_imponible, TOLERANCIA * max(1, len(importes) // 5)):
             out.append(Aviso(
                 "aviso", "cabecera",
-                f"Las líneas suman {suma:.2f} € y la base imponible es {doc.base_imponible:.2f} €."))
+                f"Las líneas suman {suma:.2f} € y la base imponible es {doc.base_imponible:.2f} €.", "V2"))
 
     faltan = [n for n, v in (("base imponible", doc.base_imponible), ("IVA", doc.total_iva), ("total", doc.total))
               if v is None]
@@ -92,7 +102,29 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
             out.append(Aviso(
                 "aviso", "cabecera",
                 f"Base + IVA da {doc.base_imponible + doc.total_iva:.2f} € "  # type: ignore[operator]
-                f"y el total es {doc.total:.2f} €."))
+                f"y el total es {doc.total:.2f} €.", "V4"))
+    out += _iva_por_tipo(doc)
+    return out
+
+
+def _iva_por_tipo(doc: DocumentoLeido) -> list[Aviso]:
+    """V3: agrupa las líneas por tipo de IVA y compara la cuota calculada con el IVA del papel."""
+    out: list[Aviso] = []
+    for n, ln in enumerate(doc.lineas, start=1):
+        if ln.iva_pct is not None and ln.iva_pct not in TIPOS_IVA:
+            out.append(Aviso("aviso", f"línea {n}", f"{ln.descripcion}: el IVA {ln.iva_pct:g} % no es un tipo "
+                             f"habitual ({', '.join(f'{t:g}' for t in TIPOS_IVA)} %).", "V3"))
+    if doc.total_iva is None or not doc.lineas or any(ln.importe is None or ln.iva_pct is None for ln in doc.lineas):
+        return out
+    bases: dict[float, float] = {}
+    for ln in doc.lineas:
+        bases[ln.iva_pct] = bases.get(ln.iva_pct, 0.0) + ln.importe  # type: ignore[index, operator]
+    cuota = {t: round(b * t / 100, 2) for t, b in bases.items()}
+    esperado = round(sum(cuota.values()), 2)
+    if not _cerca(esperado, doc.total_iva):
+        detalle = "; ".join(f"{t:g} %: {b:.2f} € → {cuota[t]:.2f} €" for t, b in sorted(bases.items()))
+        out.append(Aviso("aviso", "cabecera", f"Por tipos de IVA ({detalle}) la cuota sería {esperado:.2f} € y el "
+                         f"papel pone {doc.total_iva:.2f} €.", "V3"))
     return out
 
 
@@ -134,3 +166,47 @@ def campos_corregidos(propuesta: dict, final: dict) -> list[str]:
             if a.get(k) != v:
                 cambios.append(f"linea {n}.{k}")
     return cambios
+
+
+def normalizar_numero(numero: str | None) -> str:
+    """Último grupo de cifras sin ceros a la izquierda: «F-0042», «42» y «2026/0042» dan «42»."""
+    grupos = re.findall(r"\d+", numero or "")
+    return str(int(grupos[-1])) if grupos else re.sub(r"\W", "", (numero or "").upper())
+
+
+def _huella_lineas(lineas: list[dict]) -> Counter:
+    return Counter((normalizar(ln["descripcion"]), round(float(ln["cantidad"]), 3),
+                    round(float(ln["importe"]), 2) if ln.get("importe") is not None else None) for ln in lineas)
+
+
+def avisos_duplicado(doc: DocumentoLeido, candidatos: list[dict]) -> list[Aviso]:
+    """V5 y V6: documentos del mismo proveedor y tipo que podrían ser este mismo.
+
+    `candidatos`: dicts con id, estado, numero, fecha (texto AAAA-MM-DD), total y lineas (dicts con
+    descripcion, cantidad, importe). Nunca bloquea (solo avisa), salvo el caso que ya impide guardar:
+    mismo número exacto ya validado, que la base de datos no admite dos veces.
+    """
+    out: list[Aviso] = []
+    n_doc = normalizar_numero(doc.numero)
+    mias = _huella_lineas([ln.model_dump() for ln in doc.lineas])
+    for c in candidatos:
+        donde = "ya validado" if c["estado"] == "validado" else "pendiente en la bandeja"
+        mismo_numero = bool(doc.numero.strip()) and normalizar_numero(c["numero"]) == n_doc
+        mismo_importe = (doc.total is not None and c.get("total") is not None and _cerca(doc.total, c["total"], 0.005)
+                         and doc.fecha.strip() != "" and doc.fecha == c["fecha"])
+        if not (mismo_numero or mismo_importe):
+            continue
+        if mismo_numero:
+            otras = _huella_lineas(c["lineas"])
+            comparacion = ("y las líneas coinciden: es el mismo documento" if mias == otras and mias
+                           else f"pero las líneas no coinciden ({sum((mias - otras).values())} distintas): "
+                                "revisa si son documentos distintos")
+            exacto = c["numero"].strip() == doc.numero.strip()
+            nivel = "error" if exacto and c["estado"] == "validado" else "aviso"
+            out.append(Aviso(nivel, "cabecera", f"El número {doc.numero} ya está en el documento #{c['id']} "
+                             f"({c['numero']}, {c['fecha']}, {donde}) {comparacion}.", "V5"))
+        else:
+            out.append(Aviso("aviso", "cabecera", f"El documento #{c['id']} ({c['numero']}, {donde}) tiene la "
+                             f"misma fecha y el mismo total ({doc.total:.2f} €) con otro número: ¿es el mismo?",
+                             "V6"))
+    return out

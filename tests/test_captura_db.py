@@ -242,3 +242,20 @@ def test_reintentar_subida_y_foto_local_desde_drive(conn, entorno, tmp_path, mon
     ruta = servicio.asegurar_foto_local(d, nube, tmp_path / "cache")
     assert ruta.exists() and bajadas == [d["foto_drive_id"]]
     assert servicio.asegurar_foto_local({**d, "foto_drive_id": None}, nube, tmp_path / "otra") is None
+
+
+def test_candidatos_duplicado_trae_los_documentos_del_proveedor_con_sus_lineas(conn, entorno):
+    from comanda.captura.validacion import avisos_duplicado
+
+    primero = registrar(conn, entorno)
+    final = final_de(conn, primero)
+    pid = repo.crear_proveedor(conn, final.proveedor_nombre, final.proveedor_cif)
+    repo.aprobar(conn, primero, final, pid)
+    segundo = registrar(conn, entorno)  # la misma foto: el mismo documento otra vez
+    repo.cargar(conn, segundo)
+    conn.execute("update documento_compra set proveedor_id = %s where id = %s", (pid, segundo))
+    cands = repo.candidatos_duplicado(conn, pid, final.tipo, segundo)
+    assert [c["id"] for c in cands] == [primero] and cands[0]["lineas"]
+    av = avisos_duplicado(final_de(conn, segundo), cands)
+    assert [a.codigo for a in av] == ["V5"] and "las líneas coinciden" in av[0].mensaje
+    assert av[0].nivel == "error"  # mismo número exacto ya validado: no se puede guardar dos veces

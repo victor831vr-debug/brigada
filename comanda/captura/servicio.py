@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -21,42 +22,57 @@ def _leer_seguro(lector: Lector, reducida: Path, original: Path, modelo: str) ->
         return Lectura(None, modelo, 0, 0, 0.0, 0.0, error=f"{type(exc).__name__}: {exc}")
 
 
-def registrar_foto(conn, ruta_foto: Path, lector: Lector, almacen_local: AlmacenFotos,
+def registrar_foto(conn, ruta_foto: Path | list[Path], lector: Lector, almacen_local: AlmacenFotos,
                    almacen_nube: AlmacenFotos | None = None, modelo: str = "haiku",
                    dir_trabajo: Path = Path("/tmp/comanda")) -> int:
-    """Guarda la foto y la lee a la vez. Devuelve el id del documento pendiente.
+    """Guarda la foto (o las páginas de un documento) y la lee a la vez. Devuelve el id del documento pendiente.
 
-    Si la nube falla, el documento sigue adelante con su copia local: foto_drive_id queda
-    vacío y se puede reintentar. Si la lectura falla, el documento entra igualmente en la
+    Con varias imágenes es UN documento: la primera es la página 1 y las demás se guardan como páginas; el
+    lector recibe todas juntas. Si la nube falla, el documento sigue adelante con su copia local:
+    foto_drive_id queda vacío y se puede reintentar. Si la lectura falla, el documento entra igualmente en la
     bandeja para rellenarlo a mano.
     """
-    ruta_foto = Path(ruta_foto)
+    rutas = [Path(r) for r in (ruta_foto if isinstance(ruta_foto, (list, tuple)) else [ruta_foto])]
     sello = datetime.now().strftime("%Y%m%d_%H%M%S")
-    huella = imagen.sha256(ruta_foto)  # de la foto tal como llega, para detectar la misma subida dos veces
-    ext = ".jpg" if imagen.necesita_giro(ruta_foto) else (ruta_foto.suffix.lower() or ".jpg")
-    nombre = f"{sello}_{uuid.uuid4().hex[:6]}{ext}"
-    # Desde aquí se trabaja siempre con la foto ya derecha: copia local, Drive y lector.
-    ruta_foto = imagen.orientar(ruta_foto, Path(dir_trabajo) / "orientadas" / nombre)
-    reducida = imagen.reducir(ruta_foto, Path(dir_trabajo) / f"{nombre}.reducida.jpg")
-
+    base = f"{sello}_{uuid.uuid4().hex[:6]}"
+    huella = imagen.sha256(rutas[0])  # de la primera foto tal como llega, para detectar la misma subida dos veces
     carpeta = f"entrada/{datetime.now():%Y-%m}"
-    foto_ruta = almacen_local.guardar(ruta_foto, carpeta, nombre)
-    doc_id = repositorio.crear_captura(conn, foto_ruta=foto_ruta, foto_sha256=huella)
-    conn.commit()  # la foto ya está registrada aunque falle lo que viene después
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_lectura = pool.submit(_leer_seguro, lector, reducida, ruta_foto, modelo)
-        f_nube = pool.submit(almacen_nube.guardar, ruta_foto, carpeta, nombre) if almacen_nube else None
+    nombres, orientadas, reducidas = [], [], []
+    for n, origen in enumerate(rutas, start=1):
+        ext = ".jpg" if imagen.necesita_giro(origen) else (origen.suffix.lower() or ".jpg")
+        nombre = f"{base}{'' if len(rutas) == 1 else f'_p{n}'}{ext}"
+        # Desde aquí se trabaja siempre con la foto ya derecha: copia local, Drive y lector.
+        orientada = imagen.orientar(origen, Path(dir_trabajo) / "orientadas" / nombre)
+        nombres.append(nombre)
+        orientadas.append(orientada)
+        reducidas.append(imagen.reducir(orientada, Path(dir_trabajo) / f"{nombre}.reducida.jpg"))
+
+    locales = [almacen_local.guardar(o, carpeta, nom) for o, nom in zip(orientadas, nombres, strict=True)]
+    doc_id = repositorio.crear_captura(conn, foto_ruta=locales[0], foto_sha256=huella)
+    for n, local in enumerate(locales[1:], start=2):
+        repositorio.anadir_pagina(conn, doc_id, n, local)
+    conn.commit()  # las fotos ya están registradas aunque falle lo que viene después
+
+    def subir(i: int) -> str | None:
+        try:
+            return almacen_nube.guardar(orientadas[i], carpeta, nombres[i]) if almacen_nube else None
+        except Exception:  # noqa: BLE001 - se reintenta desde la bandeja
+            return None
+
+    with ThreadPoolExecutor(max_workers=1 + len(rutas)) as pool:
+        f_lectura = pool.submit(_leer_seguro, lector, reducidas if len(rutas) > 1 else reducidas[0],
+                                orientadas if len(rutas) > 1 else orientadas[0], modelo)
+        f_nube = [pool.submit(subir, i) for i in range(len(rutas))] if almacen_nube else []
         lectura = f_lectura.result()
-        drive_id = None
-        if f_nube:
-            try:
-                drive_id = f_nube.result()
-            except Exception:  # noqa: BLE001 - se reintenta desde la bandeja
-                drive_id = None
+        ids = [f.result() for f in f_nube]
 
-    if drive_id:
-        repositorio.marcar_foto_nube(conn, doc_id, drive_id)
+    for n, drive_id in enumerate(ids, start=1):
+        if drive_id:
+            if n == 1:
+                repositorio.marcar_foto_nube(conn, doc_id, drive_id)
+            else:
+                repositorio.marcar_pagina_nube(conn, doc_id, n, drive_id)
     repositorio.guardar_lectura(conn, doc_id, lectura, modelo)
     conn.commit()
     return doc_id
@@ -75,6 +91,23 @@ def asegurar_foto_local(doc: dict, almacen_nube=None, dir_cache: Path = Path("/t
     return None
 
 
+def asegurar_paginas_locales(doc: dict, almacen_nube=None, dir_cache: Path = Path("/tmp/comanda/cache")) -> list[Path]:
+    """Rutas locales de todas las páginas del documento, en orden (página 1 primero). Omite las que no se encuentran."""
+    out = []
+    p1 = asegurar_foto_local(doc, almacen_nube, dir_cache)
+    if p1:
+        out.append(p1)
+    for pg in doc.get("paginas", []):
+        if pg["foto_ruta"] and Path(pg["foto_ruta"]).exists():
+            out.append(Path(pg["foto_ruta"]))
+        elif almacen_nube is not None and pg["foto_drive_id"]:
+            sufijo = Path(pg["foto_ruta"] or "foto.jpg").suffix or ".jpg"
+            with contextlib.suppress(Exception):
+                out.append(almacen_nube.descargar(
+                    pg["foto_drive_id"], Path(dir_cache) / f"{doc['id']}_p{pg['orden']}{sufijo}"))
+    return out
+
+
 def archivar_en_nube(conn, doc_id: int, almacen_nube) -> None:
     """Al aprobar: mueve la foto de Drive a `<Proveedor>/<AAAA-MM>/<tipo>_<numero>` y la renombra."""
     doc = repositorio.cargar(conn, doc_id)
@@ -83,13 +116,16 @@ def archivar_en_nube(conn, doc_id: int, almacen_nube) -> None:
     sufijo = Path(doc["foto_ruta"] or "foto.jpg").suffix or ".jpg"
     if doc["estado"] == "archivado":  # presupuestos y otros: aparte, sin mezclarse con las compras
         etiqueta = {"P": "Presupuesto", "O": "Otro"}.get(doc["tipo"], "Otro")
-        almacen_nube.archivar(doc["foto_drive_id"], f"Archivados/{doc['creado_en']:%Y-%m}",
-                              f"{etiqueta}_{doc['numero'] or doc_id}{sufijo}")
+        carpeta, nombre = f"Archivados/{doc['creado_en']:%Y-%m}", f"{etiqueta}_{doc['numero'] or doc_id}"
+    elif not doc["proveedor"] or not doc["fecha"]:
         return
-    if not doc["proveedor"] or not doc["fecha"]:
-        return
-    almacen_nube.archivar(doc["foto_drive_id"], f"{doc['proveedor']}/{doc['fecha']:%Y-%m}",
-                          f"{doc['tipo']}_{doc['numero']}{sufijo}")
+    else:
+        carpeta, nombre = f"{doc['proveedor']}/{doc['fecha']:%Y-%m}", f"{doc['tipo']}_{doc['numero']}"
+    almacen_nube.archivar(doc["foto_drive_id"], carpeta, f"{nombre}{'_p1' if doc['paginas'] else ''}{sufijo}")
+    for pg in doc["paginas"]:  # el documento queda junto: nombre_p2, nombre_p3...
+        if pg["foto_drive_id"]:
+            suf = Path(pg["foto_ruta"] or "foto.jpg").suffix or ".jpg"
+            almacen_nube.archivar(pg["foto_drive_id"], carpeta, f"{nombre}_p{pg['orden']}{suf}")
 
 
 def reintentar_subida(conn, doc_id: int, almacen_nube, dir_cache: Path = Path("/tmp/comanda/cache")) -> bool:
@@ -103,6 +139,11 @@ def reintentar_subida(conn, doc_id: int, almacen_nube, dir_cache: Path = Path("/
     except Exception:  # noqa: BLE001
         return False
     repositorio.marcar_foto_nube(conn, doc_id, drive_id)
+    for pg in doc["paginas"]:
+        if pg["foto_ruta"] and not pg["foto_drive_id"] and Path(pg["foto_ruta"]).exists():
+            with contextlib.suppress(Exception):
+                repositorio.marcar_pagina_nube(conn, doc_id, pg["orden"], almacen_nube.guardar(
+                    Path(pg["foto_ruta"]), f"entrada/{doc['creado_en']:%Y-%m}", Path(pg["foto_ruta"]).name))
     conn.commit()
     return True
 
@@ -111,11 +152,12 @@ def releer(conn, doc_id: int, lector: Lector, modelo: str, dir_trabajo: Path = P
            almacen_nube=None) -> Lectura:
     """Vuelve a leer la foto de un documento pendiente con otro modelo."""
     doc = repositorio.cargar(conn, doc_id)
-    original = asegurar_foto_local(doc, almacen_nube, Path(dir_trabajo) / "cache")
-    if original is None:
-        return Lectura(None, modelo, 0, 0, 0.0, 0.0, error="no se encuentra la foto en este equipo ni en Drive")
-    reducida = imagen.reducir(original, Path(dir_trabajo) / f"{original.stem}.reducida.jpg")
-    lectura = _leer_seguro(lector, reducida, original, modelo)
+    originales = asegurar_paginas_locales(doc, almacen_nube, Path(dir_trabajo) / "cache")
+    if len(originales) < 1 + len(doc["paginas"]):
+        return Lectura(None, modelo, 0, 0, 0.0, 0.0, error="faltan fotos en este equipo y en Drive")
+    reducidas = [imagen.reducir(o, Path(dir_trabajo) / f"{doc_id}_{i}.reducida.jpg") for i, o in enumerate(originales)]
+    uno = len(originales) == 1
+    lectura = _leer_seguro(lector, reducidas[0] if uno else reducidas, originales[0] if uno else originales, modelo)
     if lectura.documento is None:  # no se pierde lo leído antes
         repositorio.anotar_intento(conn, doc_id, lectura, modelo)
     else:

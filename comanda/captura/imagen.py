@@ -55,3 +55,25 @@ def para_mostrar(ruta: Path) -> Image.Image:
     """Imagen lista para enseñar en pantalla, también si la foto guardada aún lleva EXIF."""
     with Image.open(ruta) as im:
         return ImageOps.exif_transpose(im).copy()
+
+
+MAX_PAGINAS = 8
+
+
+def paginas_de_pdf(pdf: Path, destino: Path, escala: float = 2.5) -> list[Path]:
+    """Convierte cada página de un PDF en una imagen JPEG (en orden). Máximo MAX_PAGINAS."""
+    import pypdfium2 as pdfium
+
+    destino.mkdir(parents=True, exist_ok=True)
+    doc = pdfium.PdfDocument(str(pdf))
+    try:
+        if len(doc) > MAX_PAGINAS:
+            raise ValueError(f"El PDF tiene {len(doc)} páginas; el máximo es {MAX_PAGINAS}.")
+        salida = []
+        for i in range(len(doc)):
+            ruta = destino / f"{Path(pdf).stem}_p{i + 1}.jpg"
+            doc[i].render(scale=escala).to_pil().convert("RGB").save(ruta, "JPEG", quality=90)
+            salida.append(ruta)
+        return salida
+    finally:
+        doc.close()

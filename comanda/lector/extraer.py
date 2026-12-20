@@ -69,9 +69,9 @@ def _tipo_mime(ruta: Path) -> str:
             ".webp": "image/webp"}[ruta.suffix.lower()]
 
 
-def leer_documento(ruta_imagen: str | Path, modelo: str, cliente: Any = None,
+def leer_documento(ruta_imagen: str | Path | list[Path], modelo: str, cliente: Any = None,
                    esfuerzo: str | None = None) -> Lectura:
-    """Lee una foto y devuelve el documento estructurado, el coste y el tiempo.
+    """Lee una foto (o varias páginas del mismo documento, en orden) y devuelve el documento, el coste y el tiempo.
 
     `cliente` es un `anthropic.Anthropic()` o cualquier objeto con el mismo
     `messages.parse` (en los tests se usa uno falso).
@@ -80,8 +80,13 @@ def leer_documento(ruta_imagen: str | Path, modelo: str, cliente: Any = None,
         import anthropic
 
         cliente = anthropic.Anthropic()
-    ruta = Path(ruta_imagen)
-    datos = base64.standard_b64encode(ruta.read_bytes()).decode("ascii")
+    rutas = [Path(r) for r in ruta_imagen] if isinstance(ruta_imagen, (list, tuple)) else [Path(ruta_imagen)]
+    imagenes = [{"type": "image", "source": {"type": "base64", "media_type": _tipo_mime(r),
+                                             "data": base64.standard_b64encode(r.read_bytes()).decode("ascii")}}
+                for r in rutas]
+    if len(rutas) > 1:
+        imagenes = [x for i, im in enumerate(imagenes, start=1)
+                    for x in ({"type": "text", "text": f"Página {i} de {len(rutas)}:"}, im)]
     extra: dict[str, Any] = {}
     if esfuerzo:
         extra["output_config"] = {"effort": esfuerzo}
@@ -95,9 +100,11 @@ def leer_documento(ruta_imagen: str | Path, modelo: str, cliente: Any = None,
             messages=[{
                 "role": "user",
                 "content": [
-                    {"type": "image",
-                     "source": {"type": "base64", "media_type": _tipo_mime(ruta), "data": datos}},
-                    {"type": "text", "text": INSTRUCCION},
+                    *imagenes,
+                    {"type": "text", "text": INSTRUCCION + (
+                        f"\n\nLas {len(rutas)} imágenes son páginas consecutivas de UN mismo documento: devuelve un "
+                        "solo documento con todas las líneas de todas las páginas y los totales de la última."
+                        if len(rutas) > 1 else "")},
                 ],
             }],
             output_format=DocumentoLeido,

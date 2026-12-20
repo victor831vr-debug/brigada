@@ -27,7 +27,8 @@ tablas cerradas a la API pública de Supabase.
    Si ya habías ejecutado una versión anterior del esquema, no la repitas: ejecuta, en este orden,
    las migraciones que te falten de `comanda/db/migraciones/`: `002_credenciales.sql` (token de Drive) y
    `003_metricas_y_tipos.sql` (métricas, presupuestos y archivado) y
-   `004_lectura_por_intento.sql` (guarda lo que leyó cada intento, para el acierto por campo). Se pueden ejecutar más de una vez.
+   `004_lectura_por_intento.sql` (guarda lo que leyó cada intento, para el acierto por campo) y
+   `005_paginas.sql` (documentos de varias páginas). Se pueden ejecutar más de una vez.
    `python -m comanda.comprobar` te dice cuál falta.
 3. No hace falta cargar datos ficticios. Los proveedores reales se crean desde la bandeja la
    primera vez que aparecen.
