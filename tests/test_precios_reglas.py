@@ -100,3 +100,10 @@ def test_cada_subida_real_y_cada_error_se_detectan():
                        and 0 <= (a.fecha - e.fecha).days <= 14 for a in alertas), e
         if e.tipo == "error_factor":
             assert any(a.producto_id == e.producto_id and a.nivel == "sospechoso" for a in alertas), e
+
+
+def test_cualquier_subida_avisa_tambien_en_fruta_y_verdura():
+    """Decisión de Victor: sin mínimo por categoría. Por defecto avisa desde la primera décima."""
+    assert Umbrales().aviso_pct == 0.0
+    a = evaluar(obs(1.0101, 7), [obs(1.0000)])  # +1,01 %, como el ruido semanal de la fruta
+    assert [x.nivel for x in a] == ["aviso"]
