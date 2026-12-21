@@ -210,6 +210,11 @@ def comprobar_base(url: str) -> list[Resultado]:
             out.append(_r(ERROR, "Falta la tabla de páginas (documentos de varias páginas). En Supabase, SQL "
                                  "Editor: ejecuta comanda/db/migraciones/005_paginas.sql."))
             return out
+        if not conn.execute("select 1 from information_schema.columns where table_schema = 'public' "
+                            "and table_name = 'linea' and column_name = 'emparejado_por'").fetchone():
+            out.append(_r(ERROR, "Falta la migración del emparejamiento de productos. En Supabase, SQL Editor: "
+                                 "ejecuta comanda/db/migraciones/006_emparejamiento.sql."))
+            return out
         out.append(_r(OK, "El esquema está aplicado."))
 
         sin_rls = [f["tablename"] for f in conn.execute(

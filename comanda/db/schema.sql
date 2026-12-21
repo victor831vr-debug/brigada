@@ -40,6 +40,8 @@ create table producto_proveedor (
     codigo_proveedor      text,
     unidad_compra         text not null,                    -- kg, caja, docena, l, ud...
     factor_a_base         numeric(12,4) not null check (factor_a_base > 0),
+    confirmaciones        int not null default 0,           -- veces que una persona lo confirmó sin cambios
+    formato               text,                             -- texto del formato, p. ej. «caja 6×1 l»
     unique (proveedor_id, nombre_en_documento)
 );
 
@@ -146,6 +148,7 @@ create table linea (
     iva_pct               numeric(4,1),
     importe               numeric(12,2),
     albaran_numero        text,                             -- en facturas que detallan por albarán
+    emparejado_por        text check (emparejado_por in ('alias', 'texto', 'similitud', 'persona')),
     unique (documento_id, orden)
 );
 
@@ -278,7 +281,11 @@ select
     d.tipo,
     d.id as documento_id,
     round(l.precio_unitario * (1 - l.descuento_pct / 100) / pp.factor_a_base, 4)
-        as precio_unidad_base
+        as precio_unidad_base,
+    d.numero,
+    d.foto_drive_id,
+    case when d.foto_drive_id is not null
+         then 'https://drive.google.com/file/d/' || d.foto_drive_id || '/view' end as foto_url
 from linea l
 join documento_compra d on d.id = l.documento_id
 join producto_proveedor pp
