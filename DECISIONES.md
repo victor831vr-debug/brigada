@@ -39,7 +39,7 @@ albaranes y solo las facturas que no agrupan albaranes.
 
 ## 002 · Facturas ficticias generadas por script
 
-Fecha: 2026-12-17 · Estado: propuesta
+Fecha: 2026-12-17 · Estado: aceptada
 
 Contexto: el repositorio es público y no puede llevar facturas reales.
 
@@ -54,7 +54,7 @@ quedan cortas. La comprobación final se hace con facturas reales del local, fue
 
 ## 003 · Una sola función para llamar al modelo, con salida estructurada
 
-Fecha: 2026-12-17 · Estado: propuesta
+Fecha: 2026-12-17 · Estado: aceptada
 
 Contexto: hay que comparar modelos y poder cambiarlos sin tocar el resto.
 
@@ -195,7 +195,7 @@ Consecuencias: el coste de lectura crece casi proporcional a las páginas.
 
 ## 013 · La entrada de documentos es la app, no un vigilante de Drive
 
-Fecha: 2026-12-20 · Estado: propuesta
+Fecha: 2026-12-20 · Estado: aceptada
 
 Decisión: se sube desde la app. Detectar archivos nuevos en Drive automáticamente exige un proceso
 encendido siempre y alejaría la lectura de la aprobación humana. Si hace falta, un botón «Importar de
@@ -203,29 +203,30 @@ Drive» lee una carpeta con el mismo código. El detector automático se estudia
 
 ## 014 · Cómo se comparan los precios
 
-Fecha: 2026-12-19 · Estado: aceptada, con puntos abiertos
+Fecha: 2026-12-19 · Estado: aceptada
 
 Decisión:
 - Siempre sin IVA y por unidad base del producto (kg, l o unidad): «a cuánto el bombón» o «a cuánto el kilo».
 - Si hay transporte, se reparte entre el número de unidades.
 - Cuenta el precio del albarán, que es el más reciente. Un paso posterior comprueba que la factura
   coincide con el albarán.
-- Abierto: descuentos y productos que se compran por unidad pero se usan por peso (huevos).
+- Descuentos: se compara el precio ya descontado y el descuento se anota aparte.
+- Productos que se compran por unidad pero se usan por peso (huevos): se calcula el precio por unidad y
+  también por gramo, con un peso medio por calibre que fija el responsable del proyecto.
 
 ## 015 · Alertas de precio
 
-Fecha: 2026-12-19 · Estado: aceptada, con un umbral abierto
+Fecha: 2026-12-19 · Estado: aceptada
 
 Decisión:
 - Cualquier subida avisa, en todas las categorías (fruta y verdura incluidas), con el precio nuevo, el
-  anterior y el porcentaje. Los avisos son solo de lectura: no envían nada.
+  anterior y el porcentaje. Desde un 15 % de golpe el aviso es crítico. Los avisos son solo de lectura: no envían nada.
 - Subida acumulada de 10 % o más en 90 días: aviso crítico (tres subidas del 4 % en tres meses).
 - Un precio a más de 3 veces o menos de un tercio de la mediana se trata como posible error de unidad:
   se pide revisar el factor y se reajusta a la unidad base antes de aprobar.
 - Si el precio anterior era una oferta o prueba, la subida se avisa igualmente y se indica. La persona
   puede marcar un precio como oferta o prueba.
 - Una primera compra no genera nada.
-- Abierto: desde qué subida puntual el aviso es crítico (valor inicial: 15 %).
 
 Consecuencias: con la serie ficticia de un año, «cualquier subida» da unas 220 alertas, la mayoría de
 fruta y verdura. La evaluación medirá el ruido real con facturas.
@@ -238,3 +239,14 @@ Decisión: el mismo producto en distinto formato (caja de 6, caja de 12) es un p
 unidad o kilo. Variedades distintas («leche entera» y «leche semi») son productos distintos. El
 emparejamiento propuesto pasa a automático tras dos confirmaciones de la persona; hasta entonces siempre
 se confirma.
+
+## 017 · Estudio de modelos de otros proveedores
+
+Fecha: 2026-12-21 · Estado: propuesta (para cuando haya 15-20 facturas aprobadas)
+
+Contexto: hoy solo se comparan dos modelos del mismo proveedor.
+
+Decisión: no se hace un informe general de modelos, que queda anticuado en semanas. Cuando haya 15-20
+facturas aprobadas, se mide el acierto, el coste y el tiempo de Haiku y Sonnet, más un modelo de OpenAI y
+uno de Google, con la misma función de lectura y los mismos documentos. Se repite para el correo del
+agente de compras cuando exista.
