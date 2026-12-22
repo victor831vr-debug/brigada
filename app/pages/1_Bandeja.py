@@ -91,12 +91,12 @@ with st.expander(f"Foto{'s' if d['paginas'] else ''}", expanded=True):
     else:
         st.warning("La foto no está en este equipo ni se pudo bajar de Google Drive.")
     if nube is not None:
-        if d["foto_drive_id"]:
+        if not servicio.falta_en_nube(d):
             st.caption("☁️ Copia en Google Drive.")
         elif ruta and st.button("Subir a Google Drive", key=k + "subir"):
             with conexion() as conn:
                 ok = servicio.reintentar_subida(conn, elegido, nube)
-            st.session_state["_mensaje"] = "Foto subida a Drive." if ok else "No se pudo subir a Drive."
+            st.session_state["_mensaje"] = "Foto subida a Drive." if ok else "No se pudo subir todo a Drive."
             st.rerun()
 
 if ultimo:

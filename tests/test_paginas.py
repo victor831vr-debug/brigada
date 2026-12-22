@@ -118,3 +118,50 @@ def test_varias_fotos_son_un_solo_documento_con_sus_paginas(tmp_path):
     assert len(nube.movidos) == 2
     assert nube.movidos[0][2].endswith("_p1.jpg") and nube.movidos[1][2].endswith("_p2.jpg")
     assert nube.movidos[0][1] == nube.movidos[1][1]
+
+
+@pytest.mark.skipif(not URL, reason="sin COMANDA_TEST_DATABASE_URL")
+def test_las_paginas_se_suben_de_una_en_una_y_se_puede_reintentar_la_que_falte(tmp_path):
+    import threading
+    import time
+
+    import psycopg
+    from psycopg.rows import dict_row
+
+    from comanda.almacen.fotos import AlmacenLocal
+    from comanda.captura import repositorio as repo
+    from comanda.captura import servicio
+    from comanda.captura.lectores import LectorDemo
+
+    esquema = Path(__file__).resolve().parents[1] / "comanda" / "db" / "schema.sql"
+    with psycopg.connect(URL, row_factory=dict_row, autocommit=True) as c:
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute(esquema.read_text(encoding="utf-8"))
+
+    class NubeDeUnSoloHilo:
+        """Como el cliente real de Drive: falla si dos hilos lo usan a la vez."""
+
+        def __init__(self):
+            self.ocupada, self.fallar = threading.Lock(), {"_p2"}
+
+        def guardar(self, ruta, carpeta, nombre):
+            assert self.ocupada.acquire(blocking=False), "dos subidas a la vez"
+            try:
+                time.sleep(0.05)
+                if any(marca in nombre for marca in self.fallar):
+                    raise TimeoutError("sin red")
+                return f"drive-{nombre}"
+            finally:
+                self.ocupada.release()
+
+    nube = NubeDeUnSoloHilo()
+    with psycopg.connect(URL, row_factory=dict_row) as c:
+        doc = servicio.registrar_foto(c, [FOTO, FOTO, FOTO], LectorDemo(), AlmacenLocal(tmp_path / "f"), nube,
+                                      dir_trabajo=tmp_path / "t")
+        d = repo.cargar(c, doc)
+        assert d["foto_drive_id"] and [bool(p["foto_drive_id"]) for p in d["paginas"]] == [False, True]
+        assert servicio.falta_en_nube(d)
+        assert not servicio.reintentar_subida(c, doc, nube)  # sigue sin red para la página 2
+        nube.fallar = set()
+        assert servicio.reintentar_subida(c, doc, nube)
+        assert not servicio.falta_en_nube(repo.cargar(c, doc))

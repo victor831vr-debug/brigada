@@ -86,13 +86,15 @@ def registrar_foto(conn, ruta_foto: Path | list[Path], lector: Lector, almacen_l
         except Exception:  # noqa: BLE001 - se reintenta desde la bandeja
             return None
 
-    with ThreadPoolExecutor(max_workers=1 + len(rutas)) as pool:
+    # Dos hilos: uno lee y otro sube. Las páginas se suben de una en una porque el cliente de Drive no admite
+    # que dos hilos lo usen a la vez (httplib2 no es seguro entre hilos).
+    with ThreadPoolExecutor(max_workers=2) as pool:
         f_lectura = None if parada else pool.submit(
             _leer_seguro, lector, reducidas if len(rutas) > 1 else reducidas[0],
             orientadas if len(rutas) > 1 else orientadas[0], modelo)
-        f_nube = [pool.submit(subir, i) for i in range(len(rutas))] if almacen_nube else []
+        f_nube = pool.submit(lambda: [subir(i) for i in range(len(rutas))]) if almacen_nube else None
         lectura = parada or f_lectura.result()
-        ids = [f.result() for f in f_nube]
+        ids = f_nube.result() if f_nube else []
 
     for n, drive_id in enumerate(ids, start=1):
         if drive_id:
@@ -155,24 +157,40 @@ def archivar_en_nube(conn, doc_id: int, almacen_nube) -> None:
             almacen_nube.archivar(pg["foto_drive_id"], carpeta, f"{nombre}_p{pg['orden']}{suf}")
 
 
+def falta_en_nube(doc: dict) -> bool:
+    """True si alguna página del documento no tiene copia en Drive."""
+    return not doc["foto_drive_id"] or any(not pg["foto_drive_id"] for pg in doc["paginas"])
+
+
 def reintentar_subida(conn, doc_id: int, almacen_nube, dir_cache: Path = Path("/tmp/comanda/cache")) -> bool:
-    """Sube a Drive una foto que no llegó a subirse. Devuelve si lo consiguió."""
+    """Sube a Drive las páginas que no llegaron a subirse. True si al terminar están todas."""
     doc = repositorio.cargar(conn, doc_id)
-    ruta = asegurar_foto_local(doc, None, dir_cache)
-    if not doc or doc["foto_drive_id"] or ruta is None:
+    if not doc or not falta_en_nube(doc):
         return False
-    try:
-        drive_id = almacen_nube.guardar(ruta, f"entrada/{doc['creado_en']:%Y-%m}", ruta.name)
-    except Exception:  # noqa: BLE001
-        return False
-    repositorio.marcar_foto_nube(conn, doc_id, drive_id)
+    carpeta = f"entrada/{doc['creado_en']:%Y-%m}"
+
+    def subir(ruta: Path | None) -> str | None:
+        if ruta is None or not ruta.exists():
+            return None
+        try:
+            return almacen_nube.guardar(ruta, carpeta, ruta.name)
+        except Exception:  # noqa: BLE001 - se puede volver a intentar
+            return None
+
+    completo = True
+    if not doc["foto_drive_id"]:
+        drive_id = subir(asegurar_foto_local(doc, None, dir_cache))
+        if drive_id:
+            repositorio.marcar_foto_nube(conn, doc_id, drive_id)
+        completo = bool(drive_id)
     for pg in doc["paginas"]:
-        if pg["foto_ruta"] and not pg["foto_drive_id"] and Path(pg["foto_ruta"]).exists():
-            with contextlib.suppress(Exception):
-                repositorio.marcar_pagina_nube(conn, doc_id, pg["orden"], almacen_nube.guardar(
-                    Path(pg["foto_ruta"]), f"entrada/{doc['creado_en']:%Y-%m}", Path(pg["foto_ruta"]).name))
+        if not pg["foto_drive_id"]:
+            drive_id = subir(Path(pg["foto_ruta"]) if pg["foto_ruta"] else None)
+            if drive_id:
+                repositorio.marcar_pagina_nube(conn, doc_id, pg["orden"], drive_id)
+            completo = completo and bool(drive_id)
     conn.commit()
-    return True
+    return completo
 
 
 def releer(conn, doc_id: int, lector: Lector, modelo: str, dir_trabajo: Path = Path("/tmp/comanda"),
