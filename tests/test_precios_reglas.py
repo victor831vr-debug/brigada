@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from comanda.precios.reglas import Observacion, Umbrales, evaluar
+from comanda.precios.reglas import Observacion, Umbrales, evaluar, sin_sospechosos
 from comanda.precios.reproduccion import reproducir
 from comanda.sinteticos.precios import generar
 
@@ -109,3 +109,15 @@ def test_cualquier_subida_avisa_tambien_en_fruta_y_verdura():
     assert Umbrales().aviso_pct == 0.0
     a = evaluar(obs(1.0101, 7), [obs(1.0000)])  # +1,01 %, como el ruido semanal de la fruta
     assert [x.nivel for x in a] == ["aviso"]
+
+
+def test_un_nivel_nuevo_repetido_tres_veces_pasa_a_ser_el_precio():
+    serie = [obs(p, d) for d, p in ((1, 1.0), (2, 1.0), (3, 4.0), (4, 4.1), (5, 4.0), (6, 4.6))]
+    assert [o.precio for o in sin_sospechosos(serie[:4])] == [1.0, 1.0]
+    assert [o.precio for o in sin_sospechosos(serie[:5])] == [4.0, 4.1, 4.0]
+    assert [a.nivel for a in reproducir(serie)] == ["sospechoso"] * 3 + ["critico"]
+
+
+def test_dos_errores_sueltos_no_crean_un_nivel_nuevo():
+    serie = [obs(p, d) for d, p in ((1, 1.0), (2, 9.0), (3, 1.0), (4, 9.0), (5, 0.1), (6, 9.0), (7, 9.0))]
+    assert [o.precio for o in sin_sospechosos(serie)] == [1.0, 1.0]

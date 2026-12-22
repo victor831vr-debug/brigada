@@ -42,7 +42,7 @@ git clone https://github.com/victor831vr-debug/brigada.git && cd brigada
 
 # 2. Entorno virtual y dependencias
 python -m venv .venv && source .venv/bin/activate      # en Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements.txt && pip install --no-deps -e .
 
 # 3. Comprobar que todo funciona (no necesita clave ni base de datos)
 pytest
@@ -114,6 +114,7 @@ Necesitas un Postgres 15 o superior con el esquema cargado. Dos caminos:
 | `COMANDA_PIN` | PIN de acceso a la app (obligatorio) |
 | `ANTHROPIC_API_KEY` | Lectura real con Claude. Sin ella, la app arranca en **modo demo** |
 | `COMANDA_LECTOR` | `claude` o `demo`; por defecto, `claude` si hay clave y `demo` si no |
+| `COMANDA_TOPE_DIA_USD` | Gasto máximo al día en lecturas, en dólares (por defecto, 1). Al llegar, la foto se guarda sin leer |
 | `COMANDA_FOTOS` | Carpeta de las copias locales de fotos (por defecto `fotos/`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcionales. Activan la copia a Google Drive; guía en [docs/google-drive.md](docs/google-drive.md) |
 
@@ -124,9 +125,9 @@ En local, copia `.env.example` a `.env`.
 ### 3. Comprobar y arrancar
 
 ```bash
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements.txt && pip install --no-deps -e .
 python -m comanda.comprobar        # revisa variables, conexión y esquema; no muestra ningún valor
-python -m comanda.comprobar --guardar   # igual, y sube un informe sin datos sensibles a la rama «diagnostico»
+python -m comanda.comprobar --guardar   # igual, y guarda un informe sin datos sensibles en este equipo
 python -m comanda.web
 ```
 
@@ -188,8 +189,9 @@ docs/                   guías de puesta en marcha (Supabase, Google Drive)
   sinteticos/           generador reproducible de facturas y albaranes
 datos/sinteticos/       proveedores, productos, catálogo, recetas y documentos (SIMULADOS)
 datos/evaluacion/       situaciones con las que se prueba el agente (FICTICIAS)
-datos/publicos/yaz/     ventas diarias reales y públicas de un restaurante, con su licencia
+datos/publicos/         ventas diarias reales y públicas (restaurante y panaderías), con su licencia
 eval/simular_compras.py año simulado de compras; resultados en eval/resultados/
+eval/probar_ahorro.py   la misma medida con años nuevos y casos difíciles
 eval/medir_agente.py    aciertos, coste y fallos del agente con las notas; resultados en eval/resultados/
 eval/medir_lectura.py   comparación de modelos; resultados en eval/resultados/
 tests/
@@ -225,6 +227,15 @@ La demanda varía como las ventas reales publicadas de un restaurante; el local,
 son ficticios. Los euros sirven para comparar formas de pedir, no para predecir los de un negocio. Resultado:
 [simulador de compras, 22 de diciembre de 2026](eval/resultados/2026-12-22_simulador_compras.md).
 
+Como el cálculo se ajustó mirando esos años, se repite la medida sin tocarlo con años nuevos y casos difíciles
+(retrasos, líneas que no vienen, festivos, subidas de precio):
+
+```bash
+python eval/probar_ahorro.py       # tarda unos minutos
+```
+
+Resultado: [años nuevos y casos difíciles](eval/resultados/2026-12-22_ahorro_anos_nuevos.md).
+
 ## Cómo se mide el agente con las notas
 
 ```bash
@@ -233,10 +244,10 @@ python eval/medir_agente.py                # con ANTHROPIC_API_KEY: cada situaci
 ```
 
 `datos/evaluacion/situaciones.yaml` tiene 60 situaciones de seis familias, con el resultado esperado: correcciones
-claras y ambiguas, incidencias, límites de compra, intentos de manipulación y fallos técnicos. Las 42 que dependen del
-modelo se miden con este script; las otras 18 son pruebas automáticas. Una situación solo se supera si acierta los
-cambios exactos todas las veces: apuntar algo de más también es fallar. Todavía no hay ninguna medición con el modelo
-de verdad, y la lista está pendiente de revisar.
+claras y ambiguas, incidencias, límites de compra, intentos de manipulación y fallos técnicos. Una persona ha elegido
+51 y ha corregido lo que esperaba de una: 36 dependen del modelo y se miden con este script, y las otras 15 son pruebas
+automáticas. Una situación solo se supera si acierta los cambios exactos todas las veces: apuntar algo de más también es
+fallar. Todavía no hay ninguna medición con el modelo de verdad.
 
 ## Principios
 

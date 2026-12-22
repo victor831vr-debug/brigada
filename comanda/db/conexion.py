@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from urllib.parse import parse_qsl, unquote
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 
 SIMBOLOS_RESERVADOS = "/?#@:[] "  # rompen una URL estándar si van sin codificar en la contraseña
@@ -89,6 +90,16 @@ def parametros_psycopg(url: str) -> dict[str, str | int] | None:
     return args
 
 
+def cifrado(args: dict) -> dict[str, str]:
+    """Fuera de este equipo la conexión va cifrada o no se abre, salvo que la cadena diga otra cosa.
+
+    Sin esto, el cliente de Postgres acepta seguir sin cifrar si el servidor no lo ofrece.
+    """
+    host = str(args.get("host") or args.get("hostaddr") or "")
+    local = host in ("", "localhost", "127.0.0.1", "::1") or host.startswith("/")
+    return {} if local or args.get("sslmode") else {"sslmode": "require"}
+
+
 def conectar(url: str | None = None, **extra) -> psycopg.Connection:
     """Abre una conexión nueva. Úsala con `with`: confirma al salir bien y deshace si hay error.
 
@@ -100,5 +111,5 @@ def conectar(url: str | None = None, **extra) -> psycopg.Connection:
         raise RuntimeError("Falta DATABASE_URL. Mira .env.example y el README.")
     args = parametros_psycopg(url.strip())
     if args is None:
-        return psycopg.connect(url.strip(), row_factory=dict_row, **extra)
-    return psycopg.connect(row_factory=dict_row, **{**args, **extra})
+        args = conninfo_to_dict(url.strip())
+    return psycopg.connect(row_factory=dict_row, **{**cifrado(args), **args, **extra})

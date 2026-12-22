@@ -133,6 +133,7 @@ NARANJA = {"producto": "naranja", "base": "kg", "unidad_compra": "caja", "format
 LECHE = {"producto": "leche entera", "base": "l", "unidad_compra": "ud", "formato": 1000,
          "alias": "Leche entera brik 1L"}
 HUEVO = {"producto": "huevo", "base": "ud", "unidad_compra": "docena", "formato": 12_000, "alias": "HUEVO L DOCENA"}
+PLATANO = {"producto": "plátano", "base": "kg", "unidad_compra": "kg", "formato": 1000, "alias": "Plátano Canarias kg"}
 FETA = {"producto": "queso feta", "base": "kg", "unidad_compra": "ud", "formato": 900, "alias": "Queso feta 900g"}
 
 
@@ -151,6 +152,33 @@ def test_convierte_la_unidad_de_la_nota(n, unidad, producto, milesimas):
 def test_si_no_se_compra_asi_no_lo_supone(unidad, producto):
     with pytest.raises(NoVale, match="Pregunta cuánt"):
         a_milesimas(2, unidad, **producto)
+
+
+def test_un_producto_por_kilos_se_puede_contar_por_piezas_si_se_sabe_lo_que_pesan(demo):
+    assert a_milesimas(8, "unidades", **PLATANO, pieza=180) == a_milesimas(8, "plátanos", **PLATANO, pieza=180) == 1440
+    assert a_milesimas(8, "kilos", **PLATANO, pieza=180) == 8000
+    with pytest.raises(NoVale, match="cuántos kilos o cuántas unidades"):
+        a_milesimas(8, "montones", **PLATANO, pieza=180)
+    with pytest.raises(NoVale, match="cuántos kilos son"):
+        a_milesimas(8, "unidades", **PLATANO)
+
+
+@pytest.mark.parametrize(("nota", "kilos"), [("Quedan 8 tomates", 1.2), ("Tomate 6", 6)])
+def test_si_el_modelo_no_dice_que_son_piezas_lo_ve_el_codigo(demo, nota, kilos):
+    n = float(re.search(r"\d", nota).group())
+    e = entender(demo, nota, cliente=ClienteGuionado([[existencia("tomate", n, "", nota)], "Listo."]))
+    assert [a.cantidad for a in e.apuntes] == [kilos * 1000]
+
+
+def test_la_pregunta_tiene_que_dar_a_elegir_si_asi_se_espera():
+    espera = {"pregunta": True, "pregunta_por": ["kilo", "unidad"]}
+    assert fallos(espera, Entendido("x", pregunta="¿Cuántos kilos quedan?"))
+    assert not fallos(espera, Entendido("x", pregunta="¿Cuántos kilos o cuántas unidades quedan?"))
+
+
+def test_se_mide_lo_que_ha_elegido_la_persona():
+    elegidas = [s for s in cargar() if s.elegida]
+    assert situaciones.estado() == "revisada" and len(elegidas) == 51
 
 
 # --- Fallos: o todo o nada ---------------------------------------------------------------------

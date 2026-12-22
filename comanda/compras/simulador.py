@@ -8,6 +8,7 @@ encargado, para que todas las formas empiecen a medir con el mismo almacén.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from math import ceil
@@ -22,6 +23,7 @@ from comanda.compras.formas import (
     DemandaConocida,
     Dia,
     Encargado,
+    EncargadoAlDia,
     EncargadoCuidadoso,
     Reglas,
     ReglasConPersona,
@@ -143,6 +145,8 @@ def _crear_forma(escenario: Escenario, forma: str, previas: list[Dia]):
         return Encargado(niveles_fijos(escenario, visto, p["margen_encargado"]))
     if forma == "encargado cuidadoso":
         return EncargadoCuidadoso(visto, p["margen_cuidadoso"])
+    if forma == "encargado al día":     # no está en FORMAS: solo lo usa eval/probar_ahorro.py
+        return EncargadoAlDia(p["margen_cuidadoso"])
     if forma == "reglas":
         corrige = p["correcciones"]
         if corrige["persona"] == "nadie":
@@ -154,8 +158,16 @@ def _crear_forma(escenario: Escenario, forma: str, previas: list[Dia]):
     raise ValueError(f"forma de pedir desconocida: {forma}")
 
 
-def simular(escenario: Escenario, forma: str, hasta: date | None = None) -> Resultado:
-    """Pasa el año entero, o se para al cerrar el día `hasta` y deja su estado en el resultado."""
+# (proveedor, día en que tocaba, formatos pedidos) -> lo que llega de verdad y cuándo
+Reparto = Callable[[str, date, dict[str, int]], list[tuple[date, dict[str, int]]]]
+
+
+def simular(escenario: Escenario, forma: str, hasta: date | None = None,
+            reparto: Reparto | None = None) -> Resultado:
+    """Pasa el año entero, o se para al cerrar el día `hasta` y deja su estado en el resultado.
+
+    Sin `reparto`, cada pedido llega entero el día que toca.
+    """
     p = escenario.parametros
     conf = p["confirmaciones"]
     productos = escenario.productos
@@ -190,7 +202,7 @@ def simular(escenario: Escenario, forma: str, hasta: date | None = None) -> Resu
             for prod, n in pedido.items():
                 cantidad = n * productos[prod].formato
                 if cantidad:
-                    dia.recibido[prod] = cantidad
+                    dia.recibido[prod] = dia.recibido.get(prod, 0) + cantidad
                     almacen.recibir(prod, cantidad, hoy)
                     estimada.almacen.recibir(prod, cantidad, hoy)
         servir(escenario, almacen, dia)
@@ -246,7 +258,8 @@ def simular(escenario: Escenario, forma: str, hasta: date | None = None) -> Resu
                 pensado = quien.pedir(situacion)
                 pedido, completado = ajustar_pedido(escenario, almacen, proveedor, pensado)
                 pensados[proveedor, entrega.prevista] = pensado
-                por_llegar[manana].append(pedido)
+                for llega, cosas in reparto(proveedor, manana, pedido) if reparto else [(manana, pedido)]:
+                    por_llegar[llega].append(cosas)
                 for prod, n in pedido.items():
                     por_dia[prod].append(n * productos[prod].formato / len(situacion.dias_a_cubrir))
                 if completado and manana >= escenario.inicio_medido:

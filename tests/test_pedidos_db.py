@@ -58,7 +58,7 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
     with psycopg.connect(URL, row_factory=dict_row, autocommit=True) as c:
         c.execute("drop table dia_especial, existencia_confirmada; drop index pedido_vivo_unico")
         c.execute("alter table producto drop vida_util_dias, drop maximo_almacen, drop consumo_semana, "
-                  "drop coste_de_faltar")
+                  "drop coste_de_faltar, drop peso_pieza")
         c.execute("alter table pedido_linea drop producto_proveedor_id, drop cantidad_propuesta, drop motivo")
         c.execute("drop table mensaje, pedido_decision, ajuste_producto; "
                   "drop trigger pedido_enviado_con_mensaje on pedido; "
@@ -68,7 +68,7 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
                   "drop textos_vistos")
         for _ in range(2):
             for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql",
-                      "011_notas_del_agente.sql", "013_revision.sql"):
+                      "011_notas_del_agente.sql", "013_revision.sql", "014_peso_pieza.sql"):
                 c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
         assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes
@@ -398,6 +398,17 @@ def test_dos_correos_iguales_se_proponen_y_la_propuesta_guarda_el_texto_de_antes
     assert fuente.textos_por_aprender(HUERTA) == {"nota": "En la cámara, por favor."}
     fuente.responder_textos(HUERTA, fuente.textos_por_aprender(HUERTA))
     assert fuente.textos_por_aprender(HUERTA) == {} and "cámara" in fuente.redactar(pedido).cuerpo
+
+
+def test_el_peso_de_una_pieza_sale_de_la_ficha(conn, fuente):
+    ficha = next(r for r in repo.fichas_producto(conn) if r["nombre"] == "aguacate")
+    valores = {k: ficha[k] for k in ("vida_util_dias", "maximo_almacen", "consumo_semana", "coste_de_faltar")}
+    repo.guardar_ficha_producto(conn, ficha["id"], **valores, peso_pieza=0.2)
+    fuente.recargar()
+    assert fuente.piezas == {"aguacate": 200}
+    e = _leer(fuente, "Quedan 10 aguacates",
+              ("corregir_existencia", {"producto": "aguacate", "cantidad": 10, "unidad": ""}))
+    assert [a.cantidad for a in e.apuntes] == [2000]
 
 
 # --- Revisión periódica ------------------------------------------------------------------------

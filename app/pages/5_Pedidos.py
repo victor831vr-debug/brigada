@@ -673,11 +673,11 @@ def pestana_fichas(fuente) -> None:
     st.subheader("Productos")
     st.caption("En kg, litros o unidades. «Gasto semanal» solo hace falta hasta tener cuatro semanas de compras. "
                "«Margen perdido» es lo que se deja de ganar por cada kg, litro o unidad que falta; si no lo sabes, "
-               "déjalo vacío.")
+               "déjalo vacío. «Pesa cada pieza» sirve para entender «quedan 8 plátanos»; solo en productos por kg.")
     antes = pd.DataFrame(repositorio.fichas_producto(conn),
                          columns=["id", "nombre", "unidad_base", "vida_util_dias", "maximo_almacen",
-                                  "consumo_semana", "coste_de_faltar"])
-    numeros = ["vida_util_dias", "maximo_almacen", "consumo_semana", "coste_de_faltar"]
+                                  "consumo_semana", "coste_de_faltar", "peso_pieza"])
+    numeros = ["vida_util_dias", "maximo_almacen", "consumo_semana", "coste_de_faltar", "peso_pieza"]
     antes[numeros] = antes[numeros].astype(float)
     despues = st.data_editor(antes, hide_index=True, use_container_width=True, key="fichas_producto",
                              disabled=["nombre", "unidad_base"], column_config={
@@ -685,7 +685,8 @@ def pestana_fichas(fuente) -> None:
                                  "vida_util_dias": st.column_config.NumberColumn("Aguanta (días)", min_value=1, step=1),
                                  "maximo_almacen": st.column_config.NumberColumn("Cabe como mucho", min_value=0.001),
                                  "consumo_semana": st.column_config.NumberColumn("Gasto semanal", min_value=0.0),
-                                 "coste_de_faltar": st.column_config.NumberColumn("Margen perdido (€)", min_value=0.0)})
+                                 "coste_de_faltar": st.column_config.NumberColumn("Margen perdido (€)", min_value=0.0),
+                                 "peso_pieza": st.column_config.NumberColumn("Pesa cada pieza (kg)", min_value=0.001)})
     if st.button("Guardar productos"):
         cambiadas = despues[(despues[numeros].fillna(-1) != antes[numeros].fillna(-1)).any(axis=1)]
         for r in cambiadas.to_dict("records"):
@@ -750,23 +751,26 @@ def pestana_fichas(fuente) -> None:
 configurar("Pedidos")
 st.title("Pedidos")
 fuente = elegir_fuente()
-# El hueco está siempre, con aviso o sin él: si apareciera y desapareciera, las pestañas volverían a la primera.
-hueco = st.container()
-if aviso := st.session_state.pop("_pedidos_aviso", None):
-    hueco.success(aviso)
-pedidos, poco, conteo, revision, enviados, fichas = st.tabs(
-    ["Pedidos", "Queda poco", "Conteo semanal", "Revisión", "Enviados", "Fichas"])
-with pedidos:
-    pestana_pedidos(fuente)
-with poco:
-    pestana_queda_poco(fuente)
-with conteo:
-    pestana_conteo(fuente)
-with revision:
-    pestana_revision(fuente)
-with enviados:
-    pestana_enviados(fuente)
-with fichas:
-    pestana_fichas(fuente)
-if not fuente.simulada:
-    fuente.conn.close()
+try:
+    # El hueco está siempre, con aviso o sin él: si apareciera y desapareciera, las pestañas volverían a la primera.
+    hueco = st.container()
+    if aviso := st.session_state.pop("_pedidos_aviso", None):
+        hueco.success(aviso)
+    pedidos, poco, conteo, revision, enviados, fichas = st.tabs(
+        ["Pedidos", "Queda poco", "Conteo semanal", "Revisión", "Enviados", "Fichas"])
+    with pedidos:
+        pestana_pedidos(fuente)
+    with poco:
+        pestana_queda_poco(fuente)
+    with conteo:
+        pestana_conteo(fuente)
+    with revision:
+        pestana_revision(fuente)
+    with enviados:
+        pestana_enviados(fuente)
+    with fichas:
+        pestana_fichas(fuente)
+finally:
+    # Volver a dibujar corta la pasada a medias: sin esto la conexión se quedaría abierta, con sus tablas cogidas.
+    if not fuente.simulada:
+        fuente.conn.close()

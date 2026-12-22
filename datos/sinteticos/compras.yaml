@@ -47,6 +47,9 @@ variabilidad_diaria: 0.3
 # Gente de un laborable medio: un plato principal cada una, sin contar postres ni bebidas.
 comensales: 113
 
+# Lo que pesa más o menos cada pieza, en kg. Con esto se entiende «quedan 8 plátanos».
+pesa_una_pieza: {aguacate: 0.2, tomate: 0.15, naranja: 0.2, plátano: 0.18, cebolla: 0.15, pimiento rojo: 0.2, limón: 0.12}
+
 # Raciones de un laborable medio y serie pública que mueve cada plato de un día a otro.
 platos:
   Huevos benedictinos con jamón: {raciones: 20, serie: [chicken]}

@@ -120,6 +120,27 @@ class EncargadoCuidadoso:
         return pedido
 
 
+class EncargadoAlDia(EncargadoCuidadoso):
+    """Como el cuidadoso, pero rehace sus medias cada noche con las últimas ocho semanas.
+
+    Se adapta si el local empieza a vender más o menos, cosa que el cuidadoso no hace.
+    """
+
+    nombre = "encargado al día"
+    DIAS = 56
+
+    def __init__(self, margen: float):
+        super().__init__({}, margen)
+
+    def pedir(self, s: Situacion) -> dict[str, int]:
+        recientes = [d for d in s.diario[-self.DIAS:] if not s.escenario.calendario.sin_reparto(d.fecha)]
+        for k in {d.weekday() for d in s.dias_a_cubrir}:
+            dias = [d for d in recientes if d.fecha.weekday() == k]
+            self.por_dia_semana[k] = {p: sum(d.gastado.get(p, 0) for d in dias) / max(1, len(dias))
+                                      for p in s.productos}
+        return super().pedir(s)
+
+
 class Repetir:
     """Copia el pedido del mismo reparto de la semana anterior, con el mínimo sentido común.
 

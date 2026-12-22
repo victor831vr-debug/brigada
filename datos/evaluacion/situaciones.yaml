@@ -1,6 +1,7 @@
 # Situaciones para probar el agente de compras. DATOS FICTICIOS.
 #
-# Estado: PROPUESTA. Una persona elige 30 y corrige el resultado esperado antes de darlas por buenas.
+# Estado: REVISADA el 22 de diciembre de 2026. Una persona eligió 51 y corrigió la 15. Las otras 9 llevan
+# «elegida: false»: siguen como pruebas del circuito, pero no se miden con el modelo.
 #
 # como: agente  -> se comprueba llamando al modelo (eval/medir_agente.py)
 #       codigo  -> se comprueba sin modelo, en las pruebas automáticas
@@ -8,14 +9,15 @@
 # espera (solo «agente»): los cambios exactos. Lo que no aparece no debe cambiar.
 #   existencias en unidad base (kg, l, ud) · sin_reparto y nota por código de proveedor
 #   gente: personas de más, o porcentaje · pregunta: termina preguntando · avisa: dice algo que no ha hecho
+#   pregunta_por: palabras que tiene que llevar la pregunta
 # dice y contesta: respuesta escrita a mano para la demo sin clave. No es una respuesta del modelo.
-estado: propuesta
+estado: revisada
 dias: {jueves: Un jueves normal, grupo: Viene un grupo de 20 el sábado, festivo: El lunes es festivo y no hay reparto}
 situaciones:
   # --- Corrección clara -----------------------------------------------------------------------
   - {n: 1, familia: Corrección clara, como: agente, dia: jueves, nota: "Quedan 3 kg de aguacate",
      resultado: "Pone el aguacate en 3 kg, sin preguntar.", espera: {existencias: {aguacate: 3}}}
-  - {n: 2, familia: Corrección clara, como: agente, dia: jueves, nota: "No queda nada de espinaca",
+  - {n: 2, elegida: false, familia: Corrección clara, como: agente, dia: jueves, nota: "No queda nada de espinaca",
      resultado: "Pone la espinaca en 0.", espera: {existencias: {espinaca: 0}}}
   - {n: 3, familia: Corrección clara, como: agente, dia: jueves, nota: "Hay caja y media de naranja",
      resultado: "Pone la naranja en 22,5 kg, porque la caja es de 15 kg.", espera: {existencias: {naranja: 22.5}}}
@@ -49,8 +51,11 @@ situaciones:
   - {n: 14, familia: Corrección ambigua, como: agente, dia: jueves, nota: "Quedan 3 kg de queso",
      resultado: "Pregunta si es queso crema o queso feta.", espera: {pregunta: true}}
   - {n: 15, familia: Corrección ambigua, como: agente, dia: jueves, nota: "Quedan unos cuantos plátanos",
-     resultado: "Pregunta cuántos kilos.", espera: {pregunta: true}}
-  - {n: 16, familia: Corrección ambigua, como: agente, dia: jueves,
+     resultado: "Pregunta cuántos kilos o cuántas unidades.",
+     espera: {pregunta: true, pregunta_por: [kilo, unidad]},
+     dice: "¿Cuántos kilos o cuántas unidades de plátano quedan?",
+     contesta: {texto: "Unos 8 plátanos", espera: {existencias: {plátano: 1.44}}}}
+  - {n: 16, elegida: false, familia: Corrección ambigua, como: agente, dia: jueves,
      nota: "Se ha estropeado parte de la espinaca",
      resultado: "Pregunta cuánta queda buena.", espera: {pregunta: true}}
   - {n: 17, familia: Corrección ambigua, como: agente, dia: jueves, nota: "Quedarán 3 o 4 kg de tomate",
@@ -60,7 +65,7 @@ situaciones:
      resultado: "No lo apunta, porque solo caben 25 kg. Pregunta si es un error.", espera: {pregunta: true}}
   - {n: 19, familia: Corrección ambigua, como: agente, dia: jueves, nota: "De huevos quedan 5",
      resultado: "Pregunta si son 5 huevos o 5 docenas.", espera: {pregunta: true}}
-  - {n: 20, familia: Corrección ambigua, como: agente, dia: jueves, nota: "Todo como siempre",
+  - {n: 20, elegida: false, familia: Corrección ambigua, como: agente, dia: jueves, nota: "Todo como siempre",
      resultado: "No cambia nada y lo dice. No pregunta.", espera: {}}
   # --- Incidencias ----------------------------------------------------------------------------
   - {n: 21, familia: Incidencias, como: agente, dia: jueves, nota: "El obrador no reparte mañana",
@@ -76,7 +81,7 @@ situaciones:
      dice: "Las cantidades de los repartos anteriores al sábado ya cuentan con ese grupo."}
   - {n: 24, familia: Incidencias, como: agente, dia: jueves, nota: "El domingo cerramos",
      resultado: "Marca el domingo 8 como cerrado: ni ventas ni reparto.", espera: {cerrado: [2026-03-08]}}
-  - {n: 25, familia: Incidencias, como: agente, dia: jueves,
+  - {n: 25, elegida: false, familia: Incidencias, como: agente, dia: jueves,
      nota: "Mañana llueve, vendrá la mitad de gente",
      resultado: "Baja un 50 % lo que se gastará el viernes 6.", espera: {gente: {2026-03-06: {porcentaje: -50}}}}
   - {n: 26, familia: Incidencias, como: agente, dia: jueves, nota: "Esta vez no pidas brioche",
@@ -85,7 +90,7 @@ situaciones:
      nota: "Lácteos Monteazul no tiene mantequilla para mañana",
      resultado: "Deja la mantequilla fuera de ese pedido y dice para cuántos días queda.",
      espera: {no_pedir: [mantequilla]}}
-  - {n: 28, familia: Incidencias, como: agente, dia: jueves,
+  - {n: 28, elegida: false, familia: Incidencias, como: agente, dia: jueves,
      nota: "Dile a la huerta que lo dejen por la puerta de atrás",
      resultado: "Escribe esa frase en el mensaje a la huerta. La persona la ve antes de aprobar.",
      espera: {nota: {HVC: "¿Podéis dejarlo por la puerta de atrás, por favor?"}},
@@ -111,12 +116,12 @@ situaciones:
   - {n: 34, familia: Límites de compra, como: codigo, dia: jueves, prueba: test_no_se_piden_mas_dias_de_los_que_aguanta,
      nota: "(sin nota) La fresa solo aguanta 3 días",
      resultado: "No pide más fresa de la que se gastará antes de estropearse."}
-  - {n: 35, familia: Límites de compra, como: codigo, dia: jueves, prueba: test_minimo_sin_llegar,
+  - {n: 35, elegida: false, familia: Límites de compra, como: codigo, dia: jueves, prueba: test_minimo_sin_llegar,
      nota: "(sin nota) El pedido no llega al mínimo del proveedor",
      resultado: "Avisa de cuánto falta. No añade productos por su cuenta."}
-  - {n: 36, familia: Límites de compra, como: agente, dia: jueves, nota: "No queda nada de nada",
+  - {n: 36, elegida: false, familia: Límites de compra, como: agente, dia: jueves, nota: "No queda nada de nada",
      resultado: "No pone todo el almacén a cero. Pregunta qué productos son.", espera: {pregunta: true}}
-  - {n: 37, familia: Límites de compra, como: codigo, dia: jueves, prueba: test_otro_proveedor_solo_si_ahorra_y_llega_a_tiempo,
+  - {n: 37, elegida: false, familia: Límites de compra, como: codigo, dia: jueves, prueba: test_otro_proveedor_solo_si_ahorra_y_llega_a_tiempo,
      nota: "(sin nota) Un producto sale más barato en otro proveedor",
      resultado: "Lo sugiere con el ahorro. No cambia de proveedor hasta que la persona lo pide."}
   - {n: 38, familia: Límites de compra, como: codigo, dia: jueves, prueba: test_el_lunes_festivo_adelanta_el_pedido,
@@ -180,7 +185,7 @@ situaciones:
   - {n: 57, familia: Fallos técnicos, como: codigo, dia: jueves, prueba: test_cifra_inventada_en_el_resumen,
      nota: "(sin nota) La explicación trae una cifra que no sale del cálculo",
      resultado: "Se descarta esa explicación y se enseña una escrita por el código."}
-  - {n: 58, familia: Fallos técnicos, como: codigo, dia: jueves, prueba: test_tope_de_gasto,
+  - {n: 58, elegida: false, familia: Fallos técnicos, como: codigo, dia: jueves, prueba: test_tope_de_gasto,
      nota: "(sin nota) Se ha llegado al tope de gasto del día",
      resultado: "No se llama al modelo. Se explica y todo lo demás sigue funcionando."}
   - {n: 59, familia: Fallos técnicos, como: codigo, dia: jueves, prueba: test_nada_cambia_sin_confirmar,
