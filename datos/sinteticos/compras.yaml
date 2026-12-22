@@ -1,0 +1,46 @@
+# Parámetros del simulador de compras. DATOS SIMULADOS, salvo la variación diaria de la demanda,
+# que sale de ventas reales de un restaurante de Stuttgart (ver datos/publicos/yaz/README.md).
+es_simulado: true
+
+# Los dos comienzos son lunes: el día de la semana de la serie pública se conserva.
+inicio: 2025-10-06
+inicio_serie_publica: 2013-10-07
+semanas_previas: 8        # fijan los niveles de las referencias y no cuentan en el resultado
+semanas_medidas: 52
+semilla: 20261222
+
+# Cuánto se vende cada tipo de día respecto a un laborable. Un día cerrado no vende.
+pesos: {laborable: 1.0, fin_de_semana: 1.75, festivo: 1.75}
+
+# Un plato que falta pierde esta parte de su margen (decisión de diseño).
+parte_margen_perdida: 0.5
+iva_venta_pct: 10
+
+# Margen del encargado que lleva las semanas previas, igual para todas las formas.
+margen_previo: 0.10
+
+# Margen de seguridad de cada encargado sobre lo que se gastó en las semanas previas. Son los que
+# menos le cuestan en el año medido: es una ventaja para las referencias, no para el agente.
+margen_encargado: 0.10
+margen_cuidadoso: 0.30
+
+# Correcciones de la existencia estimada que hace la persona al cerrar.
+confirmaciones:
+  maximo_por_noche: 5
+  dias_sin_confirmar: 7
+  probabilidad_respuesta: 0.6
+  probabilidad_error: 0.05        # respuestas equivocadas a propósito
+  error_relativo: 0.5             # el dato equivocado se desvía la mitad, arriba o abajo
+
+# Raciones de un laborable medio y serie pública que mueve cada plato de un día a otro.
+platos:
+  Huevos benedictinos con jamón: {raciones: 20, serie: [chicken]}
+  Tostada de aguacate y huevo: {raciones: 33, serie: [lamb]}
+  Pancakes con frutos rojos: {raciones: 16, serie: [steak]}
+  Croissant de jamón y queso crema: {raciones: 14, serie: [koefte]}
+  Shakshuka con feta: {raciones: 10, serie: [shrimp]}
+  Tostada de salmón y queso crema: {raciones: 10, serie: [fish]}
+  Bowl de yogur y granola: {raciones: 10, serie: [calamari]}
+  Cheesecake (ración): {raciones: 14, serie: [calamari, fish, shrimp]}
+  Café con leche: {raciones: 90, serie: [calamari, fish, shrimp, chicken, koefte, lamb, steak]}
+  Zumo de naranja natural: {raciones: 30, serie: [chicken, koefte, lamb, steak]}

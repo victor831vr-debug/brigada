@@ -1,0 +1,185 @@
+"""Pasa un año simulado por cada forma de pedir y compara lo que cuesta pedir mal.
+
+Uso:
+    python eval/simular_compras.py                 # escribe eval/resultados/<fecha>_simulador_compras.md
+    python eval/simular_compras.py --sin-guardar   # solo lo enseña
+
+No llama a ningún modelo ni necesita clave. Tarda menos de un minuto y siempre da lo mismo.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ))
+
+from comanda.compras.escenario import cargar_escenario, cargar_parametros  # noqa: E402
+from comanda.compras.medicion import Costes, costes, error_por_dias, intervalo  # noqa: E402
+from comanda.compras.simulador import FORMAS, Resultado, simular  # noqa: E402
+
+# Dos tramos distintos de las ventas públicas, los dos desde un lunes.
+ANOS = {"principal": date(2013, 10, 7), "de contraste": date(2014, 8, 11)}
+MARGENES = (0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
+CON_MARGEN = {"encargado": "margen_encargado", "encargado cuidadoso": "margen_cuidadoso"}
+REFERENCIAS = ("repetir", "encargado", "encargado cuidadoso")
+TECHO = "demanda conocida"
+
+
+@dataclass
+class Medida:
+    resultado: Resultado
+    costes: Costes
+    margen: float | None = None
+
+
+def medir_forma(inicio_serie: date, forma: str, margen: float | None) -> Medida:
+    parametros = {**cargar_parametros(), "inicio_serie_publica": inicio_serie}
+    if margen is not None:
+        parametros[CON_MARGEN[forma]] = margen
+    r = simular(cargar_escenario(parametros), forma)
+    return Medida(r, costes(r), margen)
+
+
+def medir() -> dict[str, dict[str, Medida]]:
+    """Cada encargado usa el margen que menos le cuesta ese mismo año: la ventaja es para ellos."""
+    casos = [(ano, forma, m) for ano in ANOS for forma in FORMAS
+             for m in (MARGENES if forma in CON_MARGEN else (None,))]
+    with ProcessPoolExecutor() as procesos:
+        medidas = list(procesos.map(medir_forma, *zip(*((ANOS[a], f, m) for a, f, m in casos), strict=True)))
+    mejores: dict[str, dict[str, Medida]] = {ano: {} for ano in ANOS}
+    for (ano, forma, _), medida in zip(casos, medidas, strict=True):
+        actual = mejores[ano].get(forma)
+        if actual is None or medida.costes.total.sum() < actual.costes.total.sum():
+            mejores[ano][forma] = medida
+    return mejores
+
+
+def eur(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".") + " €"
+
+
+def num(x: float, decimales: int = 1) -> str:
+    return f"{x:.{decimales}f}".replace(".", ",")
+
+
+def tabla(cabecera: list[str], filas: list[list[str]]) -> list[str]:
+    return ["| " + " | ".join(cabecera) + " |", "|---" + "|---:" * (len(cabecera) - 1) + "|",
+            *("| " + " | ".join(f) + " |" for f in filas), ""]
+
+
+def tabla_costes(medidas: dict[str, Medida]) -> list[str]:
+    filas = []
+    for forma, m in medidas.items():
+        c, e = m.costes, m.resultado.escenario
+        pedidas = sum(sum(e.demanda[d.fecha].values()) for d in m.resultado.medido)
+        filas.append([forma + (f" (margen {100 * m.margen:.0f} %)" if m.margen is not None else ""),
+                      eur(c.compras.sum()), eur(c.tirado.sum()), eur(c.margen_perdido.sum()),
+                      num(100 * c.platos_perdidos.sum() / pedidas) + " %", f"**{eur(c.total.sum())}**"])
+    return tabla(["Forma de pedir", "Compras", "Tirado", "Margen perdido", "Raciones no servidas", "Coste"], filas)
+
+
+def tabla_ahorro(medidas: dict[str, Medida], semilla: int) -> list[str]:
+    filas = []
+    for ref in REFERENCIAS:
+        diferencia = medidas[ref].costes.total - medidas[TECHO].costes.total
+        bajo, alto = intervalo(diferencia, semilla)
+        filas.append([ref, eur(diferencia.sum()), f"{eur(bajo)} a {eur(alto)}"])
+    return tabla(["Contra", "Ahorro máximo en el año", "Intervalo del 95 %"], filas)
+
+
+def tabla_margen(medidas: dict[str, Medida]) -> list[str]:
+    partes = (0.25, 0.5, 1.0)
+    filas = []
+    for forma, m in medidas.items():
+        usada = m.resultado.escenario.parametros["parte_margen_perdida"]
+        filas.append([forma, *(eur((m.costes.tirado + m.costes.margen_perdido * x / usada).sum()) for x in partes)])
+    return tabla(["Coste si un plato que falta pierde…", "un cuarto del margen", "la mitad (elegido)", "todo"], filas)
+
+
+def tabla_error(m: Medida) -> list[str]:
+    filas = [[f["dias"], str(f["casos"]), num(f["error_medio"]), num(f["sesgo"]),
+              num(100 * f["mas_de_un_dia"], 0) + " %"]
+             for f in error_por_dias(m.resultado.errores)]
+    return tabla(["Días sin confirmar", "Casos", "Error medio", "Sesgo", "Se equivoca más de un día"], filas)
+
+
+def informe(anos: dict[str, dict[str, Medida]]) -> str:
+    p = anos["principal"]
+    parametros = p[TECHO].resultado.escenario.parametros
+    semilla = parametros["semilla"]
+    lineas = [
+        "# Simulador de compras: referencias y techo",
+        "",
+        "**Datos simulados.** La variación diaria de la demanda sale de ventas reales publicadas de un",
+        "restaurante de Stuttgart ([datos/publicos/yaz](../../datos/publicos/yaz/README.md)); el local, los platos,",
+        "los precios, las caducidades y el almacén son ficticios. Los euros sirven para comparar formas de pedir, no",
+        "para predecir los de un negocio. Todavía no hay agente: esto mide a qué tendrá que ganar.",
+        "",
+        f"Se miden {parametros['semanas_medidas']} semanas, después de {parametros['semanas_previas']} de preparación. "
+        "Coste = valor de lo tirado + mitad del margen de",
+        "los platos que faltan. Las compras van aparte: lo comprado se vende, se tira o queda en el almacén, y",
+        "sumarlas contaría dos veces lo tirado.",
+        "",
+        "## Lo que cuesta pedir mal en un año",
+        "",
+        *tabla_costes(p),
+        "Cada encargado usa el margen de seguridad que menos le cuesta ese mismo año, una ventaja que nadie",
+        "tendría de verdad.",
+        "",
+        "## Cuánto se podría ahorrar como mucho",
+        "",
+        "Diferencia, semana a semana, con quien ya supiera lo que se va a vender. Un agente real quedará por debajo.",
+        "",
+        *tabla_ahorro(p, semilla),
+        "## Si cambia el margen que se pierde",
+        "",
+        *tabla_margen(p),
+        "Los márgenes de seguridad no se vuelven a ajustar para cada columna.",
+        "",
+        "## Cuánto se equivoca la existencia estimada",
+        "",
+        "Medido mientras pide el encargado de nivel fijo, en días de consumo de un laborable. Un sesgo negativo",
+        "quiere decir que se cree que hay menos de lo que hay.",
+        "",
+        *tabla_error(p["encargado"]),
+        "## Otro año, para contrastar",
+        "",
+        "El mismo restaurante con otro tramo de las ventas públicas (desde el 11 de agosto de 2014). Los dos",
+        "tramos comparten ocho semanas medidas, así que no son dos pruebas del todo independientes.",
+        "",
+        *tabla_costes(anos["de contraste"]),
+        *tabla_ahorro(anos["de contraste"], semilla),
+        "## Límites",
+        "",
+        "- Las ventas públicas son ventas, no demanda: si allí se agotó algo, aquí no se ve.",
+        "- Un festivo vende como un fin de semana por hipótesis, y las formas que miran el calendario lo saben.",
+        "- Los precios no cambian en todo el año y cada producto tiene un solo proveedor.",
+        "- No hay mermas de cocina, robos ni errores del proveedor. En un local real la existencia estimada se",
+        "  desviará más.",
+        "- El techo pide reparto a reparto: conoce la demanda, pero no está demostrado que sea el óptimo.",
+        "- El tiempo de gestión no se simula. Se medirá con pedidos cronometrados.",
+        "",
+    ]
+    return "\n".join(lineas)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--sin-guardar", action="store_true")
+    args = ap.parse_args()
+    texto = informe(medir())
+    print(texto)
+    if not args.sin_guardar:
+        ruta = RAIZ / "eval" / "resultados" / f"{date.today():%Y-%m-%d}_simulador_compras.md"
+        ruta.write_text(texto, encoding="utf-8")
+        print(f"Guardado en {ruta.relative_to(RAIZ)}")
+
+
+if __name__ == "__main__":
+    main()
