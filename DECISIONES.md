@@ -741,3 +741,25 @@ Alternativas: Sonnet para todo (unas 17 veces más caro por documento); dejarlo 
 
 Consecuencias: un documento largo cuesta unos 0,09 $ y cuenta para el tope diario. La medida son 5 documentos
 simulados: se revisa con facturas reales.
+
+## 041 · Cada apartado del menú tiene su símbolo, y «Capturar» pasa a llamarse «Subir»
+
+Fecha: 2026-12-22 · Estado: borrador
+
+Contexto: en el móvil, un menú solo de palabras se lee más despacio, y «Capturar» no decía que la pantalla sirve para
+subir la foto o el PDF.
+
+Decisión:
+- La primera pantalla se llama «Subir».
+- Cada apartado lleva un símbolo (Material Symbols, incluidos en Streamlit), en el menú y en su título.
+- El menú se define en el código (`st.navigation`, con la lista en `app/comun.py`) y no a partir de los nombres de los
+  archivos.
+- Los logos pueden ser vectoriales (SVG), para que no se vean borrosos.
+
+Las pantallas pasan de `app/pages` a `app/pantallas`: con el nombre antiguo, Streamlit enseñaba su propio menú, sin
+símbolos, al entrar directamente en un apartado con el servidor recién arrancado.
+
+Alternativas: emojis en los nombres de archivo (cada móvil los dibuja distinto); iconos con CSS (se rompe al actualizar
+Streamlit).
+
+Consecuencias: una pantalla nueva se añade a la lista de `app/comun.py`.

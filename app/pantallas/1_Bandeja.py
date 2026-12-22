@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar
+from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar, titulo
 
 from comanda.captura import enlaces, imagen, repositorio, servicio
 from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, imposibles, lineas_desde_filas
@@ -23,7 +23,7 @@ from comanda.precios import repositorio as precios
 from comanda.textos import literal
 
 configurar("Bandeja")
-st.title("Bandeja")
+titulo("Bandeja")
 if "_mensaje" in st.session_state:
     st.toast(st.session_state.pop("_mensaje"))
 if "_error" in st.session_state:
@@ -56,7 +56,7 @@ def mostrar_archivados() -> None:
 
 
 if not pendientes:
-    st.info("No hay nada pendiente. Haz una foto en **Capturar**.")
+    st.info("No hay nada pendiente. Haz una foto en **Subir**.")
     mostrar_archivados()
     st.stop()
 

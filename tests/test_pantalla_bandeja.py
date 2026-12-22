@@ -48,7 +48,7 @@ def abrir(monkeypatch):
     monkeypatch.syspath_prepend(str(RAIZ / "app"))
 
     def _abrir():
-        a = AppTest.from_file(str(RAIZ / "app" / "pages" / "1_Bandeja.py"), default_timeout=30)
+        a = AppTest.from_file(str(RAIZ / "app" / "pantallas" / "1_Bandeja.py"), default_timeout=30)
         a.session_state["_autenticado"] = True
         a.run()
         assert not a.exception

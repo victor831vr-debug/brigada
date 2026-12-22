@@ -62,7 +62,7 @@ del token) y después `003_metricas_y_tipos.sql`.
 
 Con la pantalla de consentimiento en estado **Prueba**, Google hace caducar el permiso a los 7 días.
 La app lo detecta, deja de subir fotos a Drive (siguen guardándose en local y entrando en la
-bandeja) y avisa en **Capturar**. Se arregla con **Ajustes → Reconectar**: un minuto desde el móvil.
+bandeja) y avisa en **Subir**. Se arregla con **Ajustes → Reconectar**: un minuto desde el móvil.
 
 Para que no caduque, en **Google Auth Platform → Público** pulsa **Publicar aplicación** (estado
 «En producción»). `drive.file` no es un permiso sensible, así que no hace falta pasar la verificación
@@ -78,4 +78,4 @@ Prueba y reconecta cada semana.
 | «Google rechazó la solicitud (invalid_client)» | El cliente no es de tipo «TVs y dispositivos de entrada limitada», o el ID o el secreto están mal copiados |
 | «access_denied» al autorizar | Tu correo no está en **Usuarios de prueba** |
 | Aviso de que Google ya no acepta el permiso | Han pasado 7 días en modo Prueba: **Ajustes → Reconectar** |
-| Las fotos no llegan a Drive pero la app funciona | Mira el aviso de **Capturar**; en **Bandeja** hay un botón «Subir a Google Drive» para reintentar |
+| Las fotos no llegan a Drive pero la app funciona | Mira el aviso de **Subir**; en **Bandeja** hay un botón «Subir a Google Drive» para reintentar |

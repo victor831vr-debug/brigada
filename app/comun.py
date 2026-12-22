@@ -18,6 +18,21 @@ from comanda.db.conexion import conectar
 
 RAIZ_FOTOS = Path(os.environ.get("COMANDA_FOTOS", "fotos"))
 
+# Los apartados, en el orden del menú: nombre -> (archivo, símbolo).
+APARTADOS = {
+    "Subir": ("subir.py", ":material/upload:"),
+    "Bandeja": ("pantallas/1_Bandeja.py", ":material/inbox:"),
+    "Ajustes": ("pantallas/2_Ajustes.py", ":material/settings:"),
+    "Métricas": ("pantallas/3_Metricas.py", ":material/bar_chart:"),
+    "Precios": ("pantallas/4_Precios.py", ":material/sell:"),
+    "Pedidos": ("pantallas/5_Pedidos.py", ":material/shopping_cart:"),
+}
+
+
+def titulo(nombre: str) -> None:
+    """El título de la pantalla, con el mismo símbolo que su entrada del menú."""
+    st.title(f"{APARTADOS[nombre][1]} {nombre}")
+
 
 def configurar(titulo: str) -> None:
     aspecto = marca.activa()
@@ -115,7 +130,7 @@ def aviso_drive() -> None:
     else:
         accion = "conectes" if estado == "sin_token" else "reconectes"
         st.warning(f"☁️ {texto} Las fotos se guardan solo en este equipo hasta que lo {accion}.")
-        st.page_link("pages/2_Ajustes.py", label="Conectar Google Drive", icon="🔗")
+        st.page_link("pantallas/2_Ajustes.py", label="Conectar Google Drive", icon="🔗")
 
 
 def boton_con_bloqueo(etiqueta: str, clave: str, disabled: bool = False, *, visto=None, escrito=None,

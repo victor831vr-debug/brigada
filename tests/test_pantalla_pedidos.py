@@ -14,7 +14,7 @@ from comanda.compras.agente import Entendido
 from comanda.compras.escenario import DIAS_SEMANA
 from comanda.db.semilla import generar_sql
 
-PANTALLA = Path(__file__).resolve().parents[1] / "app" / "pages" / "5_Pedidos.py"
+PANTALLA = Path(__file__).resolve().parents[1] / "app" / "pantallas" / "5_Pedidos.py"
 
 
 @pytest.fixture()

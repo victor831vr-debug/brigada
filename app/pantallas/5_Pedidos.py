@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
-from comun import boton_con_bloqueo, cliente_agente, conexion, configurar, liberar
+from comun import boton_con_bloqueo, cliente_agente, conexion, configurar, liberar, titulo
 from dictado import boton_de_dictar
 
 from comanda.compras import repositorio, situaciones
@@ -924,7 +924,7 @@ def pestana_fichas(fuente) -> None:
 # --------------------------------------------------------------------------- pantalla
 
 configurar("Pedidos")
-st.title("Pedidos")
+titulo("Pedidos")
 fuente = elegir_fuente()
 try:
     # El hueco está siempre, con aviso o sin él: si apareciera y desapareciera, las pestañas volverían a la primera.
