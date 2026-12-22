@@ -14,7 +14,7 @@ from comanda.compras.aprender import CORREOS_IGUALES, Decision, Sugerencia, suge
 from comanda.compras.apuntes import Apunte, calendario_con, con_apuntes
 from comanda.compras.escenario import DIAS_SEMANA, UN_DIA, Calendario, Local, ProductoCompra, cargar_parametros
 from comanda.compras.estado import Estado, Movimiento, reconstruir
-from comanda.compras.fuentes import Conteo, PedidoGuardado, Referencia, decisiones
+from comanda.compras.fuentes import PedidoGuardado, Referencia, decisiones
 from comanda.compras.mensaje import (
     DESPEDIDA_MAXIMA,
     NOTA_MAXIMA,
@@ -27,6 +27,7 @@ from comanda.compras.mensaje import (
     redactar,
 )
 from comanda.compras.propuesta import Propuesta
+from comanda.compras.revision import FRECUENCIAS, Cifras, Conteo, Revision, cifras, desvios, periodos
 
 SEMANAS_DE_HISTORIA = 26
 DIAS_PARA_APRENDER = 28
@@ -312,9 +313,7 @@ class FuenteReal:
                 "select d.*, p.nombre from pedido_decision d join producto p on p.id = d.producto_id "
                 "join pedido pe on pe.id = d.pedido_id where pe.estado <> 'cancelado' order by d.id").fetchall():
             if r["nombre"] in self.estado.local.productos and r["id"] > self._contestadas.get(r["nombre"], 0):
-                por_producto.setdefault(r["nombre"], []).append(
-                    Decision(r["nombre"], r["propuesta"], r["decidida"], round(r["formato"] * 1000),
-                             round(r["al_llegar"] * 1000), r["motivo"], r["id"]))
+                por_producto.setdefault(r["nombre"], []).append(_decision(r))
         return {p: s for p, ds in por_producto.items() if (s := sugerir(ds, self.estado.ajustes.get(p, 1.0)))}
 
     def responder(self, sugerencia: Sugerencia, respuesta: str) -> float:
@@ -386,6 +385,56 @@ class FuenteReal:
     def quitar_apunte(self, apunte_id: int) -> None:
         self.conn.execute("update apunte set quitado_en = now() where id = %s", (apunte_id,))
         self.recargar()
+
+    def textos_pendientes(self) -> dict[str, dict[str, str]]:
+        con_correos = self.conn.execute(
+            "select pr.nombre from mensaje m join pedido pe on pe.id = m.pedido_id "
+            "join proveedor pr on pr.id = pe.proveedor_id where m.estado <> 'anulado' and m.id > pr.textos_vistos "
+            "group by pr.nombre having count(*) >= %s order by pr.nombre", (CORREOS_IGUALES,)).fetchall()
+        return {r["nombre"]: t for r in con_correos if (t := self.textos_por_aprender(r["nombre"]))}
+
+    def revision(self) -> Revision:
+        r = self.conn.execute("select fecha, cada_dias from revision order by id desc limit 1").fetchone()
+        ultima, cada_dias = (r["fecha"], r["cada_dias"]) if r else (None, min(FRECUENCIAS))
+        desde, anterior = periodos(self.hoy, ultima, cada_dias)
+        ahora, hechas = self._cifras(desde, self.hoy)
+        return Revision(self.hoy, ultima, cada_dias, ahora, self._cifras(anterior, desde)[0],
+                        [d for d in hechas if d.propuesta != d.decidida], desvios(self._conteos()))
+
+    def _cifras(self, desde: date, hasta: date) -> tuple[Cifras, list[Decision]]:
+        """Lo decidido después de `desde` y hasta `hasta`, incluido."""
+        hechas = [_decision(r) for r in self.conn.execute(
+            "select d.*, p.nombre from pedido_decision d join producto p on p.id = d.producto_id "
+            "join pedido pe on pe.id = d.pedido_id where pe.estado <> 'cancelado' and pe.fecha > %s "
+            "and pe.fecha <= %s order by d.id", (desde, hasta)).fetchall()]
+        correos = self.conn.execute(
+            "select (a.decision ->> 'sin_tocar')::boolean as sin_tocar from mensaje m "
+            "join aprobacion a on a.tipo = 'correo' and a.entidad_id = m.id join pedido pe on pe.id = m.pedido_id "
+            "where m.estado = 'enviado' and a.decision ? 'sin_tocar' and pe.fecha > %s and pe.fecha <= %s",
+            (desde, hasta)).fetchall()
+        return cifras(hechas, [r["sin_tocar"] for r in correos]), hechas
+
+    def _conteos(self) -> dict[str, list[Conteo]]:
+        """Los conteos de cada producto, de viejo a nuevo. Si se contó dos veces un día, vale lo último contado
+        frente a lo que se creía al principio."""
+        salida: dict[str, list[Conteo]] = {}
+        for r in self.conn.execute(
+                "select p.nombre, (array_agg(e.cantidad order by e.id desc))[1]::float as contado, "
+                "(array_agg(e.estimada order by e.id))[1]::float as estimado from existencia_confirmada e "
+                "join producto p on p.id = e.producto_id where e.origen = 'conteo' and e.estimada is not null "
+                "and e.fecha between %s and %s group by p.nombre, e.fecha order by e.fecha",
+                (self.hoy - timedelta(weeks=SEMANAS_DE_HISTORIA), self.hoy)).fetchall():
+            salida.setdefault(r["nombre"], []).append(
+                Conteo(r["nombre"], round(r["contado"] * 1000), round(r["estimado"] * 1000)))
+        return salida
+
+    def cerrar_revision(self, cada_dias: int) -> None:
+        self.conn.execute("insert into revision (fecha, cada_dias) values (%s, %s)", (self.hoy, cada_dias))
+
+
+def _decision(r: dict) -> Decision:
+    return Decision(r["nombre"], r["propuesta"], r["decidida"], round(r["formato"] * 1000),
+                    round(r["al_llegar"] * 1000), r["motivo"], r["id"])
 
 
 def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:

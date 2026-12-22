@@ -145,6 +145,19 @@ def test_dos_correos_con_el_mismo_texto_y_se_ofrece_dejarlo_puesto(app):
     assert [m.value for m in app.metric if m.label == "Correos aprobados sin tocar nada"] == ["1 de 1"]
 
 
+def test_la_revision_avisa_y_deja_de_avisar_al_darla_por_hecha(app):
+    def aviso():
+        return [i.value for i in app.info if "Toca revisar" in i.value]
+
+    assert "3 cosas" in aviso()[0]                       # tomate, el correo de la huerta y el conteo de aguacate
+    assert any("Aguacate" in m.value and "menos de lo estimado" in m.value for m in app.markdown)
+    next(s for s in app.selectbox if s.label == "La siguiente revisión").select(30).run()
+    boton(app, "Dar por hecha la revisión").click().run()
+    assert not app.exception and not aviso()
+    assert next(s for s in app.selectbox if s.label == "La siguiente revisión").value == 30
+    assert boton(app, "Se acabó")                        # lo que no se contesta sigue ahí
+
+
 def test_queda_poco_abre_el_pedido_de_ese_proveedor(app):
     next(s for s in app.selectbox if s.label == "Queda poco de…").select("huevo").run()
     boton(app, "Preparar el pedido").click().run()
@@ -154,13 +167,16 @@ def test_queda_poco_abre_el_pedido_de_ese_proveedor(app):
 
 
 def test_el_conteo_no_ensena_la_estimacion_hasta_guardar(app):
-    assert not app.dataframe
+    def comparado():
+        return [d.value for d in app.dataframe if "Contado" in d.value]
+
+    assert not comparado()
     aguacate = next(n for n in app.number_input if n.label == "Aguacate (kg)")
     assert aguacate.value is None
     aguacate.set_value(2.0)
     boton(app, "Guardar conteo").click().run()
     assert not app.exception
-    assert app.dataframe[0].value["Producto"].tolist() == ["Aguacate"]
+    assert comparado()[0]["Producto"].tolist() == ["Aguacate"]
 
 
 @pytest.mark.skipif(not os.environ.get("COMANDA_TEST_DATABASE_URL"), reason="sin COMANDA_TEST_DATABASE_URL")
