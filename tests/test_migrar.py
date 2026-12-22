@@ -25,8 +25,9 @@ def base():
 
 
 def carpeta_con(tmp_path: Path, **nuevas: str) -> Path:
-    for archivo in migrar.CARPETA.glob("*.sql"):
-        (tmp_path / archivo.name).write_text(archivo.read_text(encoding="utf-8"), encoding="utf-8")
+    """Las migraciones anteriores al comando (002 a 009) más las de prueba: las posteriores no influyen."""
+    for nombre in migrar.SENALES:
+        (tmp_path / nombre).write_text((migrar.CARPETA / nombre).read_text(encoding="utf-8"), encoding="utf-8")
     for nombre, sql in nuevas.items():
         (tmp_path / f"{nombre}.sql").write_text(sql, encoding="utf-8")
     return tmp_path
@@ -59,13 +60,14 @@ def test_se_rechaza_otro_control_de_transaccion(tmp_path, sql):
 
 
 @con_base
-def test_lo_pegado_a_mano_se_anota_sin_ejecutarse(base, capsys):
+def test_lo_pegado_a_mano_se_anota_sin_ejecutarse(base, tmp_path, capsys):
+    carpeta = carpeta_con(tmp_path)
     # Si 006 se volviera a ejecutar después de 007, fallaría al recortar la vista de precios.
-    assert correr() == 0
+    assert correr(carpeta) == 0
     como = registro(base)
     assert set(como) == set(migrar.SENALES) and set(como.values()) == {"ya_estaba"}
     assert "PENDIENTE" not in capsys.readouterr().out
-    assert correr(respuesta="no") == 0 and "al día" in capsys.readouterr().out
+    assert correr(carpeta, "no") == 0 and "al día" in capsys.readouterr().out
 
 
 @con_base
