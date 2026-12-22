@@ -44,6 +44,9 @@ correcciones:
 # Cuánto se desvía un día de lo previsto. Fija el colchón del cálculo del pedido.
 variabilidad_diaria: 0.3
 
+# Gente de un laborable medio: un plato principal cada una, sin contar postres ni bebidas.
+comensales: 113
+
 # Raciones de un laborable medio y serie pública que mueve cada plato de un día a otro.
 platos:
   Huevos benedictinos con jamón: {raciones: 20, serie: [chicken]}

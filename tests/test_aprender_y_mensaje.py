@@ -81,7 +81,7 @@ def test_escribir_alrededor_no_cambia_la_fecha_ni_las_lineas():
 
 
 def test_recordar_no_guarda_los_textos_generales():
-    trato = Trato("Marta").con_textos("Huerta", "Hola, Marta:", "Un abrazo.")
+    trato = Trato("Marta").con_textos("Huerta", saludo="Hola, Marta:", despedida="Un abrazo.")
     assert trato == Trato("Marta", "", "Un abrazo.")
 
 
@@ -119,7 +119,7 @@ def test_la_demo_recuerda_el_saludo_para_la_proxima_vez(demo):
     assert f.redactar(pedido).saludo == "Hola, Marta:"
     visto = f.redactar(pedido, saludo="Buenos días, Marta:", nota="Solo hoy.")
     f.aprobar_mensaje(pid, visto)
-    f.recordar_textos(pedido.proveedor, visto)
+    f.recordar_textos(pedido.proveedor, {"saludo": visto.saludo, "despedida": visto.despedida})
     siguiente = f.redactar(pedido)
     assert siguiente.saludo == "Buenos días, Marta:" and siguiente.nota == ""
 

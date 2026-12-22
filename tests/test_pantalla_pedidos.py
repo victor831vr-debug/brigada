@@ -96,8 +96,57 @@ def test_al_cambiar_una_cantidad_se_puede_decir_por_que(app):
     assert next(s for s in app.selectbox if s.label == "Por qué cambias tomate").value is None
 
 
+def leer(app, trozo):
+    notas = next(s for s in app.selectbox if s.label == "Nota")
+    notas.select(next(o for o in notas.options if trozo in o)).run()
+    boton(app, "Leer la nota").click().run()
+    assert not app.exception
+
+
+def test_la_nota_no_cambia_nada_hasta_que_se_confirma(app):
+    def hay_reparto():
+        return any(c.value.startswith("Llega el sábado 7") for c in app.caption)
+
+    leer(app, "El obrador no reparte mañana")
+    assert any("no reparte el viernes 6" in m.value for m in app.markdown)
+    assert not hay_reparto()
+    boton(app, "No, déjalo").click().run()
+    assert not hay_reparto() and not [b for b in app.button if b.label == "Sí, apúntalo"]
+    leer(app, "El obrador no reparte mañana")
+    boton(app, "Sí, apúntalo").click().run()
+    assert not app.exception and hay_reparto()
+    boton(app, "Quitar").click().run()
+    assert not app.exception and not hay_reparto()
+
+
+def test_si_falta_un_dato_pregunta_y_la_respuesta_lo_completa(app):
+    leer(app, "dos cajas de leche")
+    assert not [b for b in app.button if b.label == "Sí, apúntalo"]
+    boton(app, "Contestar «Son 12 litros»").click().run()
+    assert not app.exception
+    assert any("Leche entera: hay 12 l" in m.value.replace("\\", "") for m in app.markdown)
+
+
+def test_lo_que_pide_una_nota_sale_en_el_correo_antes_de_aprobarlo(app):
+    leer(app, "puerta de atrás")
+    boton(app, "Sí, apúntalo").click().run()
+    next(c for c in app.checkbox if "cebolla" in c.label).check().run()
+    boton(app, "Aprobar pedido").click().run()
+    assert not app.exception and "por la puerta de atrás" in app.code[0].value
+
+
+def test_dos_correos_con_el_mismo_texto_y_se_ofrece_dejarlo_puesto(app):
+    next(c for c in app.checkbox if "cebolla" in c.label).check().run()
+    boton(app, "Aprobar pedido").click().run()
+    assert "en la cámara" not in app.code[0].value
+    boton(app, "Sí, siempre").click().run()
+    assert not app.exception and "Dejadlo en la cámara, por favor." in app.code[0].value
+    boton(app, "Enviar (simulado)").click().run()
+    assert [m.value for m in app.metric if m.label == "Correos aprobados sin tocar nada"] == ["1 de 1"]
+
+
 def test_queda_poco_abre_el_pedido_de_ese_proveedor(app):
-    app.selectbox[1].select("huevo").run()
+    next(s for s in app.selectbox if s.label == "Queda poco de…").select("huevo").run()
     boton(app, "Preparar el pedido").click().run()
     assert not app.exception
     assert any("Borrador listo en Pedidos: huevo" in s.value for s in app.success)

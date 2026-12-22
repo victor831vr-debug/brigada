@@ -414,5 +414,50 @@ Decisión:
 Alternativas: dejar editar el correo entero (podría pedir algo distinto de lo aprobado); recordar cada cambio sin
 preguntar (un «gracias por lo de ayer» saldría en todos los correos).
 
-Consecuencias: el aviso no lo ve todo («dos cajas», en letras, se le escapa). Sacar el contacto de las respuestas del
+Consecuencias: el aviso no lo ve todo («otra caja más» se le escapa). Sacar el contacto de las respuestas del
 proveedor exige leer el buzón y queda para cuando se conecte el correo.
+
+## 027 · El modelo entiende la nota; el código comprueba, calcula y espera el sí
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: lo que cambia un pedido suele llegar en una frase («mañana no viene el de los lácteos y quedan 10 litros de
+leche»). Entenderla pide un modelo de lenguaje, pero un modelo puede inventar o dejarse engañar.
+
+Decisión:
+- El modelo solo elige herramientas: corregir una existencia, quitar un reparto, más o menos gente, día cerrado, no pedir
+  un producto, una frase para el proveedor, calcular y preguntar. No existe ninguna para aprobar, enviar, cambiar una
+  línea del pedido, un destinatario o un máximo.
+- Cada cambio señala la frase de la nota de la que sale. Si esa frase no está, o la nota no nombra el producto, se
+  rechaza. Las unidades las convierte el código: si un producto no se compra por cajas, hay que preguntar.
+- La persona ve lo entendido junto a su frase y lo confirma. Hasta entonces no cambia nada. Las dos aprobaciones del
+  pedido y del correo siguen igual, y lo apuntado se puede quitar.
+- Todo o nada: si el modelo falla, se corta o pasa de ocho llamadas, se descarta entero y el pedido sigue calculado con
+  reglas. Hay un tope de 0,50 $ al día.
+- Una respuesta con una cifra que no aparece en los datos no se enseña.
+- Se usa Haiku 5.5. Pasar a otro modelo se decide con la medición.
+
+Alternativas: que el modelo proponga las cantidades (no se pueden comprobar ni repetir); aplicar lo entendido sin
+preguntar (más rápido, pero un error de lectura llega al pedido).
+
+Consecuencias: el control de cifras evita números sin origen, no uno verdadero mal explicado. Con datos propios no se
+sabe cuánta gente viene un día normal, así que «un grupo de 20» obliga a preguntar qué tanto por ciento supone. Cada
+nota se guarda con sus pasos y su coste.
+
+## 028 · Se aprende del correo cuando se repite, y se cuenta cuántos salen sin tocar
+
+Fecha: 2026-12-22 · Estado: aceptada la idea; los detalles, propuesta
+
+Contexto: lo que se busca es dedicar el menor tiempo posible a corregir correos.
+
+Decisión:
+- Si en dos correos seguidos a un proveedor se escribe el mismo saludo, texto o despedida, se pregunta si se deja puesto
+  siempre. Si se borra dos veces un texto fijo, se propone quitarlo.
+- Contestar que no evita que se repita la pregunta por esos correos.
+- Cada aprobación guarda el correo propuesto y el aprobado. La pantalla cuenta cuántos se aprobaron sin tocar nada.
+
+Alternativas: que un modelo reescriba el correo a partir de los anteriores (podría cambiar el tono o el contenido sin
+que se note).
+
+Consecuencias: solo aprende textos repetidos letra a letra. Si las correcciones se parecen pero no son iguales, no
+propone nada.
