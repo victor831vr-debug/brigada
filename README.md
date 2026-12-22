@@ -125,7 +125,7 @@ En local, copia `.env.example` a `.env`.
 pip install -e ".[dev]"
 python -m comanda.comprobar        # revisa variables, conexión y esquema; no muestra ningún valor
 python -m comanda.comprobar --guardar   # igual, y sube un informe sin datos sensibles a la rama «diagnostico»
-streamlit run app/Capturar.py
+python -m comanda.web
 ```
 
 El **modo demo** no llama a ningún modelo: devuelve datos ficticios (si subes una de las 20
@@ -144,11 +144,28 @@ sin gastar nada.
 6. Para activar la copia a Drive, sigue [docs/google-drive.md](docs/google-drive.md) y conecta desde **Ajustes**.
 
 Si la subida de la foto falla con un error 403 detrás del proxy de Codespaces, arranca con
-`streamlit run app/Capturar.py --server.enableXsrfProtection false --server.enableCORS false`
+`python -m comanda.web --server.enableXsrfProtection false --server.enableCORS false`
 (esto desactiva dos protecciones: úsalo solo con el puerto en privado).
 
 Las fotos de iPhone en formato HEIC no se admiten; el navegador suele convertirlas a JPEG al
 elegir «Hacer foto». Si no, en Ajustes → Cámara → Formatos, elige «Más compatible».
+
+### 5. Con tu propia marca
+
+El nombre, los logos, el icono de la pestaña, los colores y las tipografías se cargan de una carpeta. La del repositorio
+es `app/marca`. Para ver la aplicación con otra marca, pon los mismos archivos en `privado/marca`, que git ignora, y
+arranca con `python -m comanda.web`:
+
+| Archivo | Qué es |
+|---|---|
+| `marca.toml` | `nombre = "..."`, el que sale en la pestaña |
+| `tema.toml` | [Tema de Streamlit](https://docs.streamlit.io/develop/concepts/configuration/theming): colores y tipografías |
+| `favicon.png`, `icono.png` | Icono de la pestaña y de arriba a la izquierda |
+| `logo_menu.png`, `logo_acceso.png` | Logo sobre el menú oscuro y sobre la pantalla del PIN |
+| `estilo.css` | Opcional: retoques que el tema no cubre |
+
+Si tienes la marca en un zip: `python -m zipfile -e marca_privada.zip privado/marca`. Las tipografías se piden a Google
+Fonts desde el navegador; sin conexión a Google se ven las del sistema.
 
 ## Qué hay dentro
 
@@ -163,7 +180,7 @@ comanda/
   compras/              agente de compras: cálculo del pedido, existencia estimada, propuesta, mensaje y simulador;
                         agente.py lee las notas con Claude y apuntes.py las aplica al cálculo
   comprobar.py          `python -m comanda.comprobar`: revisa la configuración
-app/                    pantallas de Streamlit: Capturar y Bandeja
+app/                    pantallas de Streamlit: Capturar y Bandeja; marca/ es su aspecto
 docs/                   guías de puesta en marcha (Supabase, Google Drive)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
   sinteticos/           generador reproducible de facturas y albaranes

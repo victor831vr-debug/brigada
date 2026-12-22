@@ -1,0 +1,22 @@
+[theme]
+base = "light"
+primaryColor = "#0F5E63"
+backgroundColor = "#F7F8F6"
+secondaryBackgroundColor = "#ECEFEA"
+textColor = "#14232B"
+linkColor = "#0F5E63"
+borderColor = "#D3DBD6"
+showWidgetBorder = true
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Space Grotesk:https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap"
+headingFontWeights = [700, 700, 700]
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+chartCategoricalColors = ["#0F5E63", "#D9822B", "#5B5FA8", "#8AA13A", "#14232B"]
+
+[theme.sidebar]
+backgroundColor = "#10252B"
+secondaryBackgroundColor = "#1B363D"
+textColor = "#E8F0EE"
+primaryColor = "#6FD0C4"
+borderColor = "#24434A"

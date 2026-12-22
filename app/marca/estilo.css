@@ -1,0 +1,4 @@
+/* Retoques que el tema de Streamlit no cubre. Usan nombres internos de Streamlit: si una versión los cambia,
+   se pierde el retoque, no la función. */
+.block-container { padding-top: 4.5rem; }
+[data-testid="stExpander"] details, [data-testid="stFileUploaderDropzone"] { background: #FFFFFF; }
