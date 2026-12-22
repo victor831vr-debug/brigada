@@ -17,6 +17,7 @@ from comun import (
 )
 
 from comanda.captura import imagen, repositorio, servicio
+from comanda.textos import literal
 
 configurar("Capturar")
 
@@ -47,7 +48,8 @@ zona_carga = st.container()  # el indicador de carga va encima del botón, a la 
 # El botón se desactiva al pulsarlo: leer una foto puede tardar entre 5 y 25 segundos y una segunda
 # pulsación subiría el documento por duplicado.
 if boton_con_bloqueo("Leyendo… no cierres ni vuelvas a pulsar" if ocupado else "Leer y enviar a la bandeja",
-                     "leer", disabled=not fotos, type="primary", use_container_width=True):
+                     "leer", escrito=([f.file_id for f in fotos], juntar, modelo), disabled=not fotos,
+                     type="primary", use_container_width=True):
     resultados = []
     try:
         with zona_carga, st.spinner(f"Leyendo {len(fotos)} archivo{'s' if len(fotos) != 1 else ''}… "
@@ -62,7 +64,7 @@ if boton_con_bloqueo("Leyendo… no cierres ni vuelvas a pulsar" if ocupado else
                         try:
                             grupos.append((foto.name, imagen.paginas_de_pdf(ruta, Path(tmp) / f"pdf{n}")))
                         except ValueError as exc:
-                            st.error(f"**{foto.name}**: {exc}")
+                            st.error(f"**{literal(foto.name)}**: {exc}")
                     else:
                         grupos.append((foto.name, [ruta]))
                 if juntar and len(grupos) > 1:
@@ -82,14 +84,15 @@ if boton_con_bloqueo("Leyendo… no cierres ni vuelvas a pulsar" if ocupado else
     st.rerun()
 
 for nombre, d, repetida in st.session_state.pop("_resultados", []):
+    nombre = literal(nombre)
     intento = {**d["intentos"][-1], "coste_usd": float(d["intentos"][-1]["coste_usd"]),
                "segundos": float(d["intentos"][-1]["segundos"])} if d["intentos"] else {}
     if intento.get("error"):
-        st.error(f"**{nombre}**: no se pudo leer ({intento['error']}). Está en la bandeja para "
+        st.error(f"**{nombre}**: no se pudo leer ({literal(intento['error'])}). Está en la bandeja para "
                  "rellenarlo a mano o releerlo.")
     else:
-        st.success(f"**{nombre}**: {d['proveedor_leido'] or 'proveedor ?'} · "
-                   f"{d['numero'] or 'sin número'} · {len(d['lineas'])} líneas "
+        st.success(f"**{nombre}**: {literal(d['proveedor_leido'] or 'proveedor ?')} · "
+                   f"{literal(d['numero'] or 'sin número')} · {len(d['lineas'])} líneas "
                    f"({intento.get('coste_usd', 0):.4f} $, {intento.get('segundos', 0):.1f} s)")
     if d["tipo"] in ("P", "O"):
         que = "presupuesto" if d["tipo"] == "P" else "documento que no es una compra"

@@ -4,7 +4,6 @@ Son dos aprobaciones: primero las cantidades y después el mensaje. De aquí no 
 demo el mensaje va a un buzón ficticio y, con datos propios, lo envía la persona por su cuenta.
 """
 
-import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -36,6 +35,7 @@ from comanda.compras.propuesta import (
     por_confirmar,
     proponer,
 )
+from comanda.textos import literal
 
 PASO = {"kg": 0.5, "l": 1.0, "ud": 1.0}
 
@@ -51,11 +51,6 @@ def cuantos(n: int) -> str:
 def direccion(mensaje) -> str:
     """Entre comillas de código para que no salga como un enlace que abriría un correo en blanco."""
     return f"`{mensaje.destinatario}`" if mensaje.destinatario else "sin correo en su ficha"
-
-
-def literal(texto: str) -> str:
-    """Un texto escrito por el modelo o copiado de una nota, sin que Markdown pinte enlaces ni imágenes."""
-    return re.sub(r"([\\`*_{}\[\]()#+.!|<>$~:-])", r"\\\1", texto)
 
 
 def hecho(fuente, mensaje: str | None = None) -> None:
@@ -186,7 +181,7 @@ def notas(fuente) -> None:
             nota = st.text_area("Nota", max_chars=NOTA_DEL_AGENTE_MAXIMA, height=80, label_visibility="collapsed",
                                 placeholder="Quedan 3 kg de aguacate y mañana no reparte el obrador",
                                 key=f"nota_{clave}_{st.session_state.get(f'{clave}_vez', 0)}")
-        if boton_con_bloqueo("Leer la nota", clave, disabled=not nota.strip()):
+        if boton_con_bloqueo("Leer la nota", clave, escrito=nota, disabled=not nota.strip()):
             preguntar_al_agente(fuente, clave, nota, (), cliente, guion)
         pendiente = st.session_state.get(clave)
         if pendiente and (guion is None or pendiente[1].nota == nota):      # en la demo, la respuesta es de esa nota
@@ -315,15 +310,20 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
         a, b = st.columns(2)
         with a:
             clave = f"aprobar_{fuente.hoy}_{proveedor}"
-            if boton_con_bloqueo("Aprobar pedido", clave, type="primary", use_container_width=True,
+            visto = (fuente.simulada, propuesta.entrega.real,
+                     [(x.producto, x.formatos, x.formato, x.precio_formato, fuente.referencia(x.producto, proveedor))
+                      for x in lineas.values()])
+            if boton_con_bloqueo("Aprobar pedido", clave, visto=visto, escrito=(cantidades, motivos),
+                                 type="primary", use_container_width=True,
                                  disabled=importe <= 0 or not all(confirmadas)):
                 try:
-                    fuente.aprobar(estado, propuesta, cantidades, motivos)
+                    bien = intentar(fuente, fuente.aprobar, estado, propuesta, cantidades, motivos)
                 finally:
                     liberar(clave)
-                hecho(fuente, f"Pedido de {nombre} aprobado. Falta el mensaje: no se ha enviado nada.")
-        if b.button("No pedir esta vez", key=f"descartar_{fuente.hoy}_{proveedor}", use_container_width=True):
-            fuente.descartar(propuesta, "no se pide esta vez")
+                if bien:
+                    hecho(fuente, f"Pedido de {nombre} aprobado. Falta el mensaje: no se ha enviado nada.")
+        if b.button("No pedir esta vez", key=f"descartar_{fuente.hoy}_{proveedor}", use_container_width=True) \
+                and intentar(fuente, fuente.descartar, propuesta, "no se pide esta vez"):
             hecho(fuente, f"{nombre}: no se pide esta vez.")
 
 
@@ -403,9 +403,11 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
         mensaje, recordar = textos_del_mensaje(fuente, guardado, clave)
     st.markdown(f"**Para:** {direccion(mensaje)}  \n**Asunto:** {mensaje.asunto}")
     st.code(mensaje.cuerpo, language=None, wrap_lines=True)
+    # Lo que pone la aplicación (destinatario, líneas y textos de la ficha) y, aparte, el mensaje con lo escrito.
+    pulsado = {"visto": mensaje if aprobado else fuente.redactar(guardado), "escrito": (mensaje, recordar)}
 
     if fuente.simulada:
-        if boton_con_bloqueo("Enviar (simulado)", clave, type="primary"):
+        if boton_con_bloqueo("Enviar (simulado)", clave, **pulsado, type="primary"):
             try:
                 bien = aprobar_texto(fuente, guardado, mensaje, recordar) \
                     and intentar(fuente, fuente.marcar_enviado, guardado.id)
@@ -415,7 +417,7 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
                 hecho(fuente, f"Mensaje a {nombre} en el buzón ficticio. No ha salido ningún correo.")
     elif not aprobado:
         st.caption("Aprobarlo no lo envía. Después lo copias y lo mandas tú, por correo o por WhatsApp.")
-        if boton_con_bloqueo("Aprobar mensaje", clave, type="primary"):
+        if boton_con_bloqueo("Aprobar mensaje", clave, **pulsado, type="primary"):
             try:
                 bien = aprobar_texto(fuente, guardado, mensaje, recordar)
             finally:

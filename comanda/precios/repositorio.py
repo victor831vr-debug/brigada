@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from comanda.precios.emparejar import Alias, Emparejamiento, ProductoRef
 from comanda.precios.reglas import Alerta, Observacion, Umbrales, evaluar
+from comanda.textos import nombre_propio
 
 UNIDADES_BASE = ("kg", "l", "ud")
 
@@ -29,11 +30,14 @@ def alias(conn) -> list[Alias]:
 def crear_producto(conn, nombre: str, categoria: str, unidad_base: str) -> int:
     if unidad_base not in UNIDADES_BASE:
         raise ValueError(f"Unidad base desconocida: {unidad_base}")
-    fila = conn.execute("select id from producto where lower(nombre) = lower(%s)", (nombre.strip(),)).fetchone()
+    nombre = nombre_propio(nombre)
+    if not nombre:
+        raise ValueError("Falta el nombre del producto.")
+    fila = conn.execute("select id from producto where lower(nombre) = lower(%s)", (nombre,)).fetchone()
     if fila:
         return fila["id"]
     return conn.execute("insert into producto (nombre, categoria, unidad_base) values (%s, %s, %s) returning id",
-                        (nombre.strip(), categoria.strip() or "sin categoría", unidad_base)).fetchone()["id"]
+                        (nombre, nombre_propio(categoria) or "sin categoría", unidad_base)).fetchone()["id"]
 
 
 def guardar_emparejamientos(conn, doc_id: int, proveedor_id: int, emparejamientos: dict[int, Emparejamiento]) -> None:

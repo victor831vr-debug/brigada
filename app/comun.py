@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 import time
@@ -20,6 +21,7 @@ RAIZ_FOTOS = Path(os.environ.get("COMANDA_FOTOS", "fotos"))
 
 def configurar(titulo: str) -> None:
     st.set_page_config(page_title=f"Comanda · {titulo}", page_icon="🧾", layout="centered")
+    st.session_state["_pasada"] = _pasada() + 1
     _acceso()
     if st.session_state.get("_lector_demo", None) is None:
         st.session_state["_lector_demo"] = lector().nombre == "demo"
@@ -103,28 +105,60 @@ def aviso_drive() -> None:
         st.page_link("pages/2_Ajustes.py", label="Conectar Google Drive", icon="🔗")
 
 
-def boton_con_bloqueo(etiqueta: str, clave: str, disabled: bool = False, **kwargs) -> bool:
+def boton_con_bloqueo(etiqueta: str, clave: str, disabled: bool = False, *, visto=None, escrito=None,
+                      **kwargs) -> bool:
     """Botón que se desactiva en cuanto se pulsa y hasta que la acción termina, para no lanzarla dos veces.
 
     Funciona en dos pasadas: al pulsar guarda una marca y vuelve a dibujar la pantalla con el botón ya
     desactivado; esa segunda pasada devuelve True y es la que debe hacer el trabajo. Quien llama debe
     llamar a `liberar(clave)` al terminar (en un `finally`).
+
+    Una pulsación solo vale para lo que había delante al pulsar:
+    - `visto`: lo que enseña la aplicación (el documento, la propuesta, el mensaje). Si al pulsar ya no es lo
+      que se había dibujado, no se hace nada, se dice y se enseña lo nuevo.
+    - `escrito`: lo que ha puesto la persona. No puede cambiar entre la pulsación y el trabajo.
+    - La marca solo sirve en la pasada siguiente y se gasta al usarla. Si algo la corta, hay que pulsar otra vez.
+    `clave` debe llevar el identificador de lo que se decide, para que el botón de uno no sea el de otro.
     """
-    marca = f"_ocupado_{clave}"
-    ocupado = st.session_state.get(marca, False)
-    st.session_state["_ultimo_disabled"] = disabled or ocupado  # para los tests
-    if st.button(etiqueta, key=f"btn_{clave}", disabled=disabled or ocupado, **kwargs) and not ocupado:
-        st.session_state[marca] = True
-        st.rerun()
-    return ocupado
+    estado = st.session_state
+    visto = _huella(visto)
+    ahora = (visto, _huella(escrito))
+    anterior, estado[f"_visto_{clave}"] = estado.get(f"_visto_{clave}", visto), visto
+    ocupado = esta_ocupado(clave)
+    marca = estado.pop(f"_ocupado_{clave}", None)
+    valida = ocupado and not disabled and marca[1] == ahora
+    if ocupado and not valida:
+        st.warning(CAMBIADO)
+    estado["_ultimo_disabled"] = disabled or valida  # para los tests
+    if st.button(etiqueta, key=f"btn_{clave}", disabled=disabled or valida, **kwargs) and not valida:
+        if anterior != visto:
+            st.warning(CAMBIADO)
+        else:
+            estado[f"_ocupado_{clave}"] = (_pasada(), ahora)
+            st.rerun()
+    return valida
+
+
+CAMBIADO = "Esto ha cambiado mientras pulsabas, así que no se ha hecho nada. Míralo y vuelve a pulsar."
+
+
+def _huella(contenido) -> str:
+    return hashlib.sha256(repr(contenido).encode("utf-8", "replace")).hexdigest()
+
+
+def _pasada() -> int:
+    """Cuántas veces se ha dibujado una pantalla en esta sesión. La cuenta `configurar`."""
+    return st.session_state.get("_pasada", 0)
 
 
 def liberar(clave: str) -> None:
-    st.session_state[f"_ocupado_{clave}"] = False
+    st.session_state.pop(f"_ocupado_{clave}", None)
 
 
 def esta_ocupado(clave: str) -> bool:
-    return st.session_state.get(f"_ocupado_{clave}", False)
+    """Si el botón se pulsó en la pasada anterior (o en esta) y su trabajo está por hacer."""
+    marca = st.session_state.get(f"_ocupado_{clave}")
+    return marca is not None and _pasada() - marca[0] <= 1
 
 
 def conexion():
