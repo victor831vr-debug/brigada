@@ -396,3 +396,23 @@ Alternativas: aplicarlas solas al arrancar la app (nadie ve el SQL antes); dar l
 (acceso directo a datos reales); Alembic o la herramienta de Supabase (más piezas para pocos archivos).
 
 Consecuencias: no hay marcha atrás automática. Deshacer un cambio pide otra migración.
+
+## 025 · Un segundo conjunto de documentos ficticios, más difícil
+
+Fecha: 2026-12-22 · Estado: propuesta (la lista de dificultades está por confirmar)
+
+Contexto: con los 20 documentos de 002 los dos modelos aciertan más del 99 % de los campos, así que la medición ya
+no los distingue.
+
+Decisión propuesta:
+- 40 documentos nuevos, 5 por dificultad: foto girada y en ángulo, papel arrugado, varias páginas (hasta 74
+  líneas), poca luz, foto movida, anotaciones a bolígrafo y sello, tique descolorido y diseño engañoso (lote, bultos,
+  saldo anterior, envases devueltos en negativo).
+- Los 20 anteriores no cambian, para poder comparar. Cada conjunto se mide por separado.
+- Todo dato de la verdad tiene que poder leerlo una persona en la foto.
+- Las anotaciones no cambian ningún dato: la verdad es lo impreso.
+
+Alternativas: empeorar los 20 actuales (se pierde la referencia); escribir cantidades corregidas a mano (hay que
+decidir antes qué cifra es la correcta).
+
+Consecuencias: siguen siendo fotos simuladas. La comprobación final es con facturas reales, fuera del repositorio.

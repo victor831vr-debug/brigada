@@ -1,0 +1,629 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HVC/26/4282",
+  "fecha": "2026-11-02",
+  "fecha_vencimiento": "2026-12-02",
+  "base_imponible": 932.15,
+  "total_iva": 37.29,
+  "total": 969.44,
+  "albaranes_referenciados": [
+    "HVC-A27140",
+    "HVC-A27141",
+    "HVC-A27142",
+    "HVC-A27143",
+    "HVC-A27144",
+    "HVC-A27145"
+  ],
+  "lineas": [
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.15,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.6,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.4,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 28.8,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.2,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 10.5,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 67.2,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 2.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 27.0,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 7.6,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 13.0,
+      "albaran_numero": "HVC-A27140"
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 28.8,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 9.5,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 6.5,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.6,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.1,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 33.6,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.4,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.2,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 2.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 27.0,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.6,
+      "albaran_numero": "HVC-A27141"
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 1.9,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 2.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 27.0,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.9,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.6,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.25,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 6.3,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 14.4,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 9.2,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 16.2,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 16.8,
+      "albaran_numero": "HVC-A27142"
+    },
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 21.0,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 10.4,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.2,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 8.4,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.8,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 8.1,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 14.4,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.75,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 12.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 162.0,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.6,
+      "albaran_numero": "HVC-A27143"
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 22.4,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 13.0,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 7.6,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.4,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.6,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 6.9,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 6.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 81.0,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 28.8,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 8.4,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.2,
+      "albaran_numero": "HVC-A27144"
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.8,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 11.2,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.8,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 3.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 40.5,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.2,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 4.2,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 12.6,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.3,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 13.0,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.1,
+      "albaran_numero": "HVC-A27145"
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.4,
+      "albaran_numero": "HVC-A27145"
+    }
+  ],
+  "id": "dif14",
+  "imagen": "imagenes/dif14.jpg",
+  "paginas": [
+    "imagenes/dif14_p2.jpg"
+  ],
+  "plantilla": "densa",
+  "variante": "varias_paginas",
+  "es_simulado": true
+}

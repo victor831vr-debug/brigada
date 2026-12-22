@@ -1,0 +1,70 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/26/4165",
+  "fecha": "2026-11-10",
+  "fecha_vencimiento": "2026-12-10",
+  "base_imponible": 267.91,
+  "total_iva": 43.09,
+  "total": 311.0,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 29.75,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 28.5,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 171.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 23.56,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 5.0,
+      "unidad": "docena",
+      "precio_unitario": 2.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 14.5,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif05",
+  "imagen": "imagenes/dif05.jpg",
+  "paginas": [],
+  "plantilla": "moderna",
+  "variante": "torcida",
+  "es_simulado": true
+}

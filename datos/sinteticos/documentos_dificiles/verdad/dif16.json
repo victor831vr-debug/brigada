@@ -1,0 +1,90 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/26/4308",
+  "fecha": "2026-11-10",
+  "fecha_vencimiento": "2026-12-10",
+  "base_imponible": 418.27,
+  "total_iva": 33.17,
+  "total": 451.44,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 29.75,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 133.86,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 59.7,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 14.25,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 141.36,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 2.15,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 2.15,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 37.2,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif16",
+  "imagen": "imagenes/dif16.jpg",
+  "paginas": [],
+  "plantilla": "clasica",
+  "variante": "mala_luz",
+  "es_simulado": true
+}

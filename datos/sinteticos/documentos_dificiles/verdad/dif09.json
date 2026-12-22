@@ -1,0 +1,60 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Tostadero Cafetal Norte S.L.",
+  "proveedor_cif": "B00000404",
+  "numero": "TCN-A26063",
+  "fecha": "2026-11-06",
+  "fecha_vencimiento": null,
+  "base_imponible": 403.0,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Té verde sencha 250g",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 7.8,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 93.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Café grano mezcla brunch 1kg",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 18.5,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 222.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Cacao puro 1kg",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 12.4,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 49.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Café grano descafeinado 1kg",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 21.0,
+      "descuento_pct": 10.0,
+      "iva_pct": 10.0,
+      "importe": 37.8,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif09",
+  "imagen": "imagenes/dif09.jpg",
+  "paginas": [],
+  "plantilla": "moderna",
+  "variante": "arrugada",
+  "es_simulado": true
+}

@@ -1,0 +1,80 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Lácteos Monteazul S.A.",
+  "proveedor_cif": "A00000202",
+  "numero": "LMA/26/4334",
+  "fecha": "2026-11-13",
+  "fecha_vencimiento": "2026-12-13",
+  "base_imponible": 117.92,
+  "total_iva": 11.56,
+  "total": 129.48,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Queso feta 900g",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 8.4,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 16.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Nata 35% MG 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 4.1,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 8.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Yogur griego 1kg",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 3.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 11.7,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Mantequilla 82% bloque 1kg",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 9.8,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 9.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 0.98,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.92,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Queso crema 1,5kg",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 11.25,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 67.5,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif18",
+  "imagen": "imagenes/dif18.jpg",
+  "paginas": [],
+  "plantilla": "moderna",
+  "variante": "mala_luz",
+  "es_simulado": true
+}

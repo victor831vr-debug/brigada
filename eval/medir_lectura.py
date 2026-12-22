@@ -4,6 +4,7 @@ Uso:
     python eval/medir_lectura.py --simulado            # sin clave: prueba el circuito
     python eval/medir_lectura.py                       # Haiku 5.5 y Sonnet 5.5 de verdad
     python eval/medir_lectura.py --modelos haiku --docs doc01 doc02
+    python eval/medir_lectura.py --conjunto dificil    # 40 documentos con fotos difíciles
 
 Escribe eval/resultados/<fecha>_<etiqueta>.json (todo el detalle) y .md (resumen).
 Las ejecuciones simuladas van a eval/resultados/simulado/ y no se suben al repositorio.
@@ -27,13 +28,14 @@ from comanda.evaluacion.simulado import ClienteSimulado  # noqa: E402
 from comanda.lector.extraer import MODELOS, leer_documento  # noqa: E402
 from comanda.modelos import Verdad  # noqa: E402
 
-DIR_DOCS = RAIZ / "datos" / "sinteticos" / "documentos"
+CONJUNTOS = {"basico": RAIZ / "datos" / "sinteticos" / "documentos",
+             "dificil": RAIZ / "datos" / "sinteticos" / "documentos_dificiles"}
 DIR_RESULTADOS = RAIZ / "eval" / "resultados"
 
 
-def cargar_verdades(ids: list[str] | None = None) -> list[Verdad]:
+def cargar_verdades(dir_docs: Path, ids: list[str] | None = None) -> list[Verdad]:
     verdades = [Verdad.model_validate_json(p.read_text(encoding="utf-8"))
-                for p in sorted((DIR_DOCS / "verdad").glob("*.json"))]
+                for p in sorted((dir_docs / "verdad").glob("*.json"))]
     return [v for v in verdades if not ids or v.id in ids]
 
 
@@ -121,11 +123,14 @@ def main() -> None:
     ap.add_argument("--docs", nargs="*", help="ids concretos, p. ej. doc01 doc05")
     ap.add_argument("--esfuerzo", choices=["low", "medium", "high"], default=None)
     ap.add_argument("--simulado", action="store_true", help="usa respuestas falsas, sin API")
-    ap.add_argument("--etiqueta", default="referencia")
+    ap.add_argument("--conjunto", choices=list(CONJUNTOS), default="basico")
+    ap.add_argument("--etiqueta", help="nombre del resultado; por defecto, «referencia» o «dificil»")
     args = ap.parse_args()
+    args.etiqueta = args.etiqueta or ("referencia" if args.conjunto == "basico" else args.conjunto)
 
-    verdades = cargar_verdades(args.docs)
-    cliente = ClienteSimulado(verdades, DIR_DOCS) if args.simulado else None
+    dir_docs = CONJUNTOS[args.conjunto]
+    verdades = cargar_verdades(dir_docs, args.docs)
+    cliente = ClienteSimulado(verdades, dir_docs) if args.simulado else None
     if cliente is None:
         import anthropic
 
@@ -136,7 +141,8 @@ def main() -> None:
         modelo = MODELOS[alias]
         resultados, lecturas = [], []
         for v in verdades:
-            lec = leer_documento(DIR_DOCS / v.imagen, modelo, cliente, args.esfuerzo)
+            fotos = [dir_docs / f for f in (v.imagen, *v.paginas)]
+            lec = leer_documento(fotos if v.paginas else fotos[0], modelo, cliente, args.esfuerzo)
             res = comparar(v, lec.documento)
             resultados.append(res)
             lecturas.append(lec)

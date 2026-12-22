@@ -1,0 +1,80 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/26/4425",
+  "fecha": "2026-11-10",
+  "fecha_vencimiento": "2026-12-10",
+  "base_imponible": 239.75,
+  "total_iva": 19.08,
+  "total": 258.83,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 37.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 39.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 28.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 10.0,
+      "unidad": "docena",
+      "precio_unitario": 2.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 29.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 100.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.75,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif25",
+  "imagen": "imagenes/dif25.jpg",
+  "paginas": [],
+  "plantilla": "clasica",
+  "variante": "movida",
+  "es_simulado": true
+}

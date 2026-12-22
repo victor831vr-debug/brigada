@@ -1,0 +1,60 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HVC-A26189",
+  "fecha": "2026-11-29",
+  "fecha_vencimiento": null,
+  "base_imponible": 187.9,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 10.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 12.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 162.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 6.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 9.2,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif27",
+  "imagen": "imagenes/dif27.jpg",
+  "paginas": [],
+  "plantilla": "clasica",
+  "variante": "anotada",
+  "es_simulado": true
+}

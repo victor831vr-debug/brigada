@@ -33,12 +33,12 @@ class _Mensajes:
         self.padre = padre
 
     def parse(self, *, model: str, messages: list, **_) -> _Respuesta:
-        datos = messages[0]["content"][0]["source"]["data"]
+        datos = next(c for c in messages[0]["content"] if c["type"] == "image")["source"]["data"]
         verdad = self.padre.por_imagen[hashlib.sha256(datos.encode()).hexdigest()]
         semilla = int(hashlib.sha256(f"{model}{verdad.numero}".encode()).hexdigest()[:8], 16)
         rng = random.Random(semilla)
-        doc = DocumentoLeido.model_validate(verdad.model_dump(exclude={"id", "imagen", "plantilla",
-                                                                       "variante", "es_simulado"}))
+        doc = DocumentoLeido.model_validate(verdad.model_dump(exclude={"id", "imagen", "paginas",
+                                                                       "plantilla", "variante", "es_simulado"}))
         prob = self.padre.prob_error.get(model, 0.05)
         for ln in doc.lineas:
             if rng.random() < prob and ln.precio_unitario is not None:
