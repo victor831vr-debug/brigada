@@ -462,6 +462,28 @@ que se note).
 Consecuencias: solo aprende textos repetidos letra a letra. Si las correcciones se parecen pero no son iguales, no
 propone nada.
 
+## 029 · Cómo se pone a prueba el ahorro
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: el colchón del cálculo se eligió mirando los mismos años simulados con los que se midió el ahorro.
+
+Decisión:
+- El cálculo no se toca. El margen de cada encargado se elige en los dos años de ajuste y se deja fijo.
+- Se prueba con 30 años hechos con las ventas de Stuttgart en otro orden y con 9 años de ventas de una cadena de
+  panaderías, que no se habían usado. Se da el ahorro medio, entre qué valores cae y en cuántos años gana.
+- Casos difíciles: retrasos (1 de cada 10 entregas), líneas que no vienen (1 de cada 10, que llegan dos días
+  después o nunca), ocho festivos más, ocho días fuertes sin apuntar, compra un 30 % más cara, seis semanas
+  vendiendo un 30 % más o menos, contar peor, no contar, y varias cosas a la vez.
+- Se añade una referencia, un encargado cuidadoso que rehace sus medias cada noche.
+
+Alternativas: apartar semanas de la misma serie (no quedaban sin usar); inventar la demanda de prueba (las
+dificultades las elegiría quien programa el cálculo).
+
+Consecuencias: el ahorro frente a repetir el pedido o al nivel fijo se mantiene, pero es menor que en los años de
+ajuste. El cálculo sigue por detrás del encargado cuidadoso en un año normal. Las entregas incompletas que nadie
+repone son, con mucha diferencia, lo que más cuesta.
+
 ## 030 · Una aprobación vale para lo que se veía, y lo que escribe otro se trata como texto
 
 Fecha: 2026-12-22 · Estado: propuesta
