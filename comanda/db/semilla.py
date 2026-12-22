@@ -69,10 +69,11 @@ def generar_sql() -> str:
         for orden, ln in enumerate(v.lineas, start=1):
             producto = ("(select producto_id from producto_proveedor where proveedor_id = "
                         f"{prov} and nombre_en_documento = {q(ln.descripcion)})")
+            factor = producto.replace("select producto_id", "select factor_a_base")
             s.append(
-                "insert into linea (documento_id, orden, descripcion_original, producto_id, "
+                "insert into linea (documento_id, orden, descripcion_original, producto_id, factor_a_base, "
                 "cantidad, unidad, precio_unitario, descuento_pct, iva_pct, importe, "
-                f"albaran_numero) values ({doc}, {orden}, {q(ln.descripcion)}, {producto}, "
+                f"albaran_numero) values ({doc}, {orden}, {q(ln.descripcion)}, {producto}, {factor}, "
                 f"{q(ln.cantidad)}, {q(ln.unidad)}, {q(ln.precio_unitario)}, "
                 f"{q(ln.descuento_pct or 0)}, {q(ln.iva_pct)}, {q(ln.importe)}, "
                 f"{q(ln.albaran_numero)});")

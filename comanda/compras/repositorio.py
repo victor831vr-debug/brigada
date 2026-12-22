@@ -14,7 +14,7 @@ from comanda.compras.aprender import CORREOS_IGUALES, Decision, Sugerencia, suge
 from comanda.compras.apuntes import Apunte, calendario_con, con_apuntes
 from comanda.compras.escenario import DIAS_SEMANA, UN_DIA, Calendario, Local, ProductoCompra, cargar_parametros
 from comanda.compras.estado import Estado, Movimiento, reconstruir
-from comanda.compras.fuentes import Conteo, PedidoGuardado, Referencia, decisiones
+from comanda.compras.fuentes import PedidoGuardado, Referencia, decisiones
 from comanda.compras.mensaje import (
     DESPEDIDA_MAXIMA,
     NOTA_MAXIMA,
@@ -27,6 +27,8 @@ from comanda.compras.mensaje import (
     redactar,
 )
 from comanda.compras.propuesta import Propuesta
+from comanda.compras.revision import FRECUENCIAS, Cifras, Conteo, Revision, cifras, desvios, periodos
+from comanda.textos import una_linea
 
 SEMANAS_DE_HISTORIA = 26
 DIAS_PARA_APRENDER = 28
@@ -62,6 +64,7 @@ class FuenteReal:
         self._ids = {n: r["id"] for n, r in fichas.items()}
         self._prov_ids = {n: r["id"] for n, r in provs.items()}
         self.unidades = {n: r["unidad_base"] for n, r in fichas.items()}
+        self.piezas = {n: round(float(r["peso_pieza"]) * 1000) for n, r in fichas.items() if r["peso_pieza"]}
         movimientos = _movimientos(self.conn, desde, self.hoy)
 
         proveedores = {n: _Proveedor(n, tuple(r["dias_reparto"]), float(r["pedido_minimo"]))
@@ -74,7 +77,7 @@ class FuenteReal:
         self.sin_ficha = []
         primera = {}
         for m in movimientos:
-            if m.origen == "recibido":
+            if m.origen == "recibido" and m.cantidad > 0:
                 primera.setdefault(m.producto, m.fecha)
         for r in _alias(self.conn, self.hoy):     # la compra más reciente primero: es el proveedor habitual
             nombre, prov = r["producto"], r["proveedor"]
@@ -161,7 +164,11 @@ class FuenteReal:
             "on conflict (proveedor_id, fecha_entrega_prevista) where estado <> 'cancelado' do nothing returning id",
             (prov_id, self.hoy, propuesta.entrega.real, importe)).fetchone()
         if fila is None:
-            return self.pedido(propuesta.proveedor, propuesta.entrega.real).id
+            vivo = self.pedido(propuesta.proveedor, propuesta.entrega.real)
+            if vivo is None or vivo.lineas != lineas:
+                raise EnvioNoPermitido("Ya hay otro pedido aprobado para esa entrega, con otras cantidades. No se ha "
+                                       "cambiado nada: vuelve a entrar para verlo.")
+            return vivo.id
         todas = {x.producto: x for x in (*propuesta.lineas, *propuesta.sin_pedir)}
         for p, n in lineas.items():
             self.conn.execute(
@@ -183,6 +190,11 @@ class FuenteReal:
         return fila["id"]
 
     def descartar(self, propuesta: Propuesta, motivo: str) -> None:
+        if self.conn.execute("select 1 from pedido where proveedor_id = %s and fecha_entrega_prevista = %s "
+                             "and estado <> 'cancelado'",
+                             (self._prov_ids[propuesta.proveedor], propuesta.entrega.real)).fetchone():
+            raise EnvioNoPermitido("Ya hay un pedido aprobado para esa entrega. Para no pedir, quita antes esa "
+                                   "aprobación con «Cambiar».")
         fila = self.conn.execute(
             "insert into pedido (proveedor_id, fecha, fecha_entrega_prevista, estado, es_simulado) "
             "values (%s, %s, %s, 'cancelado', false) returning id",
@@ -253,6 +265,10 @@ class FuenteReal:
         """La segunda aprobación. Solo vale para el texto exacto que la persona tenía delante."""
         estado = self._estado(pedido_id)
         if estado in ("correo_aprobado", "enviado"):
+            guardado = self.conn.execute("select destinatario, asunto, cuerpo, nota, saludo, despedida from mensaje "
+                                         "where pedido_id = %s and estado <> 'anulado'", (pedido_id,)).fetchone()
+            if guardado != asdict(visto):
+                raise EnvioNoPermitido("Ya hay otro mensaje aprobado para este pedido. Vuelve a entrar para verlo.")
             return
         if estado != "aprobado":
             raise EnvioNoPermitido("Falta aprobar el pedido.")
@@ -312,9 +328,7 @@ class FuenteReal:
                 "select d.*, p.nombre from pedido_decision d join producto p on p.id = d.producto_id "
                 "join pedido pe on pe.id = d.pedido_id where pe.estado <> 'cancelado' order by d.id").fetchall():
             if r["nombre"] in self.estado.local.productos and r["id"] > self._contestadas.get(r["nombre"], 0):
-                por_producto.setdefault(r["nombre"], []).append(
-                    Decision(r["nombre"], r["propuesta"], r["decidida"], round(r["formato"] * 1000),
-                             round(r["al_llegar"] * 1000), r["motivo"], r["id"]))
+                por_producto.setdefault(r["nombre"], []).append(_decision(r))
         return {p: s for p, ds in por_producto.items() if (s := sugerir(ds, self.estado.ajustes.get(p, 1.0)))}
 
     def responder(self, sugerencia: Sugerencia, respuesta: str) -> float:
@@ -387,19 +401,69 @@ class FuenteReal:
         self.conn.execute("update apunte set quitado_en = now() where id = %s", (apunte_id,))
         self.recargar()
 
+    def textos_pendientes(self) -> dict[str, dict[str, str]]:
+        con_correos = self.conn.execute(
+            "select pr.nombre from mensaje m join pedido pe on pe.id = m.pedido_id "
+            "join proveedor pr on pr.id = pe.proveedor_id where m.estado <> 'anulado' and m.id > pr.textos_vistos "
+            "group by pr.nombre having count(*) >= %s order by pr.nombre", (CORREOS_IGUALES,)).fetchall()
+        return {r["nombre"]: t for r in con_correos if (t := self.textos_por_aprender(r["nombre"]))}
+
+    def revision(self) -> Revision:
+        r = self.conn.execute("select fecha, cada_dias from revision order by id desc limit 1").fetchone()
+        ultima, cada_dias = (r["fecha"], r["cada_dias"]) if r else (None, min(FRECUENCIAS))
+        desde, anterior = periodos(self.hoy, ultima, cada_dias)
+        ahora, hechas = self._cifras(desde, self.hoy)
+        return Revision(self.hoy, ultima, cada_dias, ahora, self._cifras(anterior, desde)[0],
+                        [d for d in hechas if d.propuesta != d.decidida], desvios(self._conteos()))
+
+    def _cifras(self, desde: date, hasta: date) -> tuple[Cifras, list[Decision]]:
+        """Lo decidido después de `desde` y hasta `hasta`, incluido."""
+        hechas = [_decision(r) for r in self.conn.execute(
+            "select d.*, p.nombre from pedido_decision d join producto p on p.id = d.producto_id "
+            "join pedido pe on pe.id = d.pedido_id where pe.estado <> 'cancelado' and pe.fecha > %s "
+            "and pe.fecha <= %s order by d.id", (desde, hasta)).fetchall()]
+        correos = self.conn.execute(
+            "select (a.decision ->> 'sin_tocar')::boolean as sin_tocar from mensaje m "
+            "join aprobacion a on a.tipo = 'correo' and a.entidad_id = m.id join pedido pe on pe.id = m.pedido_id "
+            "where m.estado = 'enviado' and a.decision ? 'sin_tocar' and pe.fecha > %s and pe.fecha <= %s",
+            (desde, hasta)).fetchall()
+        return cifras(hechas, [r["sin_tocar"] for r in correos]), hechas
+
+    def _conteos(self) -> dict[str, list[Conteo]]:
+        """Los conteos de cada producto, de viejo a nuevo. Si se contó dos veces un día, vale lo último contado
+        frente a lo que se creía al principio."""
+        salida: dict[str, list[Conteo]] = {}
+        for r in self.conn.execute(
+                "select p.nombre, (array_agg(e.cantidad order by e.id desc))[1]::float as contado, "
+                "(array_agg(e.estimada order by e.id))[1]::float as estimado from existencia_confirmada e "
+                "join producto p on p.id = e.producto_id where e.origen = 'conteo' and e.estimada is not null "
+                "and e.fecha between %s and %s group by p.nombre, e.fecha order by e.fecha",
+                (self.hoy - timedelta(weeks=SEMANAS_DE_HISTORIA), self.hoy)).fetchall():
+            salida.setdefault(r["nombre"], []).append(
+                Conteo(r["nombre"], round(r["contado"] * 1000), round(r["estimado"] * 1000)))
+        return salida
+
+    def cerrar_revision(self, cada_dias: int) -> None:
+        self.conn.execute("insert into revision (fecha, cada_dias) values (%s, %s)", (self.hoy, cada_dias))
+
+
+def _decision(r: dict) -> Decision:
+    return Decision(r["nombre"], r["propuesta"], r["decidida"], round(r["formato"] * 1000),
+                    round(r["al_llegar"] * 1000), r["motivo"], r["id"])
+
 
 def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
     """Lo recibido según los documentos aprobados y lo que ha confirmado una persona.
 
-    Igual que en los precios, una factura que agrupa albaranes no cuenta: ya cuentan ellos.
+    Igual que en los precios, lo que ya trae un albarán no vuelve a contar en la factura que lo agrupa. Las
+    devoluciones restan.
     """
     recibido = conn.execute(
-        "select d.fecha, p.nombre, sum(l.cantidad * pp.factor_a_base) as cantidad from linea l "
+        "select d.fecha, p.nombre, sum(l.cantidad * l.factor_a_base) as cantidad from linea l "
         "join documento_compra d on d.id = l.documento_id join producto p on p.id = l.producto_id "
-        "join producto_proveedor pp on pp.proveedor_id = d.proveedor_id "
-        "and pp.nombre_en_documento = l.descripcion_original "
-        "where d.estado = 'validado' and d.fecha between %s and %s and l.cantidad > 0 and (d.tipo = 'A' "
-        "or not exists (select 1 from documento_compra a where a.factura_id = d.id)) "
+        "where d.estado = 'validado' and d.fecha between %s and %s and l.factor_a_base is not null "
+        "and (d.tipo = 'A' or not exists (select 1 from documento_compra a join linea la on la.documento_id = a.id "
+        "where a.factura_id = d.id and a.estado = 'validado' and la.producto_id = l.producto_id)) "
         "group by d.fecha, p.nombre order by d.fecha", (desde, hasta)).fetchall()
     confirmado = conn.execute(
         "select e.fecha, p.nombre, e.cantidad, e.origen from existencia_confirmada e "
@@ -445,9 +509,11 @@ def _calendario(conn, pesos: Mapping[str, float]) -> Calendario:
 def _en_camino(conn, hoy: date) -> dict[str, list[tuple[date, int]]]:
     salida: dict[str, list[tuple[date, int]]] = {}
     for r in conn.execute(
-            "select p.nombre, pe.fecha_entrega_prevista as fecha, l.cantidad * pp.factor_a_base as cantidad "
+            "select p.nombre, pe.fecha_entrega_prevista as fecha, "
+            "l.cantidad * coalesce(d.formato, pp.factor_a_base) as cantidad "
             "from pedido_linea l join pedido pe on pe.id = l.pedido_id join producto p on p.id = l.producto_id "
             "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
+            "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
             "where pe.estado in ('aprobado', 'correo_aprobado', 'enviado') and pe.fecha_entrega_prevista > %s",
             (hoy,)).fetchall():
         salida.setdefault(r["nombre"], []).append((r["fecha"], round(float(r["cantidad"]) * 1000)))
@@ -458,14 +524,16 @@ def _en_camino(conn, hoy: date) -> dict[str, list[tuple[date, int]]]:
 
 def fichas_producto(conn) -> list[dict]:
     return conn.execute("select id, nombre, unidad_base, vida_util_dias, maximo_almacen::float, "
-                        "consumo_semana::float, coste_de_faltar::float from producto order by nombre").fetchall()
+                        "consumo_semana::float, coste_de_faltar::float, peso_pieza::float from producto "
+                        "order by nombre").fetchall()
 
 
 def guardar_ficha_producto(conn, producto_id: int, *, vida_util_dias: int | None, maximo_almacen: float | None,
-                           consumo_semana: float | None, coste_de_faltar: float | None) -> None:
+                           consumo_semana: float | None, coste_de_faltar: float | None,
+                           peso_pieza: float | None = None) -> None:
     conn.execute("update producto set vida_util_dias = %s, maximo_almacen = %s, consumo_semana = %s, "
-                 "coste_de_faltar = %s where id = %s",
-                 (vida_util_dias, maximo_almacen, consumo_semana, coste_de_faltar, producto_id))
+                 "coste_de_faltar = %s, peso_pieza = %s where id = %s",
+                 (vida_util_dias, maximo_almacen, consumo_semana, coste_de_faltar, peso_pieza, producto_id))
 
 
 def fichas_proveedor(conn) -> list[dict]:
@@ -478,7 +546,8 @@ def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str]
     if raros := set(dias_reparto) - set(DIAS_SEMANA):
         raise ValueError(f"Día de reparto desconocido: {', '.join(sorted(raros))}")
     correo = (email_pedidos or "").strip() or None
-    if correo and not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", correo):
+    if correo and (correo != una_linea(correo)
+                   or not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", correo)):
         raise ValueError(f"«{correo}» no parece un correo. Escribe solo uno.")
     conn.execute("update proveedor set dias_reparto = %s, pedido_minimo = %s, email_pedidos = %s where id = %s",
                  ([d for d in DIAS_SEMANA if d in dias_reparto], pedido_minimo, correo, proveedor_id))

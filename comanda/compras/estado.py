@@ -18,7 +18,7 @@ from comanda.compras.existencias import ConsumoPrevisto, ExistenciaEstimada
 
 @dataclass(frozen=True)
 class Movimiento:
-    """Algo recibido o confirmado por una persona, en milésimas."""
+    """Algo recibido (negativo si se devolvió) o confirmado por una persona, en milésimas."""
 
     fecha: date
     producto: str
@@ -124,9 +124,12 @@ def reconstruir(local: Local, movimientos: Iterable[Movimiento], hoy: date, vari
         conteo = {}
         for m in por_fecha[dia]:
             if m.origen == "recibido":
-                estimada.almacen.recibir(m.producto, m.cantidad, dia)
                 recibido[m.producto] += m.cantidad
-                por_dia[m.producto].append(m.cantidad / _dias_hasta_la_siguiente(local, m.producto, dia))
+                if m.cantidad > 0:
+                    estimada.almacen.recibir(m.producto, m.cantidad, dia)
+                    por_dia[m.producto].append(m.cantidad / _dias_hasta_la_siguiente(local, m.producto, dia))
+                else:                  # una devolución: sale del almacén y no es un pedido
+                    estimada.almacen.gastar(m.producto, -m.cantidad)
         estimada.pasar_dia(dia)
         for m in por_fecha[dia]:
             if m.origen != "recibido":

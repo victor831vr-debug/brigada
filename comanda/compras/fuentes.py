@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from statistics import median
 from typing import Protocol
@@ -19,10 +19,11 @@ from zoneinfo import ZoneInfo
 from comanda.compras.agente import Entendido
 from comanda.compras.aprender import Decision, Sugerencia, sugerir, textos_repetidos
 from comanda.compras.apuntes import Apunte, con_apuntes
-from comanda.compras.escenario import ProductoCompra, cargar_escenario
+from comanda.compras.escenario import ProductoCompra, cargar_escenario, cargar_parametros
 from comanda.compras.estado import Estado
 from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, Trato, redactar
 from comanda.compras.propuesta import Propuesta
+from comanda.compras.revision import Cifras, Conteo, Revision, cifras, desvios
 from comanda.compras.simulador import simular
 from comanda.sinteticos import maestros, precios
 
@@ -56,20 +57,12 @@ class PedidoGuardado:
     mensaje: Mensaje | None = None                  # el aprobado
 
 
-@dataclass(frozen=True)
-class Conteo:
-    """Lo contado frente a lo que se creía, en milésimas."""
-
-    producto: str
-    contado: int
-    estimado: int
-
-
 class Fuente(Protocol):
     simulada: bool
     hoy: date
     estado: Estado
     unidades: Mapping[str, str]
+    piezas: Mapping[str, int]                           # producto -> lo que pesa una pieza, en milésimas
     ofertas: Mapping[str, Sequence[ProductoCompra]]
     sin_ficha: Sequence[str]
 
@@ -98,6 +91,9 @@ class Fuente(Protocol):
     def apuntar(self, nota_id: int, apuntes: Sequence[Apunte]) -> bool: ...
     def apuntes(self) -> list[Apunte]: ...
     def quitar_apunte(self, apunte_id: int) -> None: ...
+    def textos_pendientes(self) -> dict[str, dict[str, str]]: ...
+    def revision(self) -> Revision: ...
+    def cerrar_revision(self, cada_dias: int) -> None: ...
 
 
 def decisiones(estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int],
@@ -153,6 +149,8 @@ class FuenteFicticia:
     _tocados: dict[int, bool] = field(default_factory=dict)                # pedido -> si se aprobó sin tocar el texto
     _notas: dict[int, Entendido] = field(default_factory=dict)             # las que faltan por confirmar
     _apuntes: list[Apunte] = field(default_factory=list)
+    _conteos: dict[str, dict[date, Conteo]] = field(default_factory=dict)
+    _revision: tuple[date | None, int] = (None, 7)                         # la última y cada cuántos días
     _gastado: float = 0.0
     _ultimo_id: int = 0
 
@@ -168,8 +166,12 @@ class FuenteFicticia:
         # Y dos correos anteriores inventados con la misma frase, para que pregunte si la deja fija.
         self._correos = {"HVC": [(i, self._redactar("HVC", self.hoy, (), nota="Dejadlo en la cámara, por favor."))
                                  for i in (-2, -1)]}
+        # Y tres conteos anteriores inventados en los que siempre había menos aguacate de lo estimado.
+        self._conteos = {"aguacate": {self.hoy - timedelta(weeks=n): Conteo("aguacate", contado, 5000)
+                                      for n, contado in ((3, 3800), (2, 4000), (1, 3900))}}
         self._sin_apuntes = self.estado
         self.unidades = {n: p.unidad_base for n, p in maestros.productos().items()}
+        self.piezas = {n: round(kg * 1000) for n, kg in cargar_parametros()["pesa_una_pieza"].items()}
         self.ofertas = _ofertas_ficticias(origen.local.productos)
         self._referencias = {}
         for a in maestros.catalogo():
@@ -195,6 +197,8 @@ class FuenteFicticia:
         clave = (propuesta.proveedor, propuesta.entrega.real)
         vivo = self._pedidos.get(clave)
         if vivo and vivo.estado != "descartado":
+            if vivo.lineas != lineas:
+                raise EnvioNoPermitido("Ya hay otro pedido aprobado para esa entrega, con otras cantidades.")
             return vivo.id
         importe = sum(n * estado.local.productos[p].precio_formato for p, n in lineas.items())
         refs = {p: self.referencia(p, propuesta.proveedor) for p in lineas}
@@ -252,6 +256,8 @@ class FuenteFicticia:
     def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None:
         pedido = self._buscar(pedido_id)
         if pedido.estado in ("mensaje_aprobado", "enviado"):
+            if visto != pedido.mensaje:
+                raise EnvioNoPermitido("Ya hay otro mensaje aprobado para este pedido.")
             return
         if pedido.estado != "aprobado":
             raise EnvioNoPermitido("Falta aprobar el pedido.")
@@ -310,6 +316,10 @@ class FuenteFicticia:
         conteos = [Conteo(p, c, self.estado.hay(p)) for p, c in cantidades.items()]
         for c in conteos:
             self._sin_apuntes.estimada.confirmar(c.producto, c.contado, self.hoy)
+            if origen == "conteo":
+                suyos = self._conteos.setdefault(c.producto, {})
+                # Si se cuenta dos veces el mismo día, vale lo último contado frente a lo que se creía al principio.
+                suyos[self.hoy] = replace(suyos.get(self.hoy, c), contado=c.contado)
         self._rehacer()
         return conteos
 
@@ -335,3 +345,17 @@ class FuenteFicticia:
     def quitar_apunte(self, apunte_id: int) -> None:
         self._apuntes = [a for a in self._apuntes if a.id != apunte_id]
         self._rehacer()
+
+    def textos_pendientes(self) -> dict[str, dict[str, str]]:
+        return {p: t for p in self.estado.local.proveedores if (t := self.textos_por_aprender(p))}
+
+    def revision(self) -> Revision:
+        """En la demo no pasan los días: se mira todo lo que se ha hecho y no hay periodo anterior."""
+        ultima, cada_dias = self._revision
+        hechas = [d for ds in self._decisiones.values() for d in ds]
+        return Revision(self.hoy, ultima, cada_dias, cifras(hechas, [e.sin_tocar for e in self._enviados]), Cifras(),
+                        [d for d in hechas if d.propuesta != d.decidida],
+                        desvios({p: list(c.values()) for p, c in self._conteos.items()}))
+
+    def cerrar_revision(self, cada_dias: int) -> None:
+        self._revision = (self.hoy, cada_dias)

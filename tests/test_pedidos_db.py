@@ -58,17 +58,17 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
     with psycopg.connect(URL, row_factory=dict_row, autocommit=True) as c:
         c.execute("drop table dia_especial, existencia_confirmada; drop index pedido_vivo_unico")
         c.execute("alter table producto drop vida_util_dias, drop maximo_almacen, drop consumo_semana, "
-                  "drop coste_de_faltar")
+                  "drop coste_de_faltar, drop peso_pieza")
         c.execute("alter table pedido_linea drop producto_proveedor_id, drop cantidad_propuesta, drop motivo")
         c.execute("drop table mensaje, pedido_decision, ajuste_producto; "
                   "drop trigger pedido_enviado_con_mensaje on pedido; "
                   "drop function exigir_dos_aprobaciones, exigir_mensaje_enviado, huella_pedido")
-        c.execute("drop table apunte, nota_agente")
+        c.execute("drop table apunte, nota_agente, revision")
         c.execute("alter table proveedor drop contacto, drop saludo, drop despedida, drop texto_fijo, "
                   "drop textos_vistos")
         for _ in range(2):
             for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql",
-                      "011_notas_del_agente.sql"):
+                      "011_notas_del_agente.sql", "013_revision.sql", "014_peso_pieza.sql"):
                 c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
         assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes
@@ -86,7 +86,11 @@ def test_aprobar_guarda_lo_propuesto_y_lo_decidido_una_sola_vez(conn, fuente):
     p = _propuesta(fuente)
     propuesto = p.lineas[0].formatos
     primero = fuente.aprobar(fuente.estado, p, {"aguacate": propuesto - 2})
-    assert fuente.aprobar(fuente.estado, p, {"aguacate": propuesto}) == primero
+    assert fuente.aprobar(fuente.estado, p, {"aguacate": propuesto - 2}) == primero
+    with pytest.raises(EnvioNoPermitido):                   # otra cantidad no puede darse por aprobada en silencio
+        fuente.aprobar(fuente.estado, p, {"aguacate": propuesto})
+    with pytest.raises(EnvioNoPermitido):                   # ni un «no pedir» esconder un pedido vivo
+        fuente.descartar(p, "no hace falta")
     pedidos = conn.execute("select * from pedido").fetchall()
     assert [x["estado"] for x in pedidos] == ["aprobado"]
     linea = conn.execute("select * from pedido_linea").fetchone()
@@ -178,6 +182,8 @@ def test_con_las_dos_aprobaciones_se_marca_enviado_una_sola_vez(conn, fuente):
     assert [(e.proveedor, e.mensaje, e.canal) for e in fuente.enviados()] == [(HUERTA, pedido.mensaje, "manual")]
     assert fuente.pedido(HUERTA, pedido.entrega).estado == "enviado"
     fuente.aprobar_mensaje(pid, pedido.mensaje)
+    with pytest.raises(EnvioNoPermitido):
+        fuente.aprobar_mensaje(pid, replace(pedido.mensaje, destinatario="otro@prov.example"))
     assert conn.execute("select count(*) as n from mensaje").fetchone()["n"] == 1
     with pytest.raises(EnvioNoPermitido):
         fuente.anular(pid)
@@ -392,3 +398,55 @@ def test_dos_correos_iguales_se_proponen_y_la_propuesta_guarda_el_texto_de_antes
     assert fuente.textos_por_aprender(HUERTA) == {"nota": "En la cámara, por favor."}
     fuente.responder_textos(HUERTA, fuente.textos_por_aprender(HUERTA))
     assert fuente.textos_por_aprender(HUERTA) == {} and "cámara" in fuente.redactar(pedido).cuerpo
+
+
+def test_el_peso_de_una_pieza_sale_de_la_ficha(conn, fuente):
+    ficha = next(r for r in repo.fichas_producto(conn) if r["nombre"] == "aguacate")
+    valores = {k: ficha[k] for k in ("vida_util_dias", "maximo_almacen", "consumo_semana", "coste_de_faltar")}
+    repo.guardar_ficha_producto(conn, ficha["id"], **valores, peso_pieza=0.2)
+    fuente.recargar()
+    assert fuente.piezas == {"aguacate": 200}
+    e = _leer(fuente, "Quedan 10 aguacates",
+              ("corregir_existencia", {"producto": "aguacate", "cantidad": 10, "unidad": ""}))
+    assert [a.cantidad for a in e.apuntes] == [2000]
+
+
+# --- Revisión periódica ------------------------------------------------------------------------
+
+def test_la_revision_cuenta_lo_corregido_en_cada_periodo(conn, fuente):
+    assert fuente.revision().toca
+    _tres_semanas_pidiendo_mas(conn, fuente)             # la última, hace siete días: ya es el periodo anterior
+    r = fuente.revision()
+    assert (r.ahora.lineas, r.antes.lineas_iguales, r.antes.lineas) == (0, 0, 1)
+    p = _propuesta(fuente)
+    fuente.aprobar(fuente.estado, p, {"aguacate": p.lineas[0].formatos})
+    r = fuente.revision()
+    assert (r.ahora.lineas_iguales, r.ahora.lineas) == (1, 1) and not r.cambiadas
+    fuente.cerrar_revision(30)
+    r = fuente.revision()
+    assert (r.ultima, r.cada_dias, r.toca) == (fuente.hoy, 30, False)
+    assert "aguacate" not in fuente.sugerencias()        # la última línea se aprobó sin cambiar
+
+
+def test_la_revision_ve_los_correos_tocados_y_los_textos_por_contestar(conn, fuente):
+    for semana in range(2):
+        assert fuente.textos_pendientes() == {}
+        fuente.hoy += timedelta(days=6 * semana)
+        fuente.recargar()
+        pid, pedido = _aprobado(fuente)
+        fuente.aprobar_mensaje(pid, fuente.redactar(pedido, nota="En la cámara, por favor."))
+        fuente.marcar_enviado(pid)
+    assert fuente.textos_pendientes() == {HUERTA: {"nota": "En la cámara, por favor."}}
+    r = fuente.revision()
+    assert (r.ahora.correos_iguales, r.ahora.correos) == (0, 2)
+
+
+def test_la_revision_ensena_lo_que_falta_en_tres_conteos_seguidos(conn, fuente):
+    for _ in range(3):
+        assert fuente.revision().desvios == {}
+        fuente.hoy += timedelta(days=1)
+        fuente.recargar()
+        fuente.confirmar({"aguacate": 20000}, "correccion")
+        fuente.confirmar({"aguacate": 10000}, "conteo")
+        fuente.confirmar({"aguacate": 12000}, "conteo")  # se vuelve a contar: cuenta como uno solo
+    assert fuente.revision().desvios == {"aguacate": pytest.approx(-0.4)}

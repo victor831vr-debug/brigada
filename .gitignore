@@ -15,3 +15,7 @@ datos/privados/
 fotos/
 .streamlit/secrets.toml
 diagnostico/
+
+# Marca propia de quien despliega la aplicación (nombre, logos, colores): nunca en el repositorio.
+privado/
+marca*.zip

@@ -481,3 +481,158 @@ que se note).
 
 Consecuencias: solo aprende textos repetidos letra a letra. Si las correcciones se parecen pero no son iguales, no
 propone nada.
+
+## 029 · Cómo se pone a prueba el ahorro
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: el colchón del cálculo se eligió mirando los mismos años simulados con los que se midió el ahorro.
+
+Decisión:
+- El cálculo no se toca. El margen de cada encargado se elige en los dos años de ajuste y se deja fijo.
+- Se prueba con 30 años hechos con las ventas de Stuttgart en otro orden y con 9 años de ventas de una cadena de
+  panaderías, que no se habían usado. Se da el ahorro medio, entre qué valores cae y en cuántos años gana.
+- Casos difíciles: retrasos (1 de cada 10 entregas), líneas que no vienen (1 de cada 10, que llegan dos días
+  después o nunca), ocho festivos más, ocho días fuertes sin apuntar, compra un 30 % más cara, seis semanas
+  vendiendo un 30 % más o menos, contar peor, no contar, y varias cosas a la vez.
+- Se añade una referencia, un encargado cuidadoso que rehace sus medias cada noche.
+
+Alternativas: apartar semanas de la misma serie (no quedaban sin usar); inventar la demanda de prueba (las
+dificultades las elegiría quien programa el cálculo).
+
+Consecuencias: el ahorro frente a repetir el pedido o al nivel fijo se mantiene, pero es menor que en los años de
+ajuste. El cálculo sigue por detrás del encargado cuidadoso en un año normal. Las entregas incompletas que nadie
+repone son, con mucha diferencia, lo que más cuesta.
+
+## 030 · Una aprobación vale para lo que se veía, y lo que escribe otro se trata como texto
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: la persona aprueba sobre una pantalla que se vuelve a calcular a cada paso, y lo que aprueba viene en parte de
+documentos que escribe otra empresa.
+
+Decisión:
+- Cada pulsación guarda qué documento, pedido o mensaje había delante y qué había escrito la persona. Antes de hacer el
+  trabajo se compara. Si algo ha cambiado no se hace nada, se dice y se enseña lo nuevo para volver a pulsar.
+- También cuenta como cambio un aviso que aparece justo al pulsar: primero se ve y después se decide.
+- La pulsación sirve una sola vez y solo en el paso siguiente. Si se corta la conexión, hay que pulsar de nuevo.
+- Si ya hay un pedido o un mensaje aprobado y es distinto, se dice. No se da por aprobado el nuevo ni se cambia el otro.
+- Los textos leídos se guardan en una línea, sin caracteres invisibles y con un largo máximo, y en pantalla salen siempre
+  como texto. En la hoja de cálculo, uno que empieza como una fórmula lleva un apóstrofo delante.
+- Una cifra imposible (un descuento de más del 100 %, por ejemplo) no se guarda: queda vacía al leer y bloquea la
+  aprobación si la escribe la persona.
+- Una lectura que no sirve también anota lo que costó.
+
+Alternativas: aprobar siempre lo último calculado (más cómodo, pero la persona firma algo que no ha visto); bloquear el
+documento mientras alguien lo mira (obliga a gestionar bloqueos olvidados).
+
+Consecuencias: de vez en cuando hay que pulsar dos veces, sobre todo al corregir un número y pulsar sin salir del campo
+si aparece un aviso nuevo. La comparación protege de cambios y cortes, no de aprobar sin leer.
+
+## 031 · Una compra cuenta una sola vez y no cambia después
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: de una misma mercancía suelen llegar dos papeles, el albarán y la factura. Además, los formatos y los precios
+cambian con el tiempo, y de lo comprado salen las alertas, el consumo y los pedidos.
+
+Decisión:
+- Al aprobar una factura se ofrecen los albaranes sueltos del proveedor, con los que parecen suyos ya marcados: los que
+  cita o, si no cita ninguno, los que tienen todas sus líneas en ella. Al revés funciona igual. Enlaza la persona.
+- Con el enlace, lo que ya trae un albarán no vuelve a contar en la factura. Se mira producto a producto: si el albarán
+  no lleva precio, lo pone la factura. Esto afina la decisión 001, que descartaba la factura entera.
+- Cada línea guarda cuántos kg, litros o unidades traía su formato ese día. Cambiarlo hoy no toca las compras antiguas.
+- Un precio sospechoso (regla R4) no se usa para comparar los siguientes. Si se repite tres compras seguidas, pasa a ser
+  el precio normal.
+- Una devolución resta de lo recibido y no cuenta como precio. Un regalo a cero euros tampoco.
+
+Alternativas: enlazar sin preguntar (dos entregas iguales en la misma semana se confundirían); contar solo facturas (el
+almacén se enteraría a fin de mes).
+
+Consecuencias: si nadie marca el albarán, sigue contando dos veces. Una factura que cobra un precio distinto del albarán
+enseña la alerta al revisarla, pero en el historial queda el del albarán. La migración 012 rellena las líneas antiguas
+con el formato guardado hoy, porque el de entonces no se anotaba.
+
+## 032 · Límites de acceso, de gasto y de versiones
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: la aplicación maneja compras de un negocio y una clave que cuesta dinero, y su código es público.
+
+Decisión:
+- Cinco fallos de PIN cierran la entrada un minuto para todos. Cada fallo más dobla la espera, hasta una hora. Quien ya
+  ha entrado no nota nada.
+- Hay un tope de 1 $ al día en lecturas, que se puede cambiar. Al llegar, la foto se guarda y se puede rellenar a mano.
+  Las notas del agente tienen su propio tope (decisión 027).
+- Fuera del propio equipo, la conexión con la base va cifrada o no se abre.
+- `requirements.txt` fija la versión y la huella de cada dependencia. `pyproject.toml` solo dice los mínimos.
+- En cada cambio, GitHub pasa las pruebas con una base vacía y busca fallos conocidos en las dependencias. Lo repite cada
+  lunes. Dependabot propone las versiones nuevas y las fusiona una persona.
+- El informe de configuración se queda en el equipo. Antes se subía a una rama del repositorio.
+- La política de privacidad dice qué recibe cada servicio, también el que lee las fotos.
+
+Alternativas: usuarios con contraseña (hará falta si entra más gente; con una sola persona basta el PIN detrás del puerto
+privado); no fijar versiones (una publicación maliciosa entraría sola).
+
+Consecuencias: alguien que falle a propósito puede dejar fuera al dueño hasta una hora; reiniciar la aplicación lo
+arregla. El tope no cuenta una lectura cortada por la red, porque no se sabe lo que costó, así que conviene poner además
+un límite en la cuenta de la API. Para cambiar una dependencia hay que rehacer `requirements.txt` con el comando que
+lleva escrito en su cabecera.
+
+## 033 · Las correcciones se revisan juntas, cada semana al principio
+
+Fecha: 2026-12-22 · Estado: aceptada la revisión semanal y que se espacie después; los detalles, propuesta
+
+Contexto: las preguntas para aprender salían en mitad del pedido, justo cuando hay prisa por cerrarlo.
+
+Decisión:
+- Las preguntas sobre cantidades y correos esperan en una pestaña, junto a tres datos del periodo: líneas aprobadas sin
+  cambiar, correos enviados sin tocar y productos que no cuadran con el conteo. Los dos primeros se comparan con el
+  periodo anterior.
+- Al terminar se elige cuándo toca la siguiente: una semana, un mes o dos. En Pedidos solo se avisa si toca y hay algo
+  que mirar.
+- Un producto no cuadra si sus tres últimos conteos se desvían al menos un 15 % hacia el mismo lado. Se enseña, pero no
+  se propone ningún ajuste: cada conteo ya corrige la existencia, y ajustar otra vez contaría lo mismo dos veces.
+- Dar la revisión por hecha no contesta por nadie. Lo que quede sin responder sigue ahí.
+
+Alternativas: preguntar en cada pedido (se aprende unos días antes, pero interrumpe); ajustar solo cada semana (nadie
+vería por qué cambia una cantidad).
+
+Consecuencias: entre la tercera corrección y el ajuste puede pasar el tiempo que se haya elegido. Cuanto más se espacie
+la revisión, más se tarda en aprender.
+
+## 034 · Con qué situaciones se mide el agente, y contar por piezas
+
+Fecha: 2026-12-22 · Estado: aceptadas las situaciones; cómo se cuentan las piezas, propuesta
+
+Contexto: había 60 situaciones propuestas y hacía falta decidir cuáles valen y qué se espera de cada una.
+
+Decisión:
+- Se mide con 51. Las otras 9 se quedan como pruebas del circuito y no cuentan en el resultado.
+- Ante «quedan unos cuantos plátanos» se pregunta cuántos kilos o cuántas unidades, no solo cuántos kilos: en la
+  cocina la fruta se cuenta por piezas.
+- Para que esa respuesta sirva, la ficha de un producto por kg puede decir lo que pesa una pieza. La cuenta la hace el
+  código. Si la ficha no lo dice, se piden kilos.
+
+Alternativas: que el modelo suponga lo que pesa un plátano (no se podría comprobar ni repetir).
+
+Consecuencias: el peso es aproximado. En productos que se gastan poco no importa; en los demás lo corrige el conteo.
+
+## 037 · La marca de cada negocio va fuera del repositorio
+
+Fecha: 2026-12-22 · Estado: aceptada
+
+Contexto: la aplicación la usa un negocio con su propio nombre y estilo, y el repositorio y la demo son públicos con una
+marca ficticia.
+
+Decisión:
+- Nombre, logos, icono y tema se cargan de una carpeta. El repositorio trae la de Comanda (`app/marca`).
+- La marca propia va en `privado/marca`, ignorada por git. `python -m comanda.web` la usa si existe y pone a la vez los
+  logos y el tema, para que no se mezclen.
+- El estilo usa el tema de Streamlit y muy poco CSS. Ninguna pantalla cambia de funcionamiento.
+
+Alternativas: una rama privada con los colores (habría que rehacerla con cada cambio); variables de entorno con cada
+color (muchas y fáciles de dejar a medias).
+
+Consecuencias: la carpeta privada hay que copiarla a mano en cada Codespace nuevo. Los retoques de CSS dependen de
+nombres internos de Streamlit y se pueden perder al actualizarlo.

@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from comanda.precios.emparejar import Alias, Emparejamiento, ProductoRef
-from comanda.precios.reglas import Alerta, Observacion, Umbrales, evaluar
+from comanda.precios.reglas import Alerta, Observacion, Umbrales, evaluar, sin_sospechosos
+from comanda.textos import nombre_propio
 
 UNIDADES_BASE = ("kg", "l", "ud")
 
@@ -29,18 +30,22 @@ def alias(conn) -> list[Alias]:
 def crear_producto(conn, nombre: str, categoria: str, unidad_base: str) -> int:
     if unidad_base not in UNIDADES_BASE:
         raise ValueError(f"Unidad base desconocida: {unidad_base}")
-    fila = conn.execute("select id from producto where lower(nombre) = lower(%s)", (nombre.strip(),)).fetchone()
+    nombre = nombre_propio(nombre)
+    if not nombre:
+        raise ValueError("Falta el nombre del producto.")
+    fila = conn.execute("select id from producto where lower(nombre) = lower(%s)", (nombre,)).fetchone()
     if fila:
         return fila["id"]
     return conn.execute("insert into producto (nombre, categoria, unidad_base) values (%s, %s, %s) returning id",
-                        (nombre.strip(), categoria.strip() or "sin categoría", unidad_base)).fetchone()["id"]
+                        (nombre, nombre_propio(categoria) or "sin categoría", unidad_base)).fetchone()["id"]
 
 
 def guardar_emparejamientos(conn, doc_id: int, proveedor_id: int, emparejamientos: dict[int, Emparejamiento]) -> None:
     """Asigna producto a las líneas del documento (por orden, desde 1) y recuerda el alias del proveedor.
 
     El alias es la descripción tal como quedó en la línea. Si la persona aceptó la propuesta sin cambios,
-    suma una confirmación; si la cambió o es nuevo, queda con una.
+    suma una confirmación; si la cambió o es nuevo, queda con una. El factor se guarda también en la línea:
+    cambiar mañana el del alias no reescribe lo que se compró hoy.
     """
     for orden, e in emparejamientos.items():
         fila = conn.execute("select descripcion_original from linea where documento_id = %s and orden = %s",
@@ -48,8 +53,9 @@ def guardar_emparejamientos(conn, doc_id: int, proveedor_id: int, emparejamiento
         if not fila:
             continue
         nivel = "persona" if not e.sin_cambios else e.nivel_propuesto
-        conn.execute("update linea set producto_id = %s, emparejado_por = %s, es_oferta = %s "
-                     "where documento_id = %s and orden = %s", (e.producto_id, nivel, e.oferta, doc_id, orden))
+        conn.execute("update linea set producto_id = %s, factor_a_base = %s, emparejado_por = %s, es_oferta = %s "
+                     "where documento_id = %s and orden = %s",
+                     (e.producto_id, e.factor, nivel, e.oferta, doc_id, orden))
         conn.execute(
             "insert into producto_proveedor (producto_id, proveedor_id, nombre_en_documento, unidad_compra, "
             "factor_a_base, confirmaciones) values (%s, %s, %s, %s, %s, 1) "
@@ -65,19 +71,23 @@ def historial(conn, producto_id: int, proveedor_id: int, excluir_documento: int 
                         r["es_oferta"])
             for r in conn.execute(
                 "select fecha, precio_unidad_base, documento_id, es_oferta from precio_compra "
-                "where producto_id = %s and proveedor_id = %s and documento_id is distinct from %s",
+                "where producto_id = %s and proveedor_id = %s and documento_id is distinct from %s "
+                "order by fecha, documento_id, linea_orden",
                 (producto_id, proveedor_id, excluir_documento)).fetchall()]
 
 
 def otros_proveedores(conn, producto_id: int, proveedor_id: int, hasta: date, dias: int = 60) -> list[Observacion]:
-    """Última compra de cada otro proveedor del mismo producto en los últimos `dias`."""
-    return [Observacion(producto_id, r["proveedor_id"], r["fecha"], float(r["precio_unidad_base"]), r["documento_id"],
-                        r["es_oferta"])
-            for r in conn.execute(
-                "select distinct on (proveedor_id) proveedor_id, fecha, precio_unidad_base, documento_id, es_oferta "
-                "from precio_compra where producto_id = %s and proveedor_id <> %s and fecha between %s and %s "
-                "order by proveedor_id, fecha desc", (producto_id, proveedor_id, hasta - timedelta(days=dias),
-                                                      hasta)).fetchall()]
+    """Última compra fiable de cada otro proveedor del mismo producto en los últimos `dias`."""
+    por_proveedor: dict[int, list[Observacion]] = {}
+    for r in conn.execute(
+            "select proveedor_id, fecha, precio_unidad_base, documento_id, es_oferta from precio_compra "
+            "where producto_id = %s and proveedor_id <> %s and fecha <= %s order by fecha, documento_id, linea_orden",
+            (producto_id, proveedor_id, hasta)).fetchall():
+        por_proveedor.setdefault(r["proveedor_id"], []).append(Observacion(
+            producto_id, r["proveedor_id"], r["fecha"], float(r["precio_unidad_base"]), r["documento_id"],
+            r["es_oferta"]))
+    ultimas = [fiables[-1] for serie in por_proveedor.values() if (fiables := sin_sospechosos(serie))]
+    return [o for o in ultimas if o.fecha >= hasta - timedelta(days=dias)]
 
 
 def alertas_previas(conn, doc_id: int, proveedor_id: int, fecha: date,
