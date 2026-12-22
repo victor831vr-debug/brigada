@@ -27,7 +27,12 @@ create table producto (
     categoria             text not null,
     unidad_base           text not null check (unidad_base in ('kg', 'l', 'ud')),
     stock_minimo          numeric(12,3) not null default 0, -- en unidad base
-    alergenos             text[] not null default '{}'
+    alergenos             text[] not null default '{}',
+    -- Ficha para calcular el pedido, en unidad base. Vacío = sin rellenar todavía.
+    vida_util_dias        int check (vida_util_dias > 0),
+    maximo_almacen        numeric(12,3) check (maximo_almacen > 0),
+    consumo_semana        numeric(12,3) check (consumo_semana >= 0),
+    coste_de_faltar       numeric(12,4) check (coste_de_faltar >= 0)    -- € de margen perdido por unidad que falta
 );
 
 -- Cómo llama cada proveedor a cada producto y cómo se convierte a unidad base.
@@ -70,8 +75,35 @@ create table pedido_linea (
     producto_id           int not null references producto(id),
     cantidad              numeric(12,3) not null check (cantidad > 0),
     unidad_compra         text not null,
-    precio_estimado       numeric(12,4)
+    precio_estimado       numeric(12,4),
+    producto_proveedor_id int references producto_proveedor(id),
+    cantidad_propuesta    numeric(12,3),                    -- lo que salió del cálculo, antes de que nadie lo tocara
+    motivo                text
 );
+
+-- Un solo pedido vivo por proveedor y entrega: pulsar dos veces no crea dos.
+create unique index pedido_vivo_unico on pedido (proveedor_id, fecha_entrega_prevista)
+    where estado <> 'cancelado';
+
+create table dia_especial (
+    fecha                 date primary key,
+    tipo                  text not null check (tipo in ('festivo', 'cerrado', 'especial')),
+    nombre                text not null,
+    extra_pct             numeric(6,1) not null default 0   -- cuánto más se espera que un día así
+);
+
+-- Lo que una persona dijo que había al cerrar un día, y lo que se estimaba en ese momento.
+create table existencia_confirmada (
+    id                    serial primary key,
+    producto_id           int not null references producto(id),
+    fecha                 date not null,
+    cantidad              numeric(12,3) not null check (cantidad >= 0),
+    estimada              numeric(12,3),
+    origen                text not null check (origen in ('conteo', 'correccion', 'queda_poco')),
+    creado_en             timestamptz not null default now()
+);
+
+create index existencia_confirmada_idx on existencia_confirmada (producto_id, fecha);
 
 -- ---------------------------------------------------------------------------
 -- Documentos de compra: facturas (F) y albaranes (A) en una sola tabla.

@@ -30,7 +30,8 @@ tablas cerradas a la API pública de Supabase.
    `004_lectura_por_intento.sql` (guarda lo que leyó cada intento, para el acierto por campo) y
    `005_paginas.sql` (documentos de varias páginas) y
    `006_emparejamiento.sql` (productos por línea y enlace a la foto en los precios) y
-   `007_alertas_y_ofertas.sql` (alertas de precio guardadas y marca de oferta). Se pueden ejecutar más de una vez.
+   `007_alertas_y_ofertas.sql` (alertas de precio guardadas y marca de oferta) y
+   `008_pedidos.sql` (fichas para calcular pedidos, festivos y existencias confirmadas). Se pueden ejecutar más de una vez.
    `python -m comanda.comprobar` te dice cuál falta.
 3. No hace falta cargar datos ficticios. Los proveedores reales se crean desde la bandeja la
    primera vez que aparecen.

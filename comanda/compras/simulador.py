@@ -14,19 +14,22 @@ from math import ceil
 
 import numpy as np
 
+from comanda.compras.calculo import Calculo
 from comanda.compras.escenario import UN_DIA, Escenario
+from comanda.compras.estado import Estado
 from comanda.compras.existencias import Almacen, ConsumoPrevisto, ExistenciaEstimada
 from comanda.compras.formas import (
     DemandaConocida,
     Dia,
     Encargado,
     EncargadoCuidadoso,
+    Reglas,
     Repetir,
     Situacion,
     niveles_fijos,
 )
 
-FORMAS = ("repetir", "encargado", "encargado cuidadoso", "demanda conocida")
+FORMAS = ("repetir", "encargado", "encargado cuidadoso", "reglas", "demanda conocida")
 
 
 @dataclass(frozen=True)
@@ -47,6 +50,8 @@ class Resultado:
     valor_inicial: float                       # euros en el almacén al empezar a medir
     valor_final: float
     errores: list[ErrorEstimacion] = field(default_factory=list)
+    calculos: list[Calculo] = field(default_factory=list)   # solo de la forma «reglas»
+    estado: Estado | None = None               # solo si la simulación se paró antes de acabar
     completados: int = 0                       # pedidos ampliados para llegar al mínimo del proveedor
 
     @property
@@ -136,12 +141,15 @@ def _crear_forma(escenario: Escenario, forma: str, previas: list[Dia]):
         return Encargado(niveles_fijos(escenario, visto, p["margen_encargado"]))
     if forma == "encargado cuidadoso":
         return EncargadoCuidadoso(visto, p["margen_cuidadoso"])
+    if forma == "reglas":
+        return Reglas(p["variabilidad_diaria"])
     if forma == "demanda conocida":
         return DemandaConocida()
     raise ValueError(f"forma de pedir desconocida: {forma}")
 
 
-def simular(escenario: Escenario, forma: str) -> Resultado:
+def simular(escenario: Escenario, forma: str, hasta: date | None = None) -> Resultado:
+    """Pasa el año entero, o se para al cerrar el día `hasta` y deja su estado en el resultado."""
     p = escenario.parametros
     conf = p["confirmaciones"]
     productos = escenario.productos
@@ -156,13 +164,14 @@ def simular(escenario: Escenario, forma: str) -> Resultado:
         estimada.confirmado[prod] = fechas[0]
 
     # El azar solo decide las correcciones y no depende de la forma de pedir: todas ven el mismo.
-    azar = np.random.default_rng(p["semilla"]).random((len(fechas), len(productos), 3))
+    azar = np.random.default_rng(p["semilla"]).random((len(fechas), len(productos), 5))
     posicion = {prod: i for i, prod in enumerate(productos)}
 
     quien = Encargado(_niveles_escritos(escenario, p["margen_previo"]))
     resultado = Resultado(forma, escenario, [], 0.0, 0.0)
     diario = resultado.diario
     pensados: dict[tuple[str, date], dict[str, int]] = {}
+    por_dia: dict[str, list[float]] = defaultdict(list)
     por_llegar: dict[date, list[dict[str, int]]] = defaultdict(list)
 
     for i, hoy in enumerate(fechas):
@@ -187,8 +196,20 @@ def simular(escenario: Escenario, forma: str) -> Resultado:
                 ErrorEstimacion(hoy, prod, estimada.dias_sin_confirmar(prod, hoy),
                                 estimada.almacen.total(prod), almacen.total(prod), consumo.laborable(prod))
                 for prod in productos]
+        contado: dict[str, int] = {}
+        if conf["conteo_semanal"] and hoy.weekday() == 6:
+            for prod in productos:
+                desvio = conf["error_conteo"] * (2 * azar[i, posicion[prod], 4] - 1)
+                contado[prod] = round(almacen.total(prod) * (1 + desvio))
+                estimada.confirmar(prod, contado[prod], hoy)
+        if conf["queda_poco"]:
+            for prod in productos:
+                poco = consumo.laborable(prod)
+                if almacen.total(prod) < poco < estimada.almacen.total(prod) \
+                        and azar[i, posicion[prod], 3] < conf["probabilidad_queda_poco"]:
+                    estimada.confirmar(prod, round(poco / 2), hoy)
         for prod in estimada.por_confirmar(hoy, conf["maximo_por_noche"], conf["dias_sin_confirmar"]):
-            responde, falla, sentido = azar[i, posicion[prod]]
+            responde, falla, sentido, *_ = azar[i, posicion[prod]]
             if responde < conf["probabilidad_respuesta"]:
                 dicho = almacen.total(prod)
                 if falla < conf["probabilidad_error"]:
@@ -201,10 +222,12 @@ def simular(escenario: Escenario, forma: str) -> Resultado:
             for d in semana:
                 for prod, c in d.recibido.items():
                     total[prod] += c
-            consumo.cerrar_semana(dict(total), [d.fecha for d in semana])
+            consumo.cerrar_semana(total, [d.fecha for d in semana], contado)
 
         manana = hoy + UN_DIA
-        if manana > fechas[-1]:
+        if hoy == hasta:
+            resultado.estado = Estado(escenario, hoy, estimada, consumo, por_dia, p["variabilidad_diaria"])
+        if manana > fechas[-1] or hoy == hasta:
             break
         if manana == escenario.inicio_medido:
             quien = _crear_forma(escenario, forma, diario)
@@ -213,12 +236,15 @@ def simular(escenario: Escenario, forma: str) -> Resultado:
                 if entrega.real != manana:
                     continue
                 situacion = Situacion(escenario, hoy, proveedor, entrega, siguiente, diario, pensados,
-                                      estimada, consumo, almacen, quien.permisos)
+                                      estimada, consumo, por_dia, almacen, quien.permisos)
                 pensado = quien.pedir(situacion)
                 pedido, completado = ajustar_pedido(escenario, almacen, proveedor, pensado)
                 pensados[proveedor, entrega.prevista] = pensado
                 por_llegar[manana].append(pedido)
+                for prod, n in pedido.items():
+                    por_dia[prod].append(n * productos[prod].formato / len(situacion.dias_a_cubrir))
                 if completado and manana >= escenario.inicio_medido:
                     resultado.completados += 1
     resultado.valor_final = almacen.valor()
+    resultado.calculos = getattr(quien, "calculos", [])
     return resultado

@@ -1,0 +1,401 @@
+"""Pedidos: propuesta por proveedor con la primera aprobación, conteo semanal y «queda poco».
+
+Aprobar aquí no envía nada. Deja el pedido listo y enseña el borrador del mensaje.
+"""
+
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import streamlit as st
+from comun import boton_con_bloqueo, conexion, configurar, liberar
+
+from comanda.compras import repositorio
+from comanda.compras.escenario import DIAS_SEMANA
+from comanda.compras.fuentes import DIAS_DEMO, Conteo, FuenteFicticia
+from comanda.compras.propuesta import (
+    borrador,
+    cambios_de_proveedor,
+    cantidad,
+    compra,
+    dia_corto,
+    dia_largo,
+    por_confirmar,
+    proponer,
+)
+
+PASO = {"kg": 0.5, "l": 1.0, "ud": 1.0}
+
+
+def eur(x: float) -> str:
+    return f"{x:,.2f} €".replace(",", "·").replace(".", ",").replace("·", ".")
+
+
+def hecho(fuente, mensaje: str) -> None:
+    """Guarda y vuelve a dibujar. En la base hay que confirmar antes: volver a dibujar corta la transacción."""
+    if not fuente.simulada:
+        fuente.conn.commit()
+        fuente.conn.close()
+    st.session_state["_pedidos_aviso"] = mensaje
+    st.rerun()
+
+
+def elegir_fuente():
+    opciones = ["Mis datos", "Datos ficticios (demo)"]
+    origen = st.radio("Datos", opciones, index=1, horizontal=True)
+    if origen == opciones[0]:
+        return repositorio.FuenteReal(conexion(), datetime.now(ZoneInfo("Europe/Madrid")).date())
+    st.warning("**DATOS FICTICIOS.** Un restaurante simulado. Puedes tocar todo: no se guarda ni se envía nada.")
+    situacion = st.selectbox("Situación", list(DIAS_DEMO))
+    clave = f"_pedidos_demo_{situacion}"
+    if clave not in st.session_state:
+        with st.spinner("Preparando el restaurante ficticio…"):
+            st.session_state[clave] = FuenteFicticia(DIAS_DEMO[situacion])
+    if st.button("Empezar de nuevo", key=f"reiniciar_{situacion}"):
+        del st.session_state[clave]
+        st.session_state["_pedidos_cambios"] = {}
+        st.rerun()
+    return st.session_state[clave]
+
+
+# --------------------------------------------------------------------------- propuesta
+
+def con_cambios(fuente):
+    """El estado con los productos que la persona ha decidido pedir esta vez a otro proveedor."""
+    estado = fuente.estado
+    for producto, proveedor in st.session_state.setdefault("_pedidos_cambios", {}).items():
+        otro = next((o for o in fuente.ofertas.get(producto, ()) if o.proveedor == proveedor), None)
+        if otro:
+            estado = estado.con_proveedor(producto, otro)
+    return estado
+
+
+def texto_compra(fuente, proveedor: str, linea, n: int) -> str:
+    return compra(n, fuente.referencia(linea.producto, proveedor).unidad_compra, linea.formato,
+                  fuente.unidades[linea.producto])
+
+
+def fila(fuente, estado, propuesta, linea, etiqueta: str) -> int:
+    ref = fuente.referencia(linea.producto, propuesta.proveedor)
+    izquierda, derecha = st.columns([3, 1.3], vertical_alignment="top")
+    izquierda.markdown(f"**{linea.producto.capitalize()}** · {linea.motivo}")
+    n = derecha.number_input(
+        f"{etiqueta} {linea.producto} ({ref.unidad_compra})", min_value=0, step=1, value=linea.formatos,
+        # La clave lleva la propuesta: si una corrección la cambia, vuelve a salir la cantidad nueva.
+        key=f"n_{fuente.hoy}_{propuesta.proveedor}_{linea.producto}_{linea.formatos}", label_visibility="collapsed")
+    derecha.caption(f"{texto_compra(fuente, propuesta.proveedor, linea, n)} · {eur(n * linea.precio_formato)}")
+    if ref.dias_del_precio is not None and ref.dias_del_precio > 30:
+        izquierda.caption(f"⚠️ Precio de hace {ref.dias_del_precio} días.")
+    if n and n != linea.formatos:
+        cabe = estado.local.productos[linea.producto].maximo
+        if n * linea.formato + linea.calculo.hay > cabe + linea.calculo.gastara:
+            izquierda.caption("⚠️ Con esta cantidad no cabe en el almacén.")
+    return n
+
+
+def tarjeta(fuente, estado, proveedor: str) -> None:
+    propuesta = proponer(estado, proveedor, fuente.unidades)
+    if propuesta is None:
+        return
+    nombre = fuente.nombre_proveedor(proveedor)
+    with st.container(border=True):
+        st.subheader(nombre)
+        st.caption(f"Llega el {dia_largo(propuesta.entrega.real)}. El siguiente reparto es el "
+                   f"{dia_largo(propuesta.siguiente.real)}.")
+        guardado = fuente.pedido(proveedor, propuesta.entrega.real)
+        if guardado:
+            tarjeta_decidida(fuente, nombre, propuesta, guardado)
+            return
+
+        for c in cambios_de_proveedor(estado, propuesta, fuente.ofertas):
+            a, b = st.columns([3, 1.3])
+            a.info(f"**{c.producto.capitalize()}** sale {eur(c.ahorro)} más barato ({c.ahorro_pct:.0f} %) en "
+                   f"{fuente.nombre_proveedor(c.proveedor)}, que llega el {dia_corto(c.entrega)}.")
+            if b.button("Pedírselo esta vez", key=f"cambio_{c.producto}_{c.proveedor}"):
+                st.session_state["_pedidos_cambios"][c.producto] = c.proveedor
+                st.session_state.setdefault("_pedidos_abiertos", set()).add(c.proveedor)
+                st.rerun()
+
+        cantidades = {x.producto: fila(fuente, estado, propuesta, x, "Pedir") for x in propuesta.lineas}
+        if propuesta.sin_pedir:
+            nombres = ", ".join(x.producto for x in propuesta.sin_pedir)
+            st.markdown(f"**No se pide:** {nombres}.")
+            with st.expander("Ver por qué, o añadir algo"):
+                for x in propuesta.sin_pedir:
+                    cantidades[x.producto] = fila(fuente, estado, propuesta, x, "Añadir")
+
+        lineas = {x.producto: x for x in (*propuesta.lineas, *propuesta.sin_pedir)}
+        importe = sum(n * lineas[p].precio_formato for p, n in cantidades.items())
+        altas = [p for p, n in cantidades.items() if n * lineas[p].formato > lineas[p].calculo.tope]
+        confirmadas = [st.checkbox(f"Confirmo {p}: {texto_compra(fuente, proveedor, lineas[p], n)}. Es más de "
+                                   f"lo habitual (hasta {cantidad(lineas[p].calculo.tope, fuente.unidades[p])}).",
+                                   key=f"alta_{fuente.hoy}_{proveedor}_{p}_{n}")
+                       for p in altas for n in [cantidades[p]]]
+        st.markdown(f"**Total: {eur(importe)}** sin IVA")
+        if 0 < importe < propuesta.minimo:
+            st.warning(f"Faltan {eur(propuesta.minimo - importe)} para el pedido mínimo de {eur(propuesta.minimo)}.")
+        a, b = st.columns(2)
+        with a:
+            clave = f"aprobar_{fuente.hoy}_{proveedor}"
+            if boton_con_bloqueo("Aprobar pedido", clave, type="primary", use_container_width=True,
+                                 disabled=importe <= 0 or not all(confirmadas)):
+                try:
+                    fuente.aprobar(estado, propuesta, cantidades)
+                finally:
+                    liberar(clave)
+                hecho(fuente, f"Pedido de {nombre} aprobado. No se ha enviado nada.")
+        if b.button("No pedir esta vez", key=f"descartar_{fuente.hoy}_{proveedor}", use_container_width=True):
+            fuente.descartar(propuesta, "no se pide esta vez")
+            hecho(fuente, f"{nombre}: no se pide esta vez.")
+
+
+def tarjeta_decidida(fuente, nombre: str, propuesta, guardado) -> None:
+    if guardado.estado == "descartado":
+        st.info("Has decidido no pedir para esta entrega.")
+    else:
+        st.success(f"Pedido aprobado: {len(guardado.lineas)} productos, {eur(guardado.importe)} sin IVA.")
+        filas = []
+        for p, n in guardado.lineas.items():
+            ref = fuente.referencia(p, propuesta.proveedor)
+            filas.append((ref.nombre, n, ref.unidad_compra))
+        st.markdown("Borrador del mensaje:")
+        st.code(borrador(nombre, propuesta.entrega.real, filas), language=None, wrap_lines=True)
+        st.caption("Todavía no se envía desde aquí: la segunda aprobación y el envío llegan en la próxima entrega.")
+    if st.button("Cambiar", key=f"anular_{guardado.id}_{propuesta.proveedor}",
+                 help="Quita la aprobación y vuelve a proponer."):
+        fuente.anular(guardado.id)
+        hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.")
+
+
+def pestana_pedidos(fuente) -> None:
+    estado = con_cambios(fuente)
+    st.markdown(f"Con lo que quedará al cerrar el **{dia_largo(fuente.hoy)}**.")
+    if fuente.sin_ficha:
+        st.warning(f"{len(fuente.sin_ficha)} productos no entran en el cálculo porque les falta algún dato: "
+                   f"{', '.join(fuente.sin_ficha[:8])}{' y más' if len(fuente.sin_ficha) > 8 else ''}. "
+                   "Complétalos en **Fichas**.")
+    for p, aprendido, escrito in estado.consumos_dudosos():
+        unidad = fuente.unidades[p]
+        st.warning(f"**{p.capitalize()}**: según las compras se gastan {cantidad(aprendido, unidad)} por semana y en "
+                   f"su ficha pone {cantidad(escrito, unidad)}. Puede que falten albaranes por subir. El cálculo usa "
+                   "lo que dicen las compras.")
+    con_productos = {x.proveedor for x in estado.local.productos.values()}
+    proximas = {p: e[0].real for p in estado.local.proveedores if p in con_productos and (e := estado.proximas(p, 1))}
+    if not proximas:
+        st.info("Todavía no hay nada que calcular. Hacen falta productos con ficha, proveedores con sus días de "
+                "reparto y alguna compra aprobada en la **Bandeja**. Mientras, prueba la demo con datos ficticios.")
+        return
+    if not fuente.simulada and not repositorio.dias_especiales(fuente.conn, fuente.hoy):
+        st.info("No hay ningún festivo apuntado desde hoy. El cálculo tratará todos los días como normales, también "
+                "para los repartos. Apúntalos en **Fichas**.")
+    manana = fuente.hoy + timedelta(days=1)
+    abiertos = st.session_state.setdefault("_pedidos_abiertos", set())
+    toca = [p for p, d in proximas.items() if d == manana or p in abiertos]
+
+    propuestas = [x for p in toca if fuente.pedido(p, proximas[p]) is None
+                  and (x := proponer(estado, p, fuente.unidades))]
+    dudosos = por_confirmar(estado, propuestas)
+    if dudosos:
+        with st.expander(f"¿Cuadra lo que creemos que hay? {len(dudosos)} por mirar"):
+            st.caption("Son los que más cambiarían el pedido si la estimación falla. Corrige solo los que no cuadren.")
+            for p in dudosos:
+                unidad, dias = fuente.unidades[p], estado.dias_sin_confirmar(p)
+                a, b = st.columns([3, 1.3], vertical_alignment="bottom")
+                valor = a.number_input(f"{p.capitalize()} ({unidad}) · sin confirmar desde hace {dias} días",
+                                       min_value=0.0, step=PASO[unidad], value=round(estado.hay(p) / 1000, 1),
+                                       key=f"duda_{fuente.hoy}_{p}_{estado.hay(p)}")
+                if b.button("Es esto", key=f"duda_ok_{p}", use_container_width=True):
+                    fuente.confirmar({p: round(valor * 1000)}, "correccion")
+                    hecho(fuente, f"Anotado: {cantidad(round(valor * 1000), unidad)} de {p}.")
+    if not toca:
+        st.info("Mañana no reparte nadie, así que hoy no toca pedir.")
+    for p in toca:
+        tarjeta(fuente, estado, p)
+    resto = {p: d for p, d in proximas.items() if p not in toca}
+    if resto:
+        with st.expander("Los demás proveedores"):
+            for p, d in resto.items():
+                a, b = st.columns([3, 1.3], vertical_alignment="center")
+                a.write(f"**{fuente.nombre_proveedor(p)}** reparte el {dia_largo(d)}. "
+                        f"Se pide el {dia_corto(d - timedelta(days=1))}.")
+                if b.button("Preparar ya", key=f"abrir_{p}", use_container_width=True):
+                    abiertos.add(p)
+                    st.rerun()
+
+
+# --------------------------------------------------------------------------- queda poco
+
+def pestana_queda_poco(fuente) -> None:
+    st.write("Avisa en cuanto veas que algo se acaba. Se corrige lo que creemos que hay y se prepara el pedido, que "
+             "espera tu aprobación.")
+    productos = fuente.estado.local.productos
+    if not productos:
+        st.info("No hay productos con ficha.")
+        return
+    p = st.selectbox("Queda poco de…", sorted(productos), index=None, placeholder="Elige un producto")
+    if not p:
+        return
+    unidad = fuente.unidades[p]
+    diario = fuente.estado.consumo.laborable(p)
+    opciones = {"Nada": 0, f"Para medio día (unos {cantidad(round(diario / 2), unidad)})": round(diario / 2),
+                f"Para un día (unos {cantidad(round(diario), unidad)})": round(diario), "Otra cantidad": None}
+    elegida = st.radio("¿Cuánto quedará al cerrar hoy?", list(opciones))
+    hay = opciones[elegida]
+    if hay is None:
+        hay = round(1000 * st.number_input(f"Cantidad ({unidad})", min_value=0.0, step=PASO[unidad]))
+    if st.button("Preparar el pedido", type="primary"):
+        fuente.confirmar({p: hay}, "queda_poco")
+        proveedor = fuente.estado.local.productos[p].proveedor
+        st.session_state.setdefault("_pedidos_abiertos", set()).add(proveedor)
+        hecho(fuente, aviso_queda_poco(fuente, p, proveedor))
+
+
+def aviso_queda_poco(fuente, p: str, proveedor: str) -> str:
+    propuesta = proponer(fuente.estado, proveedor, fuente.unidades)
+    nombre = fuente.nombre_proveedor(proveedor)
+    if propuesta is None:
+        return f"Anotado, pero {nombre} no tiene próximas entregas."
+    linea = next(x for x in (*propuesta.lineas, *propuesta.sin_pedir) if x.producto == p)
+    llega = dia_corto(propuesta.entrega.real)
+    if fuente.pedido(proveedor, propuesta.entrega.real):
+        return (f"Anotado. El pedido a {nombre} para el {llega} ya está decidido: pulsa «Cambiar» en Pedidos si "
+                "quieres añadir más.")
+    if not linea.formatos:
+        return f"Anotado. Con lo que hay de {p} se llega a la entrega siguiente, así que no se pide."
+    texto = (f"Borrador listo en Pedidos: {p}, {texto_compra(fuente, proveedor, linea, linea.formatos)}, a "
+             f"{nombre}, para el {llega}.")
+    if (propuesta.entrega.real - fuente.hoy).days - 1 > linea.dias_que_dura:
+        texto += f" Ojo: se acabará antes de que llegue el {llega}."
+    return texto
+
+
+# --------------------------------------------------------------------------- conteo
+
+def pestana_conteo(fuente) -> None:
+    st.write("Una vez por semana, mejor el **domingo al cerrar**, cuenta lo que hay. Sirve para corregir lo que "
+             "creemos que queda y para ver cuánto se desvía.")
+    st.caption("No enseñamos nuestra estimación hasta que guardes, para que no influya. Deja vacío lo que no cuentes.")
+    productos = fuente.estado.local.productos
+    if not productos:
+        st.info("No hay productos con ficha.")
+        return
+    with st.form("conteo", border=False):
+        contado = {}
+        for proveedor in sorted({x.proveedor for x in productos.values()}):
+            st.markdown(f"**{fuente.nombre_proveedor(proveedor)}**")
+            for i, p in enumerate(sorted(p for p, x in productos.items() if x.proveedor == proveedor)):
+                if i % 2 == 0:       # una fila cada dos, para que en el móvil salgan en orden
+                    columnas = st.columns(2)
+                contado[p] = columnas[i % 2].number_input(
+                    f"{p.capitalize()} ({fuente.unidades[p]})", min_value=0.0, step=PASO[fuente.unidades[p]],
+                    value=None, key=f"conteo_{fuente.simulada}_{fuente.hoy}_{p}", placeholder="Sin contar")
+        guardar = st.form_submit_button("Guardar conteo", type="primary")
+    if guardar:
+        cantidades = {p: round(v * 1000) for p, v in contado.items() if v is not None}
+        if not cantidades:
+            st.warning("No has contado ningún producto.")
+        else:
+            st.session_state["_conteo"] = (fuente.simulada, fuente.hoy, fuente.confirmar(cantidades, "conteo"))
+            hecho(fuente, f"Conteo guardado: {len(cantidades)} productos corregidos.")
+    if (ultimo := st.session_state.get("_conteo")) and ultimo[:2] == (fuente.simulada, fuente.hoy):
+        comparacion(fuente, ultimo[2])
+
+
+def comparacion(fuente, conteos: list[Conteo]) -> None:
+    st.subheader("Contado frente a estimado")
+    productos = fuente.estado.local.productos
+    filas = [{"Producto": c.producto.capitalize(), "Contado": cantidad(c.contado, fuente.unidades[c.producto]),
+              "Estimado": cantidad(c.estimado, fuente.unidades[c.producto]),
+              "Diferencia (€)": round((c.contado - c.estimado) * productos[c.producto].coste, 2)} for c in conteos]
+    tabla = pd.DataFrame(filas).sort_values("Diferencia (€)", key=abs, ascending=False)
+    if raros := [c.producto for c in conteos if c.contado > productos[c.producto].maximo]:
+        st.warning(f"Revisa {', '.join(raros)}: has contado más de lo que cabe. Si es un error, cuéntalo otra vez.")
+    a, b = st.columns(2)
+    a.metric("Falta respecto a lo estimado", eur(-sum(f["Diferencia (€)"] for f in filas if f["Diferencia (€)"] < 0)))
+    b.metric("Sobra respecto a lo estimado", eur(sum(f["Diferencia (€)"] for f in filas if f["Diferencia (€)"] > 0)))
+    st.dataframe(tabla, hide_index=True, use_container_width=True)
+    st.caption("Si falta, se ha gastado o tirado más de lo previsto. El cálculo ya usa lo contado.")
+
+
+# --------------------------------------------------------------------------- fichas
+
+def pestana_fichas(fuente) -> None:
+    if fuente.simulada:
+        st.info("En la demo las fichas no se cambian. Con tus datos, aquí se rellena cuánto aguanta cada producto, "
+                "cuánto cabe, los días de reparto y los festivos.")
+        return
+    conn = fuente.conn
+    st.subheader("Productos")
+    st.caption("En kg, litros o unidades. «Gasto semanal» solo hace falta hasta tener cuatro semanas de compras. "
+               "«Margen perdido» es lo que se deja de ganar por cada kg, litro o unidad que falta; si no lo sabes, "
+               "déjalo vacío.")
+    antes = pd.DataFrame(repositorio.fichas_producto(conn),
+                         columns=["id", "nombre", "unidad_base", "vida_util_dias", "maximo_almacen",
+                                  "consumo_semana", "coste_de_faltar"])
+    numeros = ["vida_util_dias", "maximo_almacen", "consumo_semana", "coste_de_faltar"]
+    antes[numeros] = antes[numeros].astype(float)
+    despues = st.data_editor(antes, hide_index=True, use_container_width=True, key="fichas_producto",
+                             disabled=["nombre", "unidad_base"], column_config={
+                                 "id": None, "nombre": "Producto", "unidad_base": "Unidad",
+                                 "vida_util_dias": st.column_config.NumberColumn("Aguanta (días)", min_value=1, step=1),
+                                 "maximo_almacen": st.column_config.NumberColumn("Cabe como mucho", min_value=0.001),
+                                 "consumo_semana": st.column_config.NumberColumn("Gasto semanal", min_value=0.0),
+                                 "coste_de_faltar": st.column_config.NumberColumn("Margen perdido (€)", min_value=0.0)})
+    if st.button("Guardar productos"):
+        cambiadas = despues[(despues[numeros].fillna(-1) != antes[numeros].fillna(-1)).any(axis=1)]
+        for r in cambiadas.to_dict("records"):
+            valores = {c: None if pd.isna(r[c]) else r[c] for c in numeros}
+            if valores["vida_util_dias"] is not None:
+                valores["vida_util_dias"] = int(valores["vida_util_dias"])
+            repositorio.guardar_ficha_producto(conn, int(r["id"]), **valores)
+        hecho(fuente, f"Guardado: {len(cambiadas)} productos.")
+
+    st.subheader("Proveedores")
+    for r in repositorio.fichas_proveedor(conn):
+        with st.expander(r["nombre"] + ("" if r["dias_reparto"] else " · faltan sus días de reparto")):
+            dias = st.multiselect("Días de reparto", DIAS_SEMANA, default=r["dias_reparto"], key=f"dias_{r['id']}")
+            minimo = st.number_input("Pedido mínimo (€)", min_value=0.0, value=r["pedido_minimo"], key=f"min_{r['id']}")
+            if st.button("Guardar", key=f"guardar_prov_{r['id']}"):
+                repositorio.guardar_ficha_proveedor(conn, r["id"], dias, minimo)
+                hecho(fuente, f"{r['nombre']}: guardado.")
+
+    st.subheader("Festivos y días especiales")
+    for r in repositorio.dias_especiales(conn, fuente.hoy):
+        a, b = st.columns([3, 1.3], vertical_alignment="center")
+        extra = f", {r['extra_pct']:+.0f} %" if r["extra_pct"] else ""
+        a.write(f"{dia_largo(r['fecha'])} · {r['nombre']} ({r['tipo']}{extra})")
+        if b.button("Quitar", key=f"quitar_{r['fecha']}"):
+            repositorio.borrar_dia_especial(conn, r["fecha"])
+            hecho(fuente, "Día quitado.")
+    with st.form("dia_especial", clear_on_submit=True):
+        a, b = st.columns(2)
+        fecha = a.date_input("Fecha", value=fuente.hoy, format="DD/MM/YYYY")
+        tipo = b.selectbox("Tipo", ["festivo", "cerrado", "especial"])
+        nombre = a.text_input("Nombre", placeholder="Por ejemplo, grupo de 20")
+        extra = b.number_input("Cuánto más se espera (%)", value=0.0, step=5.0)
+        st.caption("Festivo: se vende como un fin de semana y no hay reparto. Cerrado: ni ventas ni reparto.")
+        if st.form_submit_button("Añadir día"):
+            repositorio.guardar_dia_especial(conn, fecha, tipo, nombre or tipo, extra)
+            hecho(fuente, "Día añadido.")
+
+
+# --------------------------------------------------------------------------- pantalla
+
+configurar("Pedidos")
+st.title("Pedidos")
+fuente = elegir_fuente()
+# El hueco está siempre, con aviso o sin él: si apareciera y desapareciera, las pestañas volverían a la primera.
+hueco = st.container()
+if aviso := st.session_state.pop("_pedidos_aviso", None):
+    hueco.success(aviso)
+pedidos, poco, conteo, fichas = st.tabs(["Pedidos", "Queda poco", "Conteo semanal", "Fichas"])
+with pedidos:
+    pestana_pedidos(fuente)
+with poco:
+    pestana_queda_poco(fuente)
+with conteo:
+    pestana_conteo(fuente)
+with fichas:
+    pestana_fichas(fuente)
+if not fuente.simulada:
+    fuente.conn.close()

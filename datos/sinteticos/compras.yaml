@@ -31,6 +31,13 @@ confirmaciones:
   probabilidad_respuesta: 0.6
   probabilidad_error: 0.05        # respuestas equivocadas a propósito
   error_relativo: 0.5             # el dato equivocado se desvía la mitad, arriba o abajo
+  conteo_semanal: true            # contar todo el almacén el domingo al cerrar
+  error_conteo: 0.1               # al contar se falla hasta un 10 %, arriba o abajo
+  queda_poco: true                # avisar cuando queda menos de un día y la estimación no lo sabe
+  probabilidad_queda_poco: 0.7
+
+# Cuánto se desvía un día de lo previsto. Fija el colchón del cálculo del pedido.
+variabilidad_diaria: 0.3
 
 # Raciones de un laborable medio y serie pública que mueve cada plato de un día a otro.
 platos:

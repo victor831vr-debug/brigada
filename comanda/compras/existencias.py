@@ -6,10 +6,10 @@ existencia estimada = último dato confirmado + recibido - consumo previsto
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date, timedelta
 
-from comanda.compras.escenario import Calendario, Escenario, ProductoCompra
+from comanda.compras.escenario import Calendario, Local, ProductoCompra
 
 
 class Almacen:
@@ -21,6 +21,10 @@ class Almacen:
 
     def total(self, producto: str) -> int:
         return sum(lote[1] for lote in self._lotes[producto])
+
+    def lotes(self, producto: str, desde: date) -> list[tuple[int, int]]:
+        """(días que sirve cada lote contando desde `desde`, cantidad)."""
+        return [(max(0, (ultimo - desde).days + 1), c) for ultimo, c in self._lotes[producto]]
 
     def valor(self) -> float:
         return sum(self.total(p) * x.coste for p, x in self.productos.items())
@@ -77,46 +81,57 @@ class Almacen:
 
 
 class ConsumoPrevisto:
-    """Lo que se espera gastar cada día, a partir de lo recibido y del calendario.
+    """Lo que se espera gastar cada día, a partir de lo recibido, los conteos y el calendario.
 
-    La media semanal recibida se reparte según el tipo de día. Las cuatro primeras semanas usan el
-    consumo escrito a mano; después, las últimas ocho semanas completas (o las que haya).
+    La media semanal se reparte según el tipo de día. Las cuatro primeras semanas usan el consumo
+    escrito a mano; después, las últimas ocho semanas completas (o las que haya). Entre dos conteos
+    seguidos se sabe lo que salió del almacén; sin ellos, solo lo que entró.
     """
 
     SEMANAS_MINIMAS = 4
     SEMANAS_VENTANA = 8
 
-    def __init__(self, escenario: Escenario):
-        self.escenario = escenario
-        self.calendario: Calendario = escenario.calendario
-        self._recibido: list[dict[str, int]] = []
+    def __init__(self, local: Local):
+        self.local = local
+        self.calendario: Calendario = local.calendario
+        self._usado: list[dict[str, int]] = []
         self._pesos: list[float] = []
+        self._conteo: Mapping[str, int] = {}
         self._por_peso = {p: x.consumo_semana_escrito / self.calendario.peso_semana
-                          for p, x in escenario.productos.items()}
+                          for p, x in local.productos.items()}
 
-    def cerrar_semana(self, recibido: dict[str, int], dias: list[date]) -> None:
-        self._recibido.append(recibido)
+    def cerrar_semana(self, recibido: Mapping[str, int], dias: list[date],
+                      conteo: Mapping[str, int] | None = None) -> None:
+        """`conteo`: lo contado al cerrar la semana, si alguien contó."""
+        usado = dict(recibido)
+        for p, hay in (conteo or {}).items():
+            if p in self._conteo:
+                usado[p] = max(0, self._conteo[p] + recibido.get(p, 0) - hay)
+        self._conteo = conteo or {}
+        self._usado.append(usado)
         self._pesos.append(sum(self.calendario.peso(d) for d in dias))
-        if len(self._recibido) >= self.SEMANAS_MINIMAS:
+        if len(self._usado) >= self.SEMANAS_MINIMAS:
             ventana = slice(-self.SEMANAS_VENTANA, None)
             peso = sum(self._pesos[ventana])
             for p in self._por_peso:
-                self._por_peso[p] = sum(r.get(p, 0) for r in self._recibido[ventana]) / peso
+                total = sum(u.get(p, 0) for u in self._usado[ventana])
+                if total and peso:      # sin movimientos en dos meses no se aprende nada nuevo
+                    self._por_peso[p] = total / peso
 
     def laborable(self, producto: str) -> float:
         return self._por_peso[producto]
 
     def del_dia(self, producto: str, dia: date) -> int:
-        grupo = self.escenario.gasto_grupo(dia).get(producto, 0)
+        grupo = self.local.gasto_extra(dia).get(producto, 0)
         return round(self._por_peso[producto] * self.calendario.peso(dia)) + grupo
 
 
 class ExistenciaEstimada:
     """Lleva la cuenta sin mirar el almacén. Una persona la corrige solo cuando no cuadra."""
 
-    def __init__(self, escenario: Escenario, consumo: ConsumoPrevisto):
+    def __init__(self, local: Local, consumo: ConsumoPrevisto):
         self.consumo = consumo
-        self.almacen = Almacen(escenario.productos)
+        self.almacen = Almacen(local.productos)
         self.confirmado: dict[str, date] = {}
 
     def confirmar(self, producto: str, cantidad: int, dia: date) -> None:

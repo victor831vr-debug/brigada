@@ -13,7 +13,9 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from math import ceil
 
+from comanda.compras.calculo import Calculo, calcular
 from comanda.compras.escenario import DIAS_SEMANA, UN_DIA, Entrega, Escenario
+from comanda.compras.estado import Estado
 from comanda.compras.existencias import Almacen, ConsumoPrevisto, ExistenciaEstimada
 
 
@@ -48,6 +50,7 @@ class Situacion:
     pensados: Mapping[tuple[str, date], dict[str, int]]
     estimada: ExistenciaEstimada
     consumo: ConsumoPrevisto
+    por_dia: Mapping[str, list[float]]                       # lo pedido otras veces, por día cubierto
     _almacen: Almacen
     _permisos: frozenset[str]
 
@@ -85,7 +88,7 @@ class Encargado:
     def pedir(self, s: Situacion) -> dict[str, int]:
         pedido = {}
         for p in s.productos:
-            grupos = sum(s.escenario.gasto_grupo(d).get(p, 0) for d in s.dias_a_cubrir)
+            grupos = sum(s.escenario.gasto_extra(d).get(p, 0) for d in s.dias_a_cubrir)
             falta = self.niveles[p] + grupos - s.almacen.total(p)
             pedido[p] = max(0, ceil(falta / s.escenario.productos[p].formato))
         return pedido
@@ -109,7 +112,7 @@ class EncargadoCuidadoso:
         pedido = {}
         for p in s.productos:
             normal = sum(self.por_dia_semana[d.weekday()][p] for d in s.dias_a_cubrir)
-            grupos = sum(s.escenario.gasto_grupo(d).get(p, 0) for d in s.dias_a_cubrir)
+            grupos = sum(s.escenario.gasto_extra(d).get(p, 0) for d in s.dias_a_cubrir)
             falta = normal * (1 + self.margen) + grupos - s.almacen.total(p)
             pedido[p] = max(0, ceil(falta / s.escenario.productos[p].formato))
         return pedido
@@ -133,6 +136,26 @@ class Repetir:
         hasta = prevista + timedelta(days=len(s.dias_a_cubrir))
         tramo = [d for d in s.diario if prevista <= d.fecha < hasta]
         return {p: anterior[p] + any(p in d.agotados for d in tramo) for p in s.productos}
+
+
+class Reglas:
+    """El cálculo del agente, sin modelo: existencia estimada, consumo previsto, colchón y almacén."""
+
+    nombre = "reglas"
+    permisos = frozenset()
+
+    def __init__(self, variabilidad: float):
+        self.variabilidad = variabilidad
+        self.calculos: list[Calculo] = []
+
+    def pedir(self, s: Situacion) -> dict[str, int]:
+        estado = Estado(s.escenario, s.hoy, s.estimada, s.consumo, s.por_dia, self.variabilidad)
+        pedido = {}
+        for p in s.productos:
+            c = calcular(estado.datos(p, s.entrega, s.siguiente))
+            self.calculos.append(c)
+            pedido[p] = c.formatos
+        return pedido
 
 
 class DemandaConocida:
