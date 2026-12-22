@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import unicodedata
-from datetime import date
+from collections.abc import Sequence
+from datetime import date, timedelta
 from typing import Any
 
 import psycopg
@@ -28,6 +29,13 @@ def _exigir_pendiente(conn, doc_id: int) -> None:
 
 class DocumentoDuplicado(Exception):
     """Ya existe un documento validado de ese proveedor con el mismo tipo y número."""
+
+
+class EnlaceNoPosible(Exception):
+    """El albarán o la factura que se quería enlazar ha cambiado mientras tanto."""
+
+
+MARGEN_FACTURA = timedelta(days=100)     # una factura a mes vencido, con holgura
 
 
 def _norm(texto: str | None) -> str:
@@ -92,6 +100,13 @@ def _registrar_intento(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -
          lectura.tokens_salida, round(lectura.coste_usd, 6), "leida" if lectura.documento else "fallo",
          lectura.error, lectura.documento.tipo if lectura.documento else None,
          Jsonb(lectura.documento.model_dump()) if lectura.documento else None))
+
+
+def gastado_hoy(conn) -> float:
+    """Dólares gastados hoy en leer documentos, según la hora de Madrid."""
+    return conn.execute(
+        "select coalesce(sum(coste_usd), 0)::float as g from lectura_intento where (creado_en at time zone "
+        "'Europe/Madrid')::date = (now() at time zone 'Europe/Madrid')::date").fetchone()["g"]
 
 
 def intentos(conn, doc_id: int) -> list[dict]:
@@ -225,6 +240,52 @@ def candidatos_duplicado(conn, proveedor_id: int | None, tipo: str, excluir_id: 
     return docs
 
 
+_LINEAS = ("select descripcion_original as descripcion, cantidad::float as cantidad, albaran_numero from linea "
+           "where documento_id = %s order by orden")
+
+
+def albaranes_sueltos(conn, proveedor_id: int | None, fecha: date | None) -> list[dict]:
+    """Albaranes del proveedor, aprobados o pendientes, que podrían ir en una factura de esa fecha."""
+    if not proveedor_id or not fecha:
+        return []
+    docs = conn.execute(
+        "select id, numero, fecha, estado from documento_compra where tipo = 'A' and proveedor_id = %s "
+        "and factura_id is null and estado in ('validado', 'pendiente') and numero is not null "
+        "and fecha between %s and %s order by fecha, id",
+        (proveedor_id, fecha - MARGEN_FACTURA, fecha + timedelta(days=7))).fetchall()
+    return [{**d, "lineas": conn.execute(_LINEAS, (d["id"],)).fetchall()} for d in docs]
+
+
+def facturas_posibles(conn, proveedor_id: int | None, fecha: date | None) -> list[dict]:
+    """Facturas ya aprobadas que podrían incluir un albarán de esa fecha, sin las líneas de los ya enlazados."""
+    if not proveedor_id or not fecha:
+        return []
+    docs = conn.execute(
+        "select d.id, d.numero, d.fecha, (select a.decision -> 'documento' -> 'albaranes_referenciados' "
+        "from aprobacion a where a.tipo = 'documento' and a.entidad_id = d.id order by a.id desc limit 1) as citados "
+        "from documento_compra d where d.tipo = 'F' and d.proveedor_id = %s and d.estado = 'validado' "
+        "and d.fecha between %s and %s order by d.fecha, d.id",
+        (proveedor_id, fecha - timedelta(days=7), fecha + MARGEN_FACTURA)).fetchall()
+    for d in docs:
+        d["citados"] = d["citados"] or []
+        d["lineas"] = conn.execute(_LINEAS, (d["id"],)).fetchall()
+        d["enlazadas"] = conn.execute(
+            "select l.descripcion_original as descripcion, l.cantidad::float as cantidad from linea l "
+            "join documento_compra a on a.id = l.documento_id where a.factura_id = %s", (d["id"],)).fetchall()
+    return docs
+
+
+def _enlazar(conn, factura_id: int, albaran_id: int) -> None:
+    """Solo entre documentos aprobados del mismo proveedor, y un albarán no cambia de factura sin querer."""
+    if conn.execute(
+            "update documento_compra a set factura_id = f.id from documento_compra f where f.id = %s and a.id = %s "
+            "and f.tipo = 'F' and a.tipo = 'A' and f.estado = 'validado' and a.estado = 'validado' "
+            "and a.proveedor_id = f.proveedor_id and a.factura_id is null returning a.id",
+            (factura_id, albaran_id)).fetchone() is None:
+        raise EnlaceNoPosible("El albarán y la factura ya no se pueden enlazar: uno de los dos ha cambiado. No se ha "
+                              "guardado nada; míralo y vuelve a aprobar.")
+
+
 def misma_foto(conn, sha: str, excluir_id: int) -> list[dict]:
     return conn.execute(
         "select id, estado from documento_compra where foto_sha256 = %s and id <> %s and estado <> 'rechazado'",
@@ -232,8 +293,12 @@ def misma_foto(conn, sha: str, excluir_id: int) -> list[dict]:
 
 
 def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidido_por: str = "usuario",
-            emparejamientos: dict | None = None) -> list[str]:
-    """Valida el documento con la versión corregida por la persona. Devuelve los campos que cambió."""
+            emparejamientos: dict | None = None, albaranes: Sequence[int] = (),
+            factura_id: int | None = None) -> list[str]:
+    """Valida el documento con la versión corregida por la persona. Devuelve los campos que cambió.
+
+    `albaranes`: los que agrupa esta factura. `factura_id`: la que ya incluye este albarán.
+    """
     if final.tipo not in ("F", "A"):
         raise ValueError("Solo las facturas y los albaranes pueden aprobarse; el resto se archiva.")
     _exigir_pendiente(conn, doc_id)
@@ -258,6 +323,10 @@ def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidid
         raise DocumentoDuplicado(f"Ya existe la {final.tipo} {final.numero} de ese proveedor.") from exc
     conn.execute("delete from linea where documento_id = %s", (doc_id,))
     _insertar_lineas(conn, doc_id, final.lineas)
+    for albaran_id in albaranes:
+        _enlazar(conn, doc_id, albaran_id)
+    if factura_id is not None:
+        _enlazar(conn, factura_id, doc_id)
     if emparejamientos:
         from comanda.precios import repositorio as precios
 

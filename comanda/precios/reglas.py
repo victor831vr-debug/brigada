@@ -8,6 +8,8 @@ Las reglas y sus umbrales iniciales salen de las decisiones de Victor (DECISIONE
 - R2 subida acumulada: subida de 10 % o más frente al precio de hace 90 días (crítico).
 - R3 proveedor caro: otro proveedor vende el mismo producto un 10 % más barato (informativo).
 - R4 precio sospechoso: a más de 3 veces o menos de un tercio de la mediana (error de unidad o de lectura).
+  Una compra así no se usa para comparar las siguientes, salvo que se repita tres veces seguidas: entonces es el
+  precio nuevo.
 - Si el precio anterior estaba marcado como oferta o prueba, la subida se avisa igualmente pero se dice.
 - Un producto sin historial (primera compra) no genera nada.
 """
@@ -32,6 +34,7 @@ class Umbrales:
     caro_pct: float = 10.0           # R3
     ventana_caro_dias: int = 60
     sospechoso_factor: float = 3.0   # R4
+    seguidas_para_creer: int = 3     # R4: compras parecidas seguidas para dar por bueno un nivel de precio nuevo
     ruido_abs: float = 0.001         # € por unidad base: por debajo no es una variación real (redondeos)
 
 
@@ -66,6 +69,28 @@ def _pct(nuevo: float, ref: float) -> float:
     return (nuevo / ref - 1) * 100
 
 
+def _raro(precio: float, mediana: float, factor: float) -> bool:
+    return precio > mediana * factor or precio < mediana / factor
+
+
+def sin_sospechosos(serie: list[Observacion], umbrales: Umbrales | None = None) -> list[Observacion]:
+    """La serie, en orden de fecha, sin los precios sospechosos (R4) respecto a los anteriores."""
+    umbrales = umbrales or Umbrales()
+    buenas: list[Observacion] = []
+    raras: list[Observacion] = []      # las últimas seguidas que no encajan
+    for o in sorted(serie, key=lambda o: o.fecha):
+        if not buenas or not _raro(o.precio, statistics.median(b.precio for b in buenas), umbrales.sospechoso_factor):
+            buenas.append(o)
+            raras = []
+            continue
+        if raras and _raro(o.precio, statistics.median(r.precio for r in raras), umbrales.sospechoso_factor):
+            raras = []
+        raras.append(o)
+        if len(raras) >= umbrales.seguidas_para_creer:
+            buenas, raras = raras, []
+    return buenas
+
+
 def evaluar(nueva: Observacion, historial: list[Observacion], otros: list[Observacion] | None = None,
             umbrales: Umbrales | None = None) -> list[Alerta]:
     """Alertas de una compra nueva.
@@ -76,12 +101,12 @@ def evaluar(nueva: Observacion, historial: list[Observacion], otros: list[Observ
     (R3, informativa) o, en exclusiva, una de precio sospechoso (R4).
     """
     umbrales = umbrales or Umbrales()
-    previas = sorted((o for o in historial if o.fecha <= nueva.fecha), key=lambda o: o.fecha)
+    previas = sin_sospechosos([o for o in historial if o.fecha <= nueva.fecha], umbrales)
     if not previas:  # primera compra: no hay con qué comparar
         return []
 
     mediana = statistics.median(o.precio for o in previas)
-    if nueva.precio > mediana * umbrales.sospechoso_factor or nueva.precio < mediana / umbrales.sospechoso_factor:
+    if _raro(nueva.precio, mediana, umbrales.sospechoso_factor):
         return [Alerta(
             "sospechoso", ("R4",), nueva.producto_id, nueva.proveedor_id, nueva.documento_id, nueva.fecha,
             nueva.precio, mediana, _pct(nueva.precio, mediana),

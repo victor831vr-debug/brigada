@@ -42,7 +42,7 @@ git clone https://github.com/victor831vr-debug/brigada.git && cd brigada
 
 # 2. Entorno virtual y dependencias
 python -m venv .venv && source .venv/bin/activate      # en Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements.txt && pip install --no-deps -e .
 
 # 3. Comprobar que todo funciona (no necesita clave ni base de datos)
 pytest
@@ -114,6 +114,7 @@ Necesitas un Postgres 15 o superior con el esquema cargado. Dos caminos:
 | `COMANDA_PIN` | PIN de acceso a la app (obligatorio) |
 | `ANTHROPIC_API_KEY` | Lectura real con Claude. Sin ella, la app arranca en **modo demo** |
 | `COMANDA_LECTOR` | `claude` o `demo`; por defecto, `claude` si hay clave y `demo` si no |
+| `COMANDA_TOPE_DIA_USD` | Gasto máximo al día en lecturas, en dólares (por defecto, 1). Al llegar, la foto se guarda sin leer |
 | `COMANDA_FOTOS` | Carpeta de las copias locales de fotos (por defecto `fotos/`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcionales. Activan la copia a Google Drive; guía en [docs/google-drive.md](docs/google-drive.md) |
 
@@ -124,9 +125,9 @@ En local, copia `.env.example` a `.env`.
 ### 3. Comprobar y arrancar
 
 ```bash
-pip install -e ".[dev]"
+pip install --require-hashes -r requirements.txt && pip install --no-deps -e .
 python -m comanda.comprobar        # revisa variables, conexión y esquema; no muestra ningún valor
-python -m comanda.comprobar --guardar   # igual, y sube un informe sin datos sensibles a la rama «diagnostico»
+python -m comanda.comprobar --guardar   # igual, y guarda un informe sin datos sensibles en este equipo
 streamlit run app/Capturar.py
 ```
 

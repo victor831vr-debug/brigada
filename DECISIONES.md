@@ -487,6 +487,56 @@ documento mientras alguien lo mira (obliga a gestionar bloqueos olvidados).
 Consecuencias: de vez en cuando hay que pulsar dos veces, sobre todo al corregir un número y pulsar sin salir del campo
 si aparece un aviso nuevo. La comparación protege de cambios y cortes, no de aprobar sin leer.
 
+## 031 · Una compra cuenta una sola vez y no cambia después
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: de una misma mercancía suelen llegar dos papeles, el albarán y la factura. Además, los formatos y los precios
+cambian con el tiempo, y de lo comprado salen las alertas, el consumo y los pedidos.
+
+Decisión:
+- Al aprobar una factura se ofrecen los albaranes sueltos del proveedor, con los que parecen suyos ya marcados: los que
+  cita o, si no cita ninguno, los que tienen todas sus líneas en ella. Al revés funciona igual. Enlaza la persona.
+- Con el enlace, lo que ya trae un albarán no vuelve a contar en la factura. Se mira producto a producto: si el albarán
+  no lleva precio, lo pone la factura. Esto afina la decisión 001, que descartaba la factura entera.
+- Cada línea guarda cuántos kg, litros o unidades traía su formato ese día. Cambiarlo hoy no toca las compras antiguas.
+- Un precio sospechoso (regla R4) no se usa para comparar los siguientes. Si se repite tres compras seguidas, pasa a ser
+  el precio normal.
+- Una devolución resta de lo recibido y no cuenta como precio. Un regalo a cero euros tampoco.
+
+Alternativas: enlazar sin preguntar (dos entregas iguales en la misma semana se confundirían); contar solo facturas (el
+almacén se enteraría a fin de mes).
+
+Consecuencias: si nadie marca el albarán, sigue contando dos veces. Una factura que cobra un precio distinto del albarán
+enseña la alerta al revisarla, pero en el historial queda el del albarán. La migración 012 rellena las líneas antiguas
+con el formato guardado hoy, porque el de entonces no se anotaba.
+
+## 032 · Límites de acceso, de gasto y de versiones
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: la aplicación maneja compras de un negocio y una clave que cuesta dinero, y su código es público.
+
+Decisión:
+- Cinco fallos de PIN cierran la entrada un minuto para todos. Cada fallo más dobla la espera, hasta una hora. Quien ya
+  ha entrado no nota nada.
+- Hay un tope de 1 $ al día en lecturas, que se puede cambiar. Al llegar, la foto se guarda y se puede rellenar a mano.
+  Las notas del agente tienen su propio tope (decisión 027).
+- Fuera del propio equipo, la conexión con la base va cifrada o no se abre.
+- `requirements.txt` fija la versión y la huella de cada dependencia. `pyproject.toml` solo dice los mínimos.
+- En cada cambio, GitHub pasa las pruebas con una base vacía y busca fallos conocidos en las dependencias. Lo repite cada
+  lunes. Dependabot propone las versiones nuevas y las fusiona una persona.
+- El informe de configuración se queda en el equipo. Antes se subía a una rama del repositorio.
+- La política de privacidad dice qué recibe cada servicio, también el que lee las fotos.
+
+Alternativas: usuarios con contraseña (hará falta si entra más gente; con una sola persona basta el PIN detrás del puerto
+privado); no fijar versiones (una publicación maliciosa entraría sola).
+
+Consecuencias: alguien que falle a propósito puede dejar fuera al dueño hasta una hora; reiniciar la aplicación lo
+arregla. El tope no cuenta una lectura cortada por la red, porque no se sabe lo que costó, así que conviene poner además
+un límite en la cuenta de la API. Para cambiar una dependencia hay que rehacer `requirements.txt` con el comando que
+lleva escrito en su cabecera.
+
 ## 033 · Las correcciones se revisan juntas, cada semana al principio
 
 Fecha: 2026-12-22 · Estado: aceptada la revisión semanal y que se espacie después; los detalles, propuesta

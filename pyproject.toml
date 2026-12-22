@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Orquestador de operaciones para un restaurante de brunch, con IA aplicada y humano en el bucle"
 readme = "README.md"
 requires-python = ">=3.11"
+# Aquí van los mínimos. Las versiones exactas que se instalan están en requirements.txt, con su huella.
 dependencies = [
     "anthropic>=2.22",
     "pydantic>=2.7",
@@ -22,7 +23,7 @@ app = [
     "requests>=2.31",
     "pypdfium2>=4",
 ]
-dev = ["pytest>=8", "ruff>=0.6", "comanda[app]"]
+dev = ["pytest>=8", "ruff>=0.6", "pip-audit>=2.9", "comanda[app]"]
 
 [build-system]
 requires = ["setuptools>=68"]
