@@ -24,17 +24,8 @@ tablas cerradas a la API pública de Supabase.
 
 1. En el proyecto, abre **SQL Editor** → **New query**.
 2. Pega el contenido de `comanda/db/schema.sql` y pulsa **Run**.
-   Si ya habías ejecutado una versión anterior del esquema, no la repitas: ejecuta, en este orden,
-   las migraciones que te falten de `comanda/db/migraciones/`: `002_credenciales.sql` (token de Drive) y
-   `003_metricas_y_tipos.sql` (métricas, presupuestos y archivado) y
-   `004_lectura_por_intento.sql` (guarda lo que leyó cada intento, para el acierto por campo) y
-   `005_paginas.sql` (documentos de varias páginas) y
-   `006_emparejamiento.sql` (productos por línea y enlace a la foto en los precios) y
-   `007_alertas_y_ofertas.sql` (alertas de precio guardadas y marca de oferta),
-   `008_pedidos.sql` (fichas para calcular pedidos, festivos y existencias confirmadas) y
-   `009_mensajes.sql` (mensaje al proveedor, segunda aprobación y cambios de cantidad). Se pueden ejecutar más de
-   una vez.
-   `python -m comanda.comprobar` te dice cuál falta.
+   Si ya habías ejecutado una versión anterior del esquema, no la repitas: aplica solo las migraciones
+   (apartado siguiente).
 3. No hace falta cargar datos ficticios. Los proveedores reales se crean desde la bandeja la
    primera vez que aparecen.
 
@@ -94,3 +85,17 @@ te dice qué pegar: `cat diagnostico/ultima.txt`.
 
 La app marca como reales (`es_simulado = false`) los documentos capturados. Esa base es privada y
 no pertenece al repositorio: ahí no se sube ni una foto ni un dato de proveedor real.
+
+## Aplicar migraciones
+
+Cuando el código cambia la base, el cambio llega como un archivo en `comanda/db/migraciones/`. Desde la
+terminal del Codespace:
+
+```bash
+git checkout main && git pull      # trae el código y las migraciones nuevas
+python -m comanda.migrar           # enseña el SQL pendiente y pide confirmación
+```
+
+No hay que copiar nada. El comando usa el secreto `DATABASE_URL`, no cambia nada hasta que escribes `si`,
+aplica cada archivo entero o nada y anota en la tabla `migracion_aplicada` qué se aplicó y cuándo. La primera
+vez reconoce las migraciones que ya pegaste a mano y solo las anota.

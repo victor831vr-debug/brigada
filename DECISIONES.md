@@ -378,6 +378,25 @@ coste sube un 37 % en un año y un 35 % en el otro. Preguntando sube un 3 % y un
 Consecuencias: aprender no abarata el pedido por sí solo. Con una persona que mira el almacén, el coste sube un 5 %
 un año y baja un 7 % el otro, y las líneas que cambia bajan del 48 % al 34 % y del 51 % al 42 %.
 
+## 024 · Las migraciones se aplican con un comando que pide confirmación
+
+Fecha: 2026-12-22 · Estado: aceptada la idea; los detalles, propuesta
+
+Contexto: cada cambio de la base exigía copiar SQL y pegarlo en Supabase. Se quiere evitar sin perder el control
+sobre lo que se ejecuta.
+
+Decisión:
+- `python -m comanda.migrar` lo ejecuta una persona. Enseña el SQL, pide escribir «si» y aplica cada archivo en
+  una transacción: entero o nada. Si uno falla, no se intentan los siguientes.
+- La tabla `migracion_aplicada` guarda nombre y fecha.
+- Las migraciones 002 a 009, pegadas a mano, se reconocen por lo que crean y se anotan sin ejecutarlas. Desde la
+  010 solo cuenta lo anotado, así que cada una debe poder ejecutarse más de una vez.
+
+Alternativas: aplicarlas solas al arrancar la app (nadie ve el SQL antes); dar la conexión a un asistente
+(acceso directo a datos reales); Alembic o la herramienta de Supabase (más piezas para pocos archivos).
+
+Consecuencias: no hay marcha atrás automática. Deshacer un cambio pide otra migración.
+
 ## 025 · Qué puede escribir la persona en el correo
 
 Fecha: 2026-12-22 · Estado: aceptada la idea; los detalles, propuesta

@@ -100,6 +100,7 @@ aprobar; los demás se archivan aparte y nunca entran en costes ni en precios.
 Necesitas un Postgres 15 o superior con el esquema cargado. Dos caminos:
 
 - **Supabase** (el de uso real): sigue [docs/supabase.md](docs/supabase.md).
+- **Migraciones** (base ya creada): `python -m comanda.migrar` enseña el SQL pendiente y pide confirmación.
 - **Postgres local** (para probar): `createdb comanda && psql comanda -f comanda/db/schema.sql`.
 
 ### 2. Variables de entorno
