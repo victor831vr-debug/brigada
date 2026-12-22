@@ -759,3 +759,17 @@ Alternativas: un ajuste por negocio para elegir IVA o IGIC (una pantalla más); 
 aviso).
 
 Consecuencias: si cambian los tipos hay que actualizar la lista.
+
+## 042 · Con descuento en euros, se guarda el neto
+
+Fecha: 2026-12-22 · Estado: propuesta, sin medir con el modelo
+
+Contexto: hay facturas que dan el descuento en euros, en filas aparte, y el neto por unidades sueltas. El lector
+devolvía el bruto.
+
+Decisión: en ese caso importe y precio son netos, y la cantidad son las unidades sueltas. Con descuento en % no cambia
+nada (004). Se mide con 6 documentos ficticios (`python eval/medir_lectura.py --conjunto descuentos`).
+
+Alternativas: conservar las cajas y calcular el precio neto en el código (haría falta guardar el descuento en euros).
+
+Consecuencias: el precio de ese proveedor se sigue por unidad, no por caja.

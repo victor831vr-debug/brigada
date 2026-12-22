@@ -1,0 +1,70 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/D/706",
+  "fecha": "2026-11-03",
+  "fecha_vencimiento": "2026-12-03",
+  "base_imponible": 1187.76,
+  "total_iva": 68.9,
+  "total": 1256.66,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "BACON AHUMADO TIRAS",
+      "cantidad": 24.0,
+      "unidad": "ud",
+      "precio_unitario": 4.87,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 116.88,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 24.0,
+      "unidad": "ud",
+      "precio_unitario": 20.73,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 497.52,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 2.04,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 24.48,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 36.0,
+      "unidad": "ud",
+      "precio_unitario": 6.66,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 239.76,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 96.0,
+      "unidad": "ud",
+      "precio_unitario": 3.22,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 309.12,
+      "albaran_numero": null
+    }
+  ],
+  "id": "des06",
+  "imagen": "imagenes/des06.jpg",
+  "paginas": [],
+  "plantilla": "filas",
+  "variante": "descuento_en_euros",
+  "es_simulado": true
+}

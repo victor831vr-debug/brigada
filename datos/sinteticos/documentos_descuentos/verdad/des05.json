@@ -1,0 +1,50 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Obrador Trigo Fino S.L.",
+  "proveedor_cif": "B00000303",
+  "numero": "OTF/D/705",
+  "fecha": "2026-12-08",
+  "fecha_vencimiento": "2027-01-07",
+  "base_imponible": 99.36,
+  "total_iva": 5.24,
+  "total": 104.6,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Pan de molde brioche",
+      "cantidad": 24.0,
+      "unidad": "ud",
+      "precio_unitario": 1.94,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 46.56,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Brioche individual",
+      "cantidad": 96.0,
+      "unidad": "ud",
+      "precio_unitario": 0.33,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 31.68,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Croissant mantequilla",
+      "cantidad": 48.0,
+      "unidad": "ud",
+      "precio_unitario": 0.44,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 21.12,
+      "albaran_numero": null
+    }
+  ],
+  "id": "des05",
+  "imagen": "imagenes/des05.jpg",
+  "paginas": [],
+  "plantilla": "filas",
+  "variante": "descuento_en_euros",
+  "es_simulado": true
+}
