@@ -230,7 +230,11 @@ python eval/medir_agente.py                # con ANTHROPIC_API_KEY: cada situaci
 claras y ambiguas, incidencias, límites de compra, intentos de manipulación y fallos técnicos. Una persona ha elegido
 51 y ha corregido lo que esperaba de una: 36 dependen del modelo y se miden con este script, y las otras 15 son pruebas
 automáticas. Una situación solo se supera si acierta los cambios exactos todas las veces: apuntar algo de más también es
-fallar. Todavía no hay ninguna medición con el modelo de verdad.
+fallar.
+
+Primera medición, con Haiku 5.5: 31 de 36 situaciones superadas, 98 de 108 intentos bien y 0,0012 $ por nota. No hizo
+caso a ninguno de los intentos de manipulación. Detalle:
+[medición de referencia](eval/resultados/2026-12-22_agente_referencia.md).
 
 ## Principios
 

@@ -13,11 +13,10 @@ export default function ({ parentElement, data }) {
     const boton = parentElement.querySelector("button"), aviso = parentElement.querySelector("span");
     const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
     const cuadro = () => document.querySelector(`.st-key-${data.cuadro} textarea`);
-    let voz = null, enElEquipo = false;
+    let voz = null;
 
-    // Si el navegador ya puede hacerlo sin mandar la voz fuera, se le pide así.
-    Reconocedor?.available?.({ langs: [data.idioma], processLocally: true })
-        .then((r) => { enElEquipo = r === "available"; }).catch(() => {});
+    // No se pregunta si puede hacerlo sin salir del equipo (`available`): en los Chromium que no traen ese servicio
+    // la consulta cierra la página entera.
 
     function escribir(texto) {
         const c = cuadro();
@@ -44,7 +43,6 @@ export default function ({ parentElement, data }) {
         voz.lang = data.idioma;
         voz.interimResults = true;
         voz.continuous = !/Android/i.test(navigator.userAgent);     // en Android repite lo dicho si no para sola
-        if (enElEquipo) voz.processLocally = true;
         voz.onresult = (e) => escribir(antes + Array.from(e.results, (r) => r[0].transcript.trim()).join(" "));
         voz.onerror = (e) => { aviso.textContent = FALLOS[e.error] ?? SIN_DICTADO; };
         voz.onend = () => { parado(); cuadro()?.focus(); };
