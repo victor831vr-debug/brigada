@@ -15,7 +15,15 @@ from comanda.compras import repositorio
 from comanda.compras.aprender import MOTIVOS, RESPUESTAS
 from comanda.compras.escenario import DIAS_SEMANA
 from comanda.compras.fuentes import DIAS_DEMO, Conteo, FuenteFicticia
-from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido
+from comanda.compras.mensaje import (
+    DESPEDIDA,
+    DESPEDIDA_MAXIMA,
+    NOTA_MAXIMA,
+    SALUDO_MAXIMO,
+    EnvioNoPermitido,
+    Trato,
+    parece_una_cantidad,
+)
 from comanda.compras.propuesta import (
     cambios_de_proveedor,
     cantidad,
@@ -223,22 +231,49 @@ def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
         hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.")
 
 
+def textos_del_mensaje(fuente, guardado, clave: str):
+    """El mensaje con lo que escriba la persona, y si quiere el mismo saludo y despedida la próxima vez."""
+    base = fuente.redactar(guardado)
+    with st.expander("Cambiar el texto"):
+        st.caption("La fecha, los productos y las cantidades salen del pedido aprobado. Para cambiarlos, pulsa "
+                   "«Cambiar».")
+        saludo = st.text_input("Saludo", value=base.saludo, max_chars=SALUDO_MAXIMO, key=f"saludo_{clave}")
+        nota = st.text_area("Texto después del pedido (opcional)", max_chars=NOTA_MAXIMA, height=80,
+                            key=f"nota_{clave}")
+        despedida = st.text_area("Despedida", value=base.despedida, max_chars=DESPEDIDA_MAXIMA, height=120,
+                                 key=f"despedida_{clave}")
+        mensaje = fuente.redactar(guardado, saludo=saludo, nota=nota, despedida=despedida)
+        recordar = (mensaje.saludo, mensaje.despedida) != (base.saludo, base.despedida) and st.checkbox(
+            "Usar este saludo y esta despedida siempre con este proveedor", key=f"recordar_{clave}")
+    if any(map(parece_una_cantidad, (mensaje.saludo, mensaje.nota, mensaje.despedida))):
+        st.warning("Parece que has escrito una cantidad en el texto. No cuenta como pedido: si quieres pedir más o "
+                   "menos, pulsa «Cambiar» y corrige la línea.")
+    return mensaje, recordar
+
+
+def aprobar_texto(fuente, guardado, mensaje, recordar: bool) -> bool:
+    if not intentar(fuente, fuente.aprobar_mensaje, guardado.id, mensaje):
+        return False
+    if recordar:
+        fuente.recordar_textos(guardado.proveedor, mensaje)
+    return True
+
+
 def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
     clave = f"mensaje_{guardado.id}_{guardado.proveedor}"
     aprobado = guardado.estado == "mensaje_aprobado"
     if aprobado:
-        mensaje = guardado.mensaje
+        mensaje, recordar = guardado.mensaje, False
         st.success("2 de 2 · Mensaje aprobado. Todavía no se ha enviado.")
     else:
-        nota = st.text_input("Nota para el proveedor (opcional)", max_chars=NOTA_MAXIMA, key=f"nota_{clave}")
-        mensaje = fuente.redactar(guardado, nota)
+        mensaje, recordar = textos_del_mensaje(fuente, guardado, clave)
     st.markdown(f"**Para:** {direccion(mensaje)}  \n**Asunto:** {mensaje.asunto}")
     st.code(mensaje.cuerpo, language=None, wrap_lines=True)
 
     if fuente.simulada:
         if boton_con_bloqueo("Enviar (simulado)", clave, type="primary"):
             try:
-                bien = intentar(fuente, fuente.aprobar_mensaje, guardado.id, mensaje) \
+                bien = aprobar_texto(fuente, guardado, mensaje, recordar) \
                     and intentar(fuente, fuente.marcar_enviado, guardado.id)
             finally:
                 liberar(clave)
@@ -248,7 +283,7 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
         st.caption("Aprobarlo no lo envía. Después lo copias y lo mandas tú, por correo o por WhatsApp.")
         if boton_con_bloqueo("Aprobar mensaje", clave, type="primary"):
             try:
-                bien = intentar(fuente, fuente.aprobar_mensaje, guardado.id, mensaje)
+                bien = aprobar_texto(fuente, guardado, mensaje, recordar)
             finally:
                 liberar(clave)
             if bien:
@@ -473,9 +508,16 @@ def pestana_fichas(fuente) -> None:
             dias = st.multiselect("Días de reparto", DIAS_SEMANA, default=r["dias_reparto"], key=f"dias_{r['id']}")
             minimo = st.number_input("Pedido mínimo (€)", min_value=0.0, value=r["pedido_minimo"], key=f"min_{r['id']}")
             correo = st.text_input("Correo para pedidos", value=r["email_pedidos"] or "", key=f"correo_{r['id']}")
+            contacto = st.text_input("Persona de contacto", value=r["contacto"], max_chars=SALUDO_MAXIMO,
+                                     key=f"contacto_{r['id']}", help="Solo el nombre: el correo empieza por «Hola, …».")
+            saludo = st.text_input("Saludo", value=r["saludo"], max_chars=SALUDO_MAXIMO, key=f"saludo_ficha_{r['id']}",
+                                   placeholder=Trato(contacto).general(r["nombre"]))
+            despedida = st.text_area("Despedida", value=r["despedida"], max_chars=DESPEDIDA_MAXIMA, height=120,
+                                     key=f"despedida_ficha_{r['id']}", placeholder=DESPEDIDA)
             if st.button("Guardar", key=f"guardar_prov_{r['id']}"):
                 try:
-                    repositorio.guardar_ficha_proveedor(conn, r["id"], dias, minimo, correo)
+                    repositorio.guardar_ficha_proveedor(conn, r["id"], dias, minimo, correo,
+                                                        Trato(contacto, saludo, despedida))
                 except ValueError as e:
                     st.error(str(e))
                 else:
