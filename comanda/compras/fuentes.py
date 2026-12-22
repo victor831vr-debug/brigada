@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from statistics import median
 from typing import Protocol
@@ -23,6 +23,7 @@ from comanda.compras.escenario import ProductoCompra, cargar_escenario
 from comanda.compras.estado import Estado
 from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, Trato, redactar
 from comanda.compras.propuesta import Propuesta
+from comanda.compras.revision import Cifras, Conteo, Revision, cifras, desvios
 from comanda.compras.simulador import simular
 from comanda.sinteticos import maestros, precios
 
@@ -54,15 +55,6 @@ class PedidoGuardado:
     importe: float = 0.0
     filas: tuple[tuple[str, int, str], ...] = ()    # (nombre del proveedor, formatos, unidad): lo que va en el mensaje
     mensaje: Mensaje | None = None                  # el aprobado
-
-
-@dataclass(frozen=True)
-class Conteo:
-    """Lo contado frente a lo que se creía, en milésimas."""
-
-    producto: str
-    contado: int
-    estimado: int
 
 
 class Fuente(Protocol):
@@ -98,6 +90,9 @@ class Fuente(Protocol):
     def apuntar(self, nota_id: int, apuntes: Sequence[Apunte]) -> bool: ...
     def apuntes(self) -> list[Apunte]: ...
     def quitar_apunte(self, apunte_id: int) -> None: ...
+    def textos_pendientes(self) -> dict[str, dict[str, str]]: ...
+    def revision(self) -> Revision: ...
+    def cerrar_revision(self, cada_dias: int) -> None: ...
 
 
 def decisiones(estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int],
@@ -153,6 +148,8 @@ class FuenteFicticia:
     _tocados: dict[int, bool] = field(default_factory=dict)                # pedido -> si se aprobó sin tocar el texto
     _notas: dict[int, Entendido] = field(default_factory=dict)             # las que faltan por confirmar
     _apuntes: list[Apunte] = field(default_factory=list)
+    _conteos: dict[str, dict[date, Conteo]] = field(default_factory=dict)
+    _revision: tuple[date | None, int] = (None, 7)                         # la última y cada cuántos días
     _gastado: float = 0.0
     _ultimo_id: int = 0
 
@@ -168,6 +165,9 @@ class FuenteFicticia:
         # Y dos correos anteriores inventados con la misma frase, para que pregunte si la deja fija.
         self._correos = {"HVC": [(i, self._redactar("HVC", self.hoy, (), nota="Dejadlo en la cámara, por favor."))
                                  for i in (-2, -1)]}
+        # Y tres conteos anteriores inventados en los que siempre había menos aguacate de lo estimado.
+        self._conteos = {"aguacate": {self.hoy - timedelta(weeks=n): Conteo("aguacate", contado, 5000)
+                                      for n, contado in ((3, 3800), (2, 4000), (1, 3900))}}
         self._sin_apuntes = self.estado
         self.unidades = {n: p.unidad_base for n, p in maestros.productos().items()}
         self.ofertas = _ofertas_ficticias(origen.local.productos)
@@ -314,6 +314,10 @@ class FuenteFicticia:
         conteos = [Conteo(p, c, self.estado.hay(p)) for p, c in cantidades.items()]
         for c in conteos:
             self._sin_apuntes.estimada.confirmar(c.producto, c.contado, self.hoy)
+            if origen == "conteo":
+                suyos = self._conteos.setdefault(c.producto, {})
+                # Si se cuenta dos veces el mismo día, vale lo último contado frente a lo que se creía al principio.
+                suyos[self.hoy] = replace(suyos.get(self.hoy, c), contado=c.contado)
         self._rehacer()
         return conteos
 
@@ -339,3 +343,17 @@ class FuenteFicticia:
     def quitar_apunte(self, apunte_id: int) -> None:
         self._apuntes = [a for a in self._apuntes if a.id != apunte_id]
         self._rehacer()
+
+    def textos_pendientes(self) -> dict[str, dict[str, str]]:
+        return {p: t for p in self.estado.local.proveedores if (t := self.textos_por_aprender(p))}
+
+    def revision(self) -> Revision:
+        """En la demo no pasan los días: se mira todo lo que se ha hecho y no hay periodo anterior."""
+        ultima, cada_dias = self._revision
+        hechas = [d for ds in self._decisiones.values() for d in ds]
+        return Revision(self.hoy, ultima, cada_dias, cifras(hechas, [e.sin_tocar for e in self._enviados]), Cifras(),
+                        [d for d in hechas if d.propuesta != d.decidida],
+                        desvios({p: list(c.values()) for p, c in self._conteos.items()}))
+
+    def cerrar_revision(self, cada_dias: int) -> None:
+        self._revision = (self.hoy, cada_dias)

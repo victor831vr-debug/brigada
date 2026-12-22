@@ -487,6 +487,28 @@ documento mientras alguien lo mira (obliga a gestionar bloqueos olvidados).
 Consecuencias: de vez en cuando hay que pulsar dos veces, sobre todo al corregir un número y pulsar sin salir del campo
 si aparece un aviso nuevo. La comparación protege de cambios y cortes, no de aprobar sin leer.
 
+## 033 · Las correcciones se revisan juntas, cada semana al principio
+
+Fecha: 2026-12-22 · Estado: aceptada la revisión semanal y que se espacie después; los detalles, propuesta
+
+Contexto: las preguntas para aprender salían en mitad del pedido, justo cuando hay prisa por cerrarlo.
+
+Decisión:
+- Las preguntas sobre cantidades y correos esperan en una pestaña, junto a tres datos del periodo: líneas aprobadas sin
+  cambiar, correos enviados sin tocar y productos que no cuadran con el conteo. Los dos primeros se comparan con el
+  periodo anterior.
+- Al terminar se elige cuándo toca la siguiente: una semana, un mes o dos. En Pedidos solo se avisa si toca y hay algo
+  que mirar.
+- Un producto no cuadra si sus tres últimos conteos se desvían al menos un 15 % hacia el mismo lado. Se enseña, pero no
+  se propone ningún ajuste: cada conteo ya corrige la existencia, y ajustar otra vez contaría lo mismo dos veces.
+- Dar la revisión por hecha no contesta por nadie. Lo que quede sin responder sigue ahí.
+
+Alternativas: preguntar en cada pedido (se aprende unos días antes, pero interrumpe); ajustar solo cada semana (nadie
+vería por qué cambia una cantidad).
+
+Consecuencias: entre la tercera corrección y el ajuste puede pasar el tiempo que se haya elegido. Cuanto más se espacie
+la revisión, más se tarda en aprender.
+
 ## 034 · La marca de cada negocio va fuera del repositorio
 
 Fecha: 2026-12-22 · Estado: aceptada
