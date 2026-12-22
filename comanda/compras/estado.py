@@ -53,6 +53,19 @@ class Estado:
                 return n - 1
         return maximo
 
+    def consumos_dudosos(self) -> list[tuple[str, int, int]]:
+        """(producto, gasto semanal según las compras, el escrito en su ficha) si uno dobla al otro.
+
+        Suele querer decir que faltan albaranes por subir: el cálculo pediría de menos sin avisar.
+        """
+        dudosos = []
+        for p, x in self.local.productos.items():
+            aprendido = round(self.consumo.laborable(p) * self.local.calendario.peso_semana)
+            escrito = x.consumo_semana_escrito
+            if escrito and not 0.5 <= aprendido / escrito <= 2:
+                dudosos.append((p, aprendido, escrito))
+        return dudosos
+
     def con_proveedor(self, producto: str, otro: ProductoCompra) -> Estado:
         """El mismo estado, pero comprando ese producto a otro proveedor."""
         local = replace(self.local, productos={**self.local.productos, producto: otro})

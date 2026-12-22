@@ -1,0 +1,272 @@
+"""Pedidos, existencias confirmadas y fichas en la base de datos."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+
+from psycopg.types.json import Jsonb
+
+from comanda.compras.escenario import DIAS_SEMANA, UN_DIA, Calendario, Local, ProductoCompra, cargar_parametros
+from comanda.compras.estado import Estado, Movimiento, reconstruir
+from comanda.compras.fuentes import Conteo, PedidoGuardado, Referencia
+from comanda.compras.propuesta import Propuesta
+
+SEMANAS_DE_HISTORIA = 26
+DIAS_PARA_APRENDER = 28
+COBERTURA_SIN_MARGEN = 9.0      # sin margen conocido, faltar cuesta 9 veces el producto: se cubre el 90 %
+
+
+@dataclass(frozen=True)
+class _Proveedor:
+    nombre: str
+    dias_reparto: tuple[str, ...]
+    pedido_minimo: float
+
+
+@dataclass
+class FuenteReal:
+    """Los datos de la base, leídos al abrir. Los proveedores y los productos se identifican por su nombre."""
+
+    conn: object
+    hoy: date
+    simulada: bool = False
+    estado: Estado = field(init=False)
+
+    def __post_init__(self):
+        self.recargar()
+
+    def recargar(self) -> None:
+        p = cargar_parametros()
+        desde = self.hoy - timedelta(weeks=SEMANAS_DE_HISTORIA)
+        fichas = {r["nombre"]: r for r in self.conn.execute("select * from producto order by nombre").fetchall()}
+        provs = {r["nombre"]: r for r in self.conn.execute("select * from proveedor order by nombre").fetchall()}
+        self._ids = {n: r["id"] for n, r in fichas.items()}
+        self._prov_ids = {n: r["id"] for n, r in provs.items()}
+        self.unidades = {n: r["unidad_base"] for n, r in fichas.items()}
+        movimientos = _movimientos(self.conn, desde, self.hoy)
+
+        proveedores = {n: _Proveedor(n, tuple(r["dias_reparto"]), float(r["pedido_minimo"]))
+                       for n, r in provs.items() if r["dias_reparto"]}
+        self._referencias: dict[tuple[str, str], Referencia] = {}
+        self._alias: dict[tuple[str, str], int] = {}
+        productos: dict[str, ProductoCompra] = {}
+        self.ofertas: dict[str, list[ProductoCompra]] = {}
+        coste: dict[str, float] = {}
+        self.sin_ficha = []
+        primera = {}
+        for m in movimientos:
+            if m.origen == "recibido":
+                primera.setdefault(m.producto, m.fecha)
+        for r in _alias(self.conn, self.hoy):     # la compra más reciente primero: es el proveedor habitual
+            nombre, prov = r["producto"], r["proveedor"]
+            if (nombre, prov) in self._referencias:
+                continue
+            f = fichas[nombre]
+            antiguo = primera.get(nombre, self.hoy) <= self.hoy - timedelta(days=DIAS_PARA_APRENDER)
+            completa = f["vida_util_dias"] and f["maximo_almacen"] and (f["consumo_semana"] is not None or antiguo)
+            if not completa or prov not in proveedores or r["precio"] is None:
+                continue
+            x = ProductoCompra(nombre, prov, round(float(r["factor"]) * 1000), round(float(r["precio"]), 4),
+                               f["vida_util_dias"], round(float(f["maximo_almacen"]) * 1000),
+                               round(float(f["consumo_semana"] or 0) * 1000))
+            self._referencias[nombre, prov] = Referencia(r["alias"], r["unidad"], (self.hoy - r["fecha"]).days)
+            self._alias[nombre, prov] = r["id"]
+            if nombre in productos:
+                self.ofertas.setdefault(nombre, []).append(x)
+            else:
+                productos[nombre] = x
+                falta = f["coste_de_faltar"]
+                coste[nombre] = float(falta) / 1000 if falta is not None else COBERTURA_SIN_MARGEN * x.coste
+        self.sin_ficha = [n for n in fichas if n not in productos]
+
+        horizonte = [desde + i * UN_DIA for i in range((self.hoy - desde).days + 60)]
+        local = Local(productos, proveedores, _calendario(self.conn, p["pesos"]), coste, horizonte)
+        self.estado = reconstruir(local, movimientos, self.hoy, p["variabilidad_diaria"],
+                                  _en_camino(self.conn, self.hoy))
+
+    def referencia(self, producto: str, proveedor: str) -> Referencia:
+        return self._referencias[producto, proveedor]
+
+    def nombre_proveedor(self, proveedor: str) -> str:
+        return proveedor
+
+    def pedido(self, proveedor: str, entrega: date) -> PedidoGuardado | None:
+        r = self.conn.execute(
+            "select pe.id, pe.estado, pe.importe_estimado, a.estado as decision from pedido pe "
+            "join aprobacion a on a.tipo = 'pedido' and a.entidad_id = pe.id "
+            "where pe.proveedor_id = %s and pe.fecha_entrega_prevista = %s order by pe.id desc limit 1",
+            (self._prov_ids[proveedor], entrega)).fetchone()
+        if r is None or (r["estado"] == "cancelado" and r["decision"] != "rechazado"):
+            return None
+        lineas = {x["nombre"]: int(x["cantidad"]) for x in self.conn.execute(
+            "select p.nombre, l.cantidad from pedido_linea l join producto p on p.id = l.producto_id "
+            "where l.pedido_id = %s order by l.id", (r["id"],)).fetchall()}
+        estado = "descartado" if r["estado"] == "cancelado" else "aprobado"
+        return PedidoGuardado(r["id"], estado, lineas, float(r["importe_estimado"] or 0))
+
+    def aprobar(self, estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int]) -> int:
+        """Guarda el pedido como aprobado, con lo que se propuso y lo que decidió la persona.
+
+        Si ya hay uno vivo para esa entrega lo devuelve sin tocarlo: pulsar dos veces no lo duplica.
+        """
+        prov_id = self._prov_ids[propuesta.proveedor]
+        lineas = {p: n for p, n in formatos.items() if n > 0}
+        if not lineas:
+            raise ValueError("Un pedido sin líneas no se aprueba: descártalo.")
+        productos = estado.local.productos
+        importe = round(sum(n * productos[p].precio_formato for p, n in lineas.items()), 2)
+        fila = self.conn.execute(
+            "insert into pedido (proveedor_id, fecha, fecha_entrega_prevista, estado, importe_estimado, es_simulado) "
+            "values (%s, %s, %s, 'aprobado', %s, false) "
+            "on conflict (proveedor_id, fecha_entrega_prevista) where estado <> 'cancelado' do nothing returning id",
+            (prov_id, self.hoy, propuesta.entrega.real, importe)).fetchone()
+        if fila is None:
+            return self.pedido(propuesta.proveedor, propuesta.entrega.real).id
+        todas = {x.producto: x for x in (*propuesta.lineas, *propuesta.sin_pedir)}
+        for p, n in lineas.items():
+            self.conn.execute(
+                "insert into pedido_linea (pedido_id, producto_id, cantidad, unidad_compra, precio_estimado, "
+                "producto_proveedor_id, cantidad_propuesta, motivo) values (%s, %s, %s, %s, %s, %s, %s, %s)",
+                (fila["id"], self._ids[p], n, self.referencia(p, propuesta.proveedor).unidad_compra,
+                 productos[p].precio_formato, self._alias[p, propuesta.proveedor], todas[p].formatos,
+                 todas[p].motivo))
+        propuesto = {x.producto: x.formatos for x in propuesta.lineas}
+        self._decidir(fila["id"], "aprobado" if lineas == propuesto else "editado", propuesta, {"lineas": lineas})
+        self.recargar()
+        return fila["id"]
+
+    def descartar(self, propuesta: Propuesta, motivo: str) -> None:
+        fila = self.conn.execute(
+            "insert into pedido (proveedor_id, fecha, fecha_entrega_prevista, estado, es_simulado) "
+            "values (%s, %s, %s, 'cancelado', false) returning id",
+            (self._prov_ids[propuesta.proveedor], self.hoy, propuesta.entrega.real)).fetchone()
+        self._decidir(fila["id"], "rechazado", propuesta, {"motivo": motivo.strip()})
+
+    def anular(self, pedido_id: int) -> None:
+        """Quita la aprobación (o el descarte) para volver a proponer. Lo decidido antes queda anotado."""
+        self.conn.execute("update pedido set estado = 'cancelado' where id = %s and estado in "
+                          "('propuesto', 'aprobado', 'cancelado')", (pedido_id,))
+        self.conn.execute(
+            "update aprobacion set estado = 'editado', decision = coalesce(decision, '{}'::jsonb) || "
+            "'{\"anulada\": true}'::jsonb where tipo = 'pedido' and entidad_id = %s", (pedido_id,))
+        self.recargar()
+
+    def _decidir(self, pedido_id: int, estado: str, propuesta: Propuesta, decision: dict) -> None:
+        contenido = {
+            "proveedor": propuesta.proveedor, "entrega": propuesta.entrega.real.isoformat(),
+            "lineas": [{"producto": x.producto, "formatos": x.formatos, "importe": x.calculo.importe,
+                        "motivo": x.motivo} for x in propuesta.lineas],
+            "sin_pedir": [{"producto": x.producto, "motivo": x.motivo} for x in propuesta.sin_pedir]}
+        self.conn.execute(
+            "insert into aprobacion (tipo, entidad_id, estado, propuesta, decision, decidido_en) "
+            "values ('pedido', %s, %s, %s, %s, now())", (pedido_id, estado, Jsonb(contenido), Jsonb(decision)))
+
+    def confirmar(self, cantidades: Mapping[str, int], origen: str) -> list[Conteo]:
+        conteos = [Conteo(p, c, self.estado.hay(p)) for p, c in cantidades.items()]
+        for c in conteos:
+            self.conn.execute(
+                "insert into existencia_confirmada (producto_id, fecha, cantidad, estimada, origen) "
+                "values (%s, %s, %s, %s, %s)",
+                (self._ids[c.producto], self.hoy, c.contado / 1000, c.estimado / 1000, origen))
+        self.recargar()
+        return conteos
+
+
+def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
+    """Lo recibido según los documentos aprobados y lo que ha confirmado una persona.
+
+    Igual que en los precios, una factura que agrupa albaranes no cuenta: ya cuentan ellos.
+    """
+    recibido = conn.execute(
+        "select d.fecha, p.nombre, sum(l.cantidad * pp.factor_a_base) as cantidad from linea l "
+        "join documento_compra d on d.id = l.documento_id join producto p on p.id = l.producto_id "
+        "join producto_proveedor pp on pp.proveedor_id = d.proveedor_id "
+        "and pp.nombre_en_documento = l.descripcion_original "
+        "where d.estado = 'validado' and d.fecha between %s and %s and l.cantidad > 0 and (d.tipo = 'A' "
+        "or not exists (select 1 from documento_compra a where a.factura_id = d.id)) "
+        "group by d.fecha, p.nombre order by d.fecha", (desde, hasta)).fetchall()
+    confirmado = conn.execute(
+        "select e.fecha, p.nombre, e.cantidad, e.origen from existencia_confirmada e "
+        "join producto p on p.id = e.producto_id where e.fecha between %s and %s order by e.id",
+        (desde, hasta)).fetchall()
+    return ([Movimiento(r["fecha"], r["nombre"], round(float(r["cantidad"]) * 1000)) for r in recibido]
+            + [Movimiento(r["fecha"], r["nombre"], round(float(r["cantidad"]) * 1000), r["origen"])
+               for r in confirmado])
+
+
+def _alias(conn, hoy: date) -> list[dict]:
+    """Cada producto con cada proveedor, con su último precio por formato. Lo último comprado va primero."""
+    return conn.execute(
+        "select pp.id, p.nombre as producto, pr.nombre as proveedor, pp.nombre_en_documento as alias, "
+        "pp.unidad_compra as unidad, pp.factor_a_base as factor, u.fecha, "
+        "u.precio_unidad_base * pp.factor_a_base as precio "
+        "from producto_proveedor pp join producto p on p.id = pp.producto_id "
+        "join proveedor pr on pr.id = pp.proveedor_id "
+        "left join lateral (select pc.fecha, pc.precio_unidad_base from precio_compra pc "
+        "  join linea l on l.documento_id = pc.documento_id and l.orden = pc.linea_orden "
+        "  where pc.proveedor_id = pp.proveedor_id and pc.producto_id = pp.producto_id "
+        "  and l.descripcion_original = pp.nombre_en_documento and pc.fecha <= %s "
+        "  order by pc.fecha desc limit 1) u on true "
+        "order by u.fecha desc nulls last, pp.id", (hoy,)).fetchall()
+
+
+def _calendario(conn, pesos: Mapping[str, float]) -> Calendario:
+    filas = conn.execute("select fecha, tipo, extra_pct from dia_especial").fetchall()
+    return Calendario(frozenset(r["fecha"] for r in filas if r["tipo"] == "festivo"),
+                      frozenset(r["fecha"] for r in filas if r["tipo"] == "cerrado"), {}, dict(pesos),
+                      {r["fecha"]: float(r["extra_pct"]) / 100 for r in filas if r["extra_pct"]})
+
+
+def _en_camino(conn, hoy: date) -> dict[str, list[tuple[date, int]]]:
+    salida: dict[str, list[tuple[date, int]]] = {}
+    for r in conn.execute(
+            "select p.nombre, pe.fecha_entrega_prevista as fecha, l.cantidad * pp.factor_a_base as cantidad "
+            "from pedido_linea l join pedido pe on pe.id = l.pedido_id join producto p on p.id = l.producto_id "
+            "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
+            "where pe.estado in ('aprobado', 'correo_aprobado', 'enviado') and pe.fecha_entrega_prevista > %s",
+            (hoy,)).fetchall():
+        salida.setdefault(r["nombre"], []).append((r["fecha"], round(float(r["cantidad"]) * 1000)))
+    return salida
+
+
+# --------------------------------------------------------------------------- fichas
+
+def fichas_producto(conn) -> list[dict]:
+    return conn.execute("select id, nombre, unidad_base, vida_util_dias, maximo_almacen::float, "
+                        "consumo_semana::float, coste_de_faltar::float from producto order by nombre").fetchall()
+
+
+def guardar_ficha_producto(conn, producto_id: int, *, vida_util_dias: int | None, maximo_almacen: float | None,
+                           consumo_semana: float | None, coste_de_faltar: float | None) -> None:
+    conn.execute("update producto set vida_util_dias = %s, maximo_almacen = %s, consumo_semana = %s, "
+                 "coste_de_faltar = %s where id = %s",
+                 (vida_util_dias, maximo_almacen, consumo_semana, coste_de_faltar, producto_id))
+
+
+def fichas_proveedor(conn) -> list[dict]:
+    return conn.execute("select id, nombre, dias_reparto, pedido_minimo::float from proveedor "
+                        "order by nombre").fetchall()
+
+
+def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str], pedido_minimo: float) -> None:
+    if raros := set(dias_reparto) - set(DIAS_SEMANA):
+        raise ValueError(f"Día de reparto desconocido: {', '.join(sorted(raros))}")
+    conn.execute("update proveedor set dias_reparto = %s, pedido_minimo = %s where id = %s",
+                 ([d for d in DIAS_SEMANA if d in dias_reparto], pedido_minimo, proveedor_id))
+
+
+def dias_especiales(conn, desde: date) -> list[dict]:
+    return conn.execute("select fecha, tipo, nombre, extra_pct::float from dia_especial where fecha >= %s "
+                        "order by fecha", (desde,)).fetchall()
+
+
+def guardar_dia_especial(conn, fecha: date, tipo: str, nombre: str, extra_pct: float = 0.0) -> None:
+    conn.execute("insert into dia_especial (fecha, tipo, nombre, extra_pct) values (%s, %s, %s, %s) "
+                 "on conflict (fecha) do update set tipo = excluded.tipo, nombre = excluded.nombre, "
+                 "extra_pct = excluded.extra_pct", (fecha, tipo, nombre.strip(), extra_pct))
+
+
+def borrar_dia_especial(conn, fecha: date) -> None:
+    conn.execute("delete from dia_especial where fecha = %s", (fecha,))

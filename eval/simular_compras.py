@@ -178,7 +178,8 @@ def informe(anos: dict[str, dict[str, Medida]], confirmaciones: dict[str, dict[s
         f"hasta un {100 * parametros['confirmaciones']['error_conteo']:.0f} %.",
         "",
         *tabla_confirmaciones(confirmaciones),
-        "Sin que nadie confirme nada, el cálculo sale peor que cualquier referencia.",
+        "Sin que nadie confirme nada, el resultado depende del año: la estimación se separa de lo que hay y nadie",
+        "lo ve.",
         "",
         f"De las líneas pedidas en el año principal, el {num(100 * lineas_sobre_tope(p[AGENTE]))} % pasa del tope",
         "habitual y pediría una confirmación aparte.",
@@ -216,6 +217,8 @@ def informe(anos: dict[str, dict[str, Medida]], confirmaciones: dict[str, dict[s
         "- No hay mermas de cocina, robos ni errores del proveedor. En un local real la existencia estimada se",
         "  desviará más.",
         "- El techo pide reparto a reparto: conoce la demanda, pero no está demostrado que sea el óptimo.",
+        "- La desviación diaria supuesta (30 %) y la forma del colchón se eligieron mirando estos dos mismos años.",
+        "  Con datos nuevos, «reglas» puede salir algo peor. Los márgenes de los encargados tienen esa misma ventaja.",
         "- El tiempo de gestión no se simula. Se medirá con pedidos cronometrados.",
         "",
     ]

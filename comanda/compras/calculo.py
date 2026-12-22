@@ -83,7 +83,8 @@ def calcular(d: Datos) -> Calculo:
     consumos = list(d.consumos[:dias])
     sobra_se_tira = d.vida_util < d.dias_hasta_la_segunda
     nivel = cobertura(d.coste_de_faltar, d.precio_formato / d.formato, sobra_se_tira)
-    extra = colchon(nivel, d.variabilidad, consumos, d.gasto_diario, d.dias_sin_confirmar)
+    extra = colchon(nivel, d.variabilidad, consumos, d.gasto_diario,
+                    min(d.dias_sin_confirmar, d.vida_util))     # lo que ya habría caducado no despista
 
     hay = sum(c for _, c in d.lotes) + d.en_camino
     lotes = _gastar_antes(d.lotes, d.antes_de_llegar)

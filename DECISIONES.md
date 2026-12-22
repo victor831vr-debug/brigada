@@ -266,16 +266,16 @@ Consecuencias: el ahorro estimado en euros queda para el agente de compras, que 
 
 ## 019 · Cómo se mide el ahorro del agente de compras
 
-Fecha: 2026-12-22 · Estado: aceptada en lo marcado con (a); el resto, propuesta
+Fecha: 2026-12-22 · Estado: aceptada
 
 Contexto: antes de construir el agente hace falta saber contra qué se compara y cuánto se podría ganar.
 Sin local abierto no hay consumo real, así que se mide en un simulador.
 
 Decisión:
-- (a) Se compara con dos referencias: un encargado que repone hasta un nivel fijo y repetir el pedido de la
+- Se compara con dos referencias: un encargado que repone hasta un nivel fijo y repetir el pedido de la
   semana anterior. El tiempo de gestión se medirá aparte, con pedidos cronometrados.
-- (a) Un plato que falta pierde la mitad de su margen.
-- (a) El consumo distingue laborable, fin de semana y festivo. Un festivo cuenta como un fin de semana.
+- Un plato que falta pierde la mitad de su margen.
+- El consumo distingue laborable, fin de semana y festivo. Un festivo cuenta como un fin de semana.
 - El coste es lo tirado más el margen perdido. Las compras se enseñan aparte: sumarlas contaría dos veces lo
   tirado y premiaría a quien vende menos.
 - Se añade una tercera referencia, un encargado cuidadoso que cuenta el almacén cada noche y calcula cada
@@ -293,3 +293,43 @@ agente); esperar a tener datos propios (retrasa la medición hasta después de a
 Consecuencias: contra el nivel fijo o la copia hay unos 20.000 € o más de ahorro posible en el año simulado;
 contra el encargado cuidadoso, menos de 6.000 €. Frente a este, lo que más puede aportar el agente es acercarse a su
 resultado sin contar el almacén cada noche.
+
+## 020 · Cómo se calcula un pedido
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: sin conexión con el TPV no se sabe lo que se vende, y nadie cuenta el almacén cada noche.
+
+Decisión:
+- Lo que hay se estima: último dato confirmado, más lo recibido, menos el consumo previsto por tipo de día.
+- Se pide lo que falta para llegar a la entrega siguiente más un colchón, sin pasar de lo que cabe ni de los
+  días que aguanta el producto.
+- El colchón compara el margen que se pierde si falta con lo que cuesta tirar. Crece con los días sin
+  confirmar, porque la estimación se va separando de la realidad. La desviación diaria supuesta es del 30 %.
+- El tope por producto es 1,5 veces la mediana por día cubierto de los ocho últimos pedidos. Pasarlo no
+  bloquea: obliga a confirmar esa línea aparte.
+- Cambiar a otro proveedor conocido se sugiere si ahorra un 5 % y 3 €, y llega antes de que se acabe el producto.
+- Todo es código, sin modelo: mismas entradas, mismo pedido, y cada motivo sale de las cifras del cálculo.
+- Un producto sin ficha completa no se calcula, y la pantalla dice cuáles faltan.
+
+Consecuencias: en el simulador cuesta menos de la mitad que repetir el pedido y cerca de la mitad que el nivel
+fijo. Queda por detrás del encargado cuidadoso, que cuenta todo cada noche. La desviación del 30 % y la forma del
+colchón se eligieron mirando los mismos años simulados: hay que revisarlas con datos propios.
+
+## 021 · Conteo semanal y aviso de «queda poco»
+
+Fecha: 2026-12-22 · Estado: aceptada la idea; los detalles, propuesta
+
+Decisión:
+- Una vez por semana se cuenta el almacén y se compara con lo estimado. El conteo corrige la estimación y,
+  entre dos conteos de domingo, enseña lo que de verdad se gastó.
+- La pantalla no enseña la estimación hasta guardar el conteo, para que no influya en quien cuenta.
+- En cualquier momento se puede decir «queda poco» de un producto: se corrige la estimación y se prepara el
+  pedido, que espera la aprobación como cualquier otro.
+- Sustituye a las preguntas de cada noche, que quedan solo para lo que más cambiaría el pedido.
+
+Alternativas: descontar las ventas del TPV y registrar mermas (es el control de stock completo, aplazado).
+
+Consecuencias: en el simulador, el conteo semanal baja el coste entre un 19 % y un 25 % frente a las preguntas
+de cada noche. Sin ninguna corrección, el resultado depende del año: en uno de los dos medidos, el cálculo sale
+peor que el encargado de nivel fijo. El aviso de «queda poco» añade entre un 2 % y un 5 %.

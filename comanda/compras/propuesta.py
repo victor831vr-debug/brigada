@@ -83,6 +83,18 @@ def cantidad(milesimas: int, unidad: str) -> str:
     return f"{texto.replace('.', ',')} {unidad}"
 
 
+def compra(n: int, unidad_compra: str, formato: int, unidad: str) -> str:
+    """«18 kg», «5 cajas de 15 kg», «36 ud de 125 g». Si se compra en la unidad base no se repite."""
+    if unidad_compra == unidad and formato == 1000:
+        return f"{n} {unidad}"
+    nombre = unidad_compra if n == 1 or unidad_compra in ("ud", "kg", "l") else f"{unidad_compra}s"
+    if unidad_compra == "docena" and formato == 12_000:
+        return f"{n} {nombre}"
+    if unidad != "ud" and formato < 1000:
+        return f"{n} {nombre} de {formato} {'g' if unidad == 'kg' else 'ml'}"
+    return f"{n} {nombre} de {cantidad(formato, unidad)}"
+
+
 def motivo(c: Calculo, unidad: str, entrega: Entrega, siguiente: Entrega, dura: int, x: ProductoCompra) -> str:
     def q(n: int) -> str:
         return cantidad(n, unidad)
@@ -93,7 +105,7 @@ def motivo(c: Calculo, unidad: str, entrega: Entrega, siguiente: Entrega, dura: 
     tramo = f"el {dia_corto(entrega.real)}" if ultimo == entrega.real else \
         f"del {dia_corto(entrega.real)} al {dia_corto(ultimo)}"
     frases = [f"Hay {q(c.hay)}. Se gastarán {q(c.gastara)} {tramo}, más {q(c.colchon)} de colchón."]
-    if c.caduca > 0:
+    if c.caduca >= 0.1 * c.hay and c.caduca > 0:
         frases.append(f"De lo que hay, {q(c.caduca)} no llegarán a usarse a tiempo.")
     if "no_cabe" in c.avisos:
         frases.append(f"No se pide más porque solo caben {q(x.maximo)}.")
