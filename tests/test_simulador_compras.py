@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
-from comanda.compras.escenario import calcular_entregas, cargar_escenario
+from comanda.compras.escenario import calcular_entregas, cargar_escenario, cargar_parametros
 from comanda.compras.existencias import Almacen, ConsumoPrevisto, ExistenciaEstimada
 from comanda.compras.formas import (
     DemandaConocida,
@@ -37,7 +37,7 @@ def _situacion(escenario, forma, llega, *, proveedor="HVC", almacen=None, diario
     i = next(i for i, e in enumerate(entregas) if e.real == llega)
     consumo = ConsumoPrevisto(escenario)
     return Situacion(escenario, llega - timedelta(days=1), proveedor, entregas[i], entregas[i + 1], list(diario),
-                     pensados or {}, ExistenciaEstimada(escenario, consumo), consumo,
+                     pensados or {}, ExistenciaEstimada(escenario, consumo), consumo, defaultdict(list),
                      almacen or Almacen(escenario.productos), forma.permisos)
 
 
@@ -95,7 +95,15 @@ def test_lo_servido_mas_lo_que_falta_es_lo_que_se_pidio(escenario, resultados, f
 def test_saber_la_demanda_cuesta_menos_que_cualquier_referencia(resultados):
     total = {f: costes(r).total.sum() for f, r in resultados.items()}
     assert total["demanda conocida"] == min(total.values())
-    assert total["encargado cuidadoso"] < total["encargado"]
+    assert total["encargado cuidadoso"] < total["reglas"] < total["encargado"]
+
+
+def test_el_conteo_semanal_abarata_el_pedido(resultados):
+    p = cargar_parametros()
+    p["confirmaciones"] |= {"conteo_semanal": False, "queda_poco": False}
+    sin_conteo = simular(cargar_escenario(p), "reglas")
+    assert costes(resultados["reglas"]).total.sum() < 0.8 * costes(sin_conteo).total.sum()
+    assert max(e.dias_sin_confirmar for e in resultados["reglas"].errores) == 7
 
 
 def test_los_pedidos_llegan_al_minimo_del_proveedor(escenario, resultados):
@@ -123,7 +131,7 @@ def test_en_festivo_no_hay_reparto_y_quien_viene_un_dia_pasa_al_siguiente(escena
 def test_cerrado_no_vende_y_un_grupo_suma_sus_raciones(escenario):
     assert sum(escenario.demanda[date(2025, 12, 25)].values()) == 0
     grupo = escenario.calendario.grupos[date(2026, 5, 9)]
-    assert escenario.gasto_grupo(date(2026, 5, 9))["aguacate"] == 30 * 120
+    assert escenario.gasto_extra(date(2026, 5, 9))["aguacate"] == 30 * 120
     sin_grupos = replace(escenario.calendario, grupos={})
     otro = cargar_escenario(calendario=sin_grupos)
     antes = otro.demanda[date(2026, 5, 9)][grupo.plato]
@@ -204,8 +212,10 @@ def test_se_preguntan_como_mucho_cinco_y_solo_los_que_llevan_mas_de_una_semana(e
     assert e.por_confirmar(hoy, 5, 7) == []
 
 
-def test_el_error_de_la_estimacion_crece_con_los_dias_sin_confirmar(resultados):
-    filas = error_por_dias(resultados["encargado"].errores)
+def test_el_error_de_la_estimacion_crece_con_los_dias_sin_confirmar():
+    p = cargar_parametros()
+    p["confirmaciones"] |= {"conteo_semanal": False, "queda_poco": False}
+    filas = error_por_dias(simular(cargar_escenario(p), "encargado").errores)
     assert [f["dias"] for f in filas][:3] == ["1 a 3", "4 a 7", "8 a 10"]
     assert filas[0]["error_medio"] < filas[1]["error_medio"] < filas[2]["error_medio"]
 

@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import csv
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from functools import cached_property
 from pathlib import Path
+from typing import Protocol
 
 import yaml
 
@@ -60,12 +61,21 @@ class Entrega:
     real: date                   # el día en que llega, si un festivo la mueve
 
 
+class Reparto(Protocol):
+    """Lo que se necesita de un proveedor. Lo cumplen la ficha ficticia y la de la base de datos."""
+
+    nombre: str
+    dias_reparto: tuple[str, ...]
+    pedido_minimo: float
+
+
 @dataclass(frozen=True)
 class Calendario:
     festivos: frozenset[date]
     cerrados: frozenset[date]
     grupos: dict[date, Grupo]
     pesos: dict[str, float]
+    extra: dict[date, float] = field(default_factory=dict)   # 0.2 = se espera un 20 % más ese día
 
     def tipo(self, dia: date) -> str:
         if dia in self.cerrados:
@@ -75,7 +85,7 @@ class Calendario:
         return "fin_de_semana" if dia.weekday() >= 5 else "laborable"
 
     def peso(self, dia: date) -> float:
-        return self.pesos.get(self.tipo(dia), 0.0)
+        return self.pesos.get(self.tipo(dia), 0.0) * (1 + self.extra.get(dia, 0.0))
 
     def sin_reparto(self, dia: date) -> bool:
         return dia in self.festivos or dia in self.cerrados
@@ -86,11 +96,28 @@ class Calendario:
 
 
 @dataclass(frozen=True)
-class Escenario:
+class Local:
+    """Lo que hace falta saber de un restaurante para calcular sus pedidos, sea simulado o no."""
+
     productos: dict[str, ProductoCompra]
-    platos: dict[str, Plato]
-    proveedores: dict[str, maestros.Proveedor]
+    proveedores: dict[str, Reparto]
     calendario: Calendario
+    coste_de_faltar: dict[str, float]       # euros que se pierden por cada milésima que falta
+    horizonte: list[date]                   # días para los que se calculan entregas
+
+    @cached_property
+    def entregas(self) -> dict[str, list[Entrega]]:
+        return {c: calcular_entregas(p.dias_reparto, self.horizonte, self.calendario)
+                for c, p in self.proveedores.items()}
+
+    def gasto_extra(self, dia: date) -> dict[str, int]:
+        """Lo que se sabe de antemano que se gastará de más ese día, producto a producto."""
+        return {}
+
+
+@dataclass(frozen=True)
+class Escenario(Local):
+    platos: dict[str, Plato]
     demanda: dict[date, dict[str, int]]     # raciones que se pedirían, se puedan servir o no
     parametros: dict
 
@@ -105,11 +132,6 @@ class Escenario:
         return self.parametros["inicio"] + timedelta(weeks=self.parametros["semanas_previas"])
 
     @cached_property
-    def entregas(self) -> dict[str, list[Entrega]]:
-        dias = list(self.demanda)
-        return {c: calcular_entregas(p.dias_reparto, dias, self.calendario) for c, p in self.proveedores.items()}
-
-    @cached_property
     def consumo(self) -> dict[date, dict[str, int]]:
         """Lo que gastaría cada día si no faltara nada."""
         return {d: self.gasto(raciones) for d, raciones in self.demanda.items()}
@@ -121,7 +143,7 @@ class Escenario:
                 total[producto] += n * cantidad
         return total
 
-    def gasto_grupo(self, dia: date) -> dict[str, int]:
+    def gasto_extra(self, dia: date) -> dict[str, int]:
         grupo = self.calendario.grupos.get(dia)
         return self.gasto({grupo.plato: grupo.comensales}) if grupo else {}
 
@@ -221,6 +243,18 @@ def cargar_parametros() -> dict:
         return yaml.safe_load(f)
 
 
+def coste_de_faltar(productos: dict[str, ProductoCompra], platos: dict[str, Plato], parametros: dict
+                    ) -> dict[str, float]:
+    """Margen que se pierde por cada milésima que falta, según lo que se vende de cada plato."""
+    perdido, usado = dict.fromkeys(productos, 0.0), dict.fromkeys(productos, 0.0)
+    for nombre, plato in platos.items():
+        raciones = parametros["platos"][nombre]["raciones"]
+        for producto, cantidad in plato.receta:
+            perdido[producto] += raciones * plato.margen * parametros["parte_margen_perdida"]
+            usado[producto] += raciones * cantidad
+    return {p: perdido[p] / usado[p] if usado[p] else 0.0 for p in productos}
+
+
 def cargar_escenario(parametros: dict | None = None, calendario: Calendario | None = None) -> Escenario:
     p = parametros or cargar_parametros()
     calendario = calendario or cargar_calendario(p["pesos"])
@@ -240,4 +274,5 @@ def cargar_escenario(parametros: dict | None = None, calendario: Calendario | No
         demanda[dia] = raciones
     usados = {x.proveedor for x in productos.values()}
     proveedores = {c: v for c, v in maestros.proveedores().items() if c in usados}
-    return Escenario(productos, platos, proveedores, calendario, demanda, p)
+    return Escenario(productos, proveedores, calendario, coste_de_faltar(productos, platos, p), list(demanda),
+                     platos, demanda, p)
