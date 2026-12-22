@@ -751,23 +751,26 @@ def pestana_fichas(fuente) -> None:
 configurar("Pedidos")
 st.title("Pedidos")
 fuente = elegir_fuente()
-# El hueco está siempre, con aviso o sin él: si apareciera y desapareciera, las pestañas volverían a la primera.
-hueco = st.container()
-if aviso := st.session_state.pop("_pedidos_aviso", None):
-    hueco.success(aviso)
-pedidos, poco, conteo, revision, enviados, fichas = st.tabs(
-    ["Pedidos", "Queda poco", "Conteo semanal", "Revisión", "Enviados", "Fichas"])
-with pedidos:
-    pestana_pedidos(fuente)
-with poco:
-    pestana_queda_poco(fuente)
-with conteo:
-    pestana_conteo(fuente)
-with revision:
-    pestana_revision(fuente)
-with enviados:
-    pestana_enviados(fuente)
-with fichas:
-    pestana_fichas(fuente)
-if not fuente.simulada:
-    fuente.conn.close()
+try:
+    # El hueco está siempre, con aviso o sin él: si apareciera y desapareciera, las pestañas volverían a la primera.
+    hueco = st.container()
+    if aviso := st.session_state.pop("_pedidos_aviso", None):
+        hueco.success(aviso)
+    pedidos, poco, conteo, revision, enviados, fichas = st.tabs(
+        ["Pedidos", "Queda poco", "Conteo semanal", "Revisión", "Enviados", "Fichas"])
+    with pedidos:
+        pestana_pedidos(fuente)
+    with poco:
+        pestana_queda_poco(fuente)
+    with conteo:
+        pestana_conteo(fuente)
+    with revision:
+        pestana_revision(fuente)
+    with enviados:
+        pestana_enviados(fuente)
+    with fichas:
+        pestana_fichas(fuente)
+finally:
+    # Volver a dibujar corta la pasada a medias: sin esto la conexión se quedaría abierta, con sus tablas cogidas.
+    if not fuente.simulada:
+        fuente.conn.close()
