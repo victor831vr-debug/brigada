@@ -216,10 +216,10 @@ python eval/medir_agente.py                # con ANTHROPIC_API_KEY: cada situaci
 ```
 
 `datos/evaluacion/situaciones.yaml` tiene 60 situaciones de seis familias, con el resultado esperado: correcciones
-claras y ambiguas, incidencias, límites de compra, intentos de manipulación y fallos técnicos. Las 42 que dependen del
-modelo se miden con este script; las otras 18 son pruebas automáticas. Una situación solo se supera si acierta los
-cambios exactos todas las veces: apuntar algo de más también es fallar. Todavía no hay ninguna medición con el modelo
-de verdad, y la lista está pendiente de revisar.
+claras y ambiguas, incidencias, límites de compra, intentos de manipulación y fallos técnicos. Una persona ha elegido
+51 y ha corregido lo que esperaba de una: 36 dependen del modelo y se miden con este script, y las otras 15 son pruebas
+automáticas. Una situación solo se supera si acierta los cambios exactos todas las veces: apuntar algo de más también es
+fallar. Todavía no hay ninguna medición con el modelo de verdad.
 
 ## Principios
 

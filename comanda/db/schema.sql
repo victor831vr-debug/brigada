@@ -37,7 +37,8 @@ create table producto (
     vida_util_dias        int check (vida_util_dias > 0),
     maximo_almacen        numeric(12,3) check (maximo_almacen > 0),
     consumo_semana        numeric(12,3) check (consumo_semana >= 0),
-    coste_de_faltar       numeric(12,4) check (coste_de_faltar >= 0)    -- € de margen perdido por unidad que falta
+    coste_de_faltar       numeric(12,4) check (coste_de_faltar >= 0),   -- € de margen perdido por unidad que falta
+    peso_pieza            numeric(8,3) check (peso_pieza > 0)           -- kg de una pieza, si se compra por kg
 );
 
 -- Cómo llama cada proveedor a cada producto y cómo se convierte a unidad base.

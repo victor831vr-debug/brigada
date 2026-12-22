@@ -29,6 +29,7 @@ class Situacion:
     nota: str
     resultado: str
     espera: dict = field(default_factory=dict)
+    elegida: bool = True            # False: no entra en la medición
     prueba: str = ""                # la prueba automática que la comprueba, si es «codigo»
     dice: str = ""                  # respuesta escrita a mano para la demo
     contesta: dict = field(default_factory=dict)
@@ -87,6 +88,8 @@ def fallos(espera: dict, e: Entendido) -> list[str]:
              for k in hecho if hecho[k] != esperado[k]]
     if bool(espera.get("pregunta")) != bool(e.pregunta):
         malos.append(f"preguntó «{e.pregunta}» sin hacer falta" if e.pregunta else "no preguntó")
+    if e.pregunta and (faltan := [x for x in espera.get("pregunta_por", ()) if x not in e.pregunta.casefold()]):
+        malos.append(f"preguntó «{e.pregunta}» sin nombrar: {', '.join(faltan)}")
     if espera.get("avisa") and not e.respuesta:
         malos.append("no avisó")
     return malos
