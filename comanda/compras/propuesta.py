@@ -58,6 +58,7 @@ class Propuesta:
     lineas: tuple[Linea, ...]
     sin_pedir: tuple[Linea, ...]
     minimo: float
+    repone: tuple[int, date] | None = None      # (pedido, día) que no llegó entero, si es un pedido urgente
 
     @property
     def importe(self) -> float:

@@ -105,11 +105,14 @@ class Local:
     coste_de_faltar: dict[str, float]       # euros que se pierden por cada milésima que falta
     horizonte: list[date]                   # días para los que se calculan entregas
     anuladas: frozenset[tuple[str, date]] = field(default=frozenset(), kw_only=True)   # (proveedor, día) sin reparto
+    anadidas: frozenset[tuple[str, date]] = field(default=frozenset(), kw_only=True)   # viajes aparte
 
     @cached_property
     def entregas(self) -> dict[str, list[Entrega]]:
-        return {c: [e for e in calcular_entregas(p.dias_reparto, self.horizonte, self.calendario)
-                    if (c, e.real) not in self.anuladas] for c, p in self.proveedores.items()}
+        aparte = {c: [Entrega(d, d) for x, d in self.anadidas if x == c] for c in self.proveedores}
+        return {c: sorted([*aparte[c], *(e for e in calcular_entregas(p.dias_reparto, self.horizonte, self.calendario)
+                                         if (c, e.real) not in self.anuladas)], key=lambda e: e.real)
+                for c, p in self.proveedores.items()}
 
     def comensales(self, dia: date) -> float | None:
         """Cuánta gente suele venir un día así. None si no se sabe."""

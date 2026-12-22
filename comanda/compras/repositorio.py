@@ -27,6 +27,7 @@ from comanda.compras.mensaje import (
     redactar,
 )
 from comanda.compras.propuesta import Propuesta
+from comanda.compras.recepcion import DIAS_PARA_PREGUNTAR, HAY_URGENTE, Recepcion, en_formatos
 from comanda.compras.revision import FRECUENCIAS, Cifras, Conteo, Revision, cifras, desvios, periodos
 from comanda.textos import una_linea
 
@@ -128,8 +129,9 @@ class FuenteReal:
 
     def pedido(self, proveedor: str, entrega: date) -> PedidoGuardado | None:
         r = self.conn.execute(
-            "select pe.id, pe.estado, pe.importe_estimado, a.estado as decision from pedido pe "
-            "join aprobacion a on a.tipo = 'pedido' and a.entidad_id = pe.id "
+            "select pe.id, pe.estado, pe.importe_estimado, a.estado as decision, pe.llega_el, "
+            "coalesce(o.llega_el, o.fecha_entrega_prevista) as repone from pedido pe "
+            "join aprobacion a on a.tipo = 'pedido' and a.entidad_id = pe.id left join pedido o on o.id = pe.repone_a "
             "where pe.proveedor_id = %s and pe.fecha_entrega_prevista = %s order by pe.id desc limit 1",
             (self._prov_ids[proveedor], entrega)).fetchone()
         if r is None or (r["estado"] == "cancelado" and r["decision"] != "rechazado"):
@@ -144,7 +146,8 @@ class FuenteReal:
         return PedidoGuardado(
             r["id"], proveedor, entrega, ESTADOS[r["estado"]], {x["nombre"]: int(x["cantidad"]) for x in lineas},
             float(r["importe_estimado"] or 0),
-            tuple((x["alias"], int(x["cantidad"]), x["unidad_compra"]) for x in lineas), Mensaje(**m) if m else None)
+            tuple((x["alias"], int(x["cantidad"]), x["unidad_compra"]) for x in lineas), Mensaje(**m) if m else None,
+            r["repone"], r["llega_el"])
 
     def aprobar(self, estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int],
                 motivos: Mapping[str, str] | None = None) -> int:
@@ -159,10 +162,11 @@ class FuenteReal:
         productos = estado.local.productos
         importe = round(sum(n * productos[p].precio_formato for p, n in lineas.items()), 2)
         fila = self.conn.execute(
-            "insert into pedido (proveedor_id, fecha, fecha_entrega_prevista, estado, importe_estimado, es_simulado) "
-            "values (%s, %s, %s, 'aprobado', %s, false) "
+            "insert into pedido (proveedor_id, fecha, fecha_entrega_prevista, estado, importe_estimado, es_simulado, "
+            "repone_a) values (%s, %s, %s, 'aprobado', %s, false, %s) "
             "on conflict (proveedor_id, fecha_entrega_prevista) where estado <> 'cancelado' do nothing returning id",
-            (prov_id, self.hoy, propuesta.entrega.real, importe)).fetchone()
+            (prov_id, self.hoy, propuesta.entrega.real, importe,
+             propuesta.repone[0] if propuesta.repone else None)).fetchone()
         if fila is None:
             vivo = self.pedido(propuesta.proveedor, propuesta.entrega.real)
             if vivo is None or vivo.lineas != lineas:
@@ -216,6 +220,61 @@ class FuenteReal:
             "'{\"anulada\": true}'::jsonb where tipo = 'pedido' and entidad_id = %s", (pedido_id,))
         self.recargar()
 
+    def recepciones(self) -> list[Recepcion]:
+        """Los pedidos que tenían que haber llegado estos días, sin contestar, y lo que se ha contestado hoy.
+
+        Si el albarán ya está aprobado y trae todo, no se pregunta.
+        """
+        filas = self.conn.execute(
+            "select pe.id, pr.nombre as proveedor, coalesce(pe.llega_el, pe.fecha_entrega_prevista) as dia, "
+            "p.nombre as producto, l.cantidad::int as pedida, l.unidad_compra, r.cantidad::int as llegaron, "
+            "coalesce(d.formato, pp.factor_a_base)::float as formato, "
+            "exists (select 1 from pedido_documento x where x.pedido_id = pe.id) as hay_documento, "
+            f"{EN_DOCUMENTO}::float as en_documento "
+            "from pedido pe join proveedor pr on pr.id = pe.proveedor_id join pedido_linea l on l.pedido_id = pe.id "
+            "join producto p on p.id = l.producto_id join producto_proveedor pp on pp.id = l.producto_proveedor_id "
+            "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
+            "left join recepcion r on r.pedido_linea_id = l.id "
+            "where pe.estado in ('correo_aprobado', 'enviado') and case when r.fecha is null "
+            "then coalesce(pe.llega_el, pe.fecha_entrega_prevista) between %s and %s else r.fecha = %s end "
+            "order by dia, pe.id, l.id",
+            (self.hoy - timedelta(days=DIAS_PARA_PREGUNTAR - 1), self.hoy, self.hoy)).fetchall()
+        salida = []
+        for i in dict.fromkeys(r["id"] for r in filas):
+            suyas = [r for r in filas if r["id"] == i]
+            pedidas = {r["producto"]: r["pedida"] for r in suyas}
+            documento = {r["producto"]: en_formatos(r["en_documento"] or 0, r["formato"], r["pedida"])
+                         for r in suyas} if suyas[0]["hay_documento"] else None
+            contestada = suyas[0]["llegaron"] is not None
+            if contestada or documento != pedidas:
+                salida.append(Recepcion(
+                    i, suyas[0]["proveedor"], suyas[0]["dia"], pedidas,
+                    {r["producto"]: r["unidad_compra"] for r in suyas}, documento,
+                    {r["producto"]: r["llegaron"] for r in suyas} if contestada else None))
+        return salida
+
+    def recibir(self, pedido_id: int, llegaron: Mapping[str, int]) -> None:
+        self._estado(pedido_id)
+        self.conn.execute(
+            "insert into recepcion (pedido_linea_id, cantidad, fecha) "
+            "select l.id, least(coalesce((%s::jsonb ->> p.nombre)::numeric, 0), l.cantidad), %s "
+            "from pedido_linea l join producto p on p.id = l.producto_id where l.pedido_id = %s "
+            "on conflict (pedido_linea_id) do update set cantidad = excluded.cantidad, fecha = excluded.fecha",
+            (Jsonb(dict(llegaron)), self.hoy, pedido_id))
+        self.recargar()
+
+    def corregir_recepcion(self, pedido_id: int) -> None:
+        if self.conn.execute("select 1 from pedido where repone_a = %s and estado <> 'cancelado'",
+                             (pedido_id,)).fetchone():
+            raise EnvioNoPermitido(HAY_URGENTE)
+        self.conn.execute("delete from recepcion where pedido_linea_id in "
+                          "(select id from pedido_linea where pedido_id = %s)", (pedido_id,))
+        self.recargar()
+
+    def retrasar(self, pedido_id: int, dia: date) -> None:
+        self.conn.execute("update pedido set llega_el = %s where id = %s", (dia, pedido_id))
+        self.recargar()
+
     def _estado(self, pedido_id: int) -> str:
         """El estado del pedido, bloqueado hasta acabar: dos pulsaciones a la vez van en fila."""
         r = self.conn.execute("select estado from pedido where id = %s for update", (pedido_id,)).fetchone()
@@ -230,7 +289,8 @@ class FuenteReal:
                  despedida: str = "") -> Mensaje:
         correo, trato = self._trato(pedido.proveedor)
         return redactar(pedido.proveedor, correo, pedido.entrega, pedido.filas, trato, saludo=saludo, nota=nota,
-                        despedida=despedida, apuntado=self.estado.notas.get((pedido.proveedor, pedido.entrega), ""))
+                        despedida=despedida, apuntado=self.estado.notas.get((pedido.proveedor, pedido.entrega), ""),
+                        repone=pedido.repone)
 
     def _trato(self, proveedor: str) -> tuple[str | None, Trato]:
         r = self.conn.execute("select email_pedidos, contacto, saludo, despedida, texto_fijo from proveedor "
@@ -326,7 +386,8 @@ class FuenteReal:
         por_producto: dict[str, list[Decision]] = {}
         for r in self.conn.execute(
                 "select d.*, p.nombre from pedido_decision d join producto p on p.id = d.producto_id "
-                "join pedido pe on pe.id = d.pedido_id where pe.estado <> 'cancelado' order by d.id").fetchall():
+                "join pedido pe on pe.id = d.pedido_id where pe.estado <> 'cancelado' and pe.repone_a is null "
+                "order by d.id").fetchall():
             if r["nombre"] in self.estado.local.productos and r["id"] > self._contestadas.get(r["nombre"], 0):
                 por_producto.setdefault(r["nombre"], []).append(_decision(r))
         return {p: s for p, ds in por_producto.items() if (s := sugerir(ds, self.estado.ajustes.get(p, 1.0)))}
@@ -452,11 +513,23 @@ def _decision(r: dict) -> Decision:
                     round(r["al_llegar"] * 1000), r["motivo"], r["id"])
 
 
+# Cuánto trae de una línea de pedido su documento. Un albarán y su factura traen lo mismo: vale el tipo de documento
+# que más dice, no la suma.
+EN_DOCUMENTO = (
+    "(select max(t.cantidad) from (select sum(li.cantidad * li.factor_a_base) as cantidad from pedido_documento x "
+    "join documento_compra dc on dc.id = x.documento_id join linea li on li.documento_id = dc.id "
+    "where x.pedido_id = pe.id and li.producto_id = l.producto_id group by dc.tipo) t)")
+
+
 def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
     """Lo recibido según los documentos aprobados y lo que ha confirmado una persona.
 
     Igual que en los precios, lo que ya trae un albarán no vuelve a contar en la factura que lo agrupa. Las
     devoluciones restan.
+
+    Un pedido enviado cuenta como recibido el día que tocaba: entero mientras nadie diga otra cosa, o lo que se
+    haya contestado. En cuanto se aprueba su albarán, manda el albarán, salvo que la persona haya dicho que llegó
+    menos: entonces se resta la diferencia, porque un albarán también puede traer lo que nunca se descargó.
     """
     recibido = conn.execute(
         "select d.fecha, p.nombre, sum(l.cantidad * l.factor_a_base) as cantidad from linea l "
@@ -464,12 +537,40 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
         "where d.estado = 'validado' and d.fecha between %s and %s and l.factor_a_base is not null "
         "and (d.tipo = 'A' or not exists (select 1 from documento_compra a join linea la on la.documento_id = a.id "
         "where a.factura_id = d.id and a.estado = 'validado' and la.producto_id = l.producto_id)) "
+        # La factura de todo el mes repite lo que ya contó cada pedido, y con la fecha cambiada.
+        "and not (d.tipo = 'F' and (select factura_mensual from proveedor where id = d.proveedor_id) and exists ("
+        "select 1 from pedido pe join pedido_linea pl on pl.pedido_id = pe.id where pe.proveedor_id = d.proveedor_id "
+        "and pl.producto_id = l.producto_id and pe.estado in ('correo_aprobado', 'enviado') "
+        "and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between d.fecha - 31 and d.fecha)) "
         "group by d.fecha, p.nombre order by d.fecha", (desde, hasta)).fetchall()
+    pedido = conn.execute(
+        "select coalesce(pe.llega_el, pe.fecha_entrega_prevista) as fecha, p.nombre, "
+        "coalesce(r.cantidad, l.cantidad) * coalesce(d.formato, pp.factor_a_base) as cantidad from pedido_linea l "
+        "join pedido pe on pe.id = l.pedido_id join producto p on p.id = l.producto_id "
+        "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
+        "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
+        "left join recepcion r on r.pedido_linea_id = l.id "
+        "where pe.estado in ('correo_aprobado', 'enviado') "
+        "and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between %s and %s "
+        "and coalesce(r.cantidad, l.cantidad) > 0 and not exists ("
+        "select 1 from pedido_documento x where x.pedido_id = pe.id and (r.cantidad is null or exists ("
+        "select 1 from linea li where li.documento_id = x.documento_id and li.producto_id = l.producto_id))) "
+        "order by 1", (desde, hasta)).fetchall()
+    de_menos = conn.execute(
+        "select t.fecha, t.nombre, t.llego - t.en_documento as cantidad from ("
+        "select coalesce(pe.llega_el, pe.fecha_entrega_prevista) as fecha, p.nombre, "
+        f"r.cantidad * coalesce(d.formato, pp.factor_a_base) as llego, {EN_DOCUMENTO} as en_documento "
+        "from recepcion r join pedido_linea l on l.id = r.pedido_linea_id join pedido pe on pe.id = l.pedido_id "
+        "join producto p on p.id = l.producto_id join producto_proveedor pp on pp.id = l.producto_proveedor_id "
+        "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
+        "where r.cantidad < l.cantidad and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between %s and %s) t "
+        "where t.llego < t.en_documento", (desde, hasta)).fetchall()
     confirmado = conn.execute(
         "select e.fecha, p.nombre, e.cantidad, e.origen from existencia_confirmada e "
         "join producto p on p.id = e.producto_id where e.fecha between %s and %s order by e.id",
         (desde, hasta)).fetchall()
-    return ([Movimiento(r["fecha"], r["nombre"], round(float(r["cantidad"]) * 1000)) for r in recibido]
+    return ([Movimiento(r["fecha"], r["nombre"], round(float(r["cantidad"]) * 1000))
+             for r in (*recibido, *pedido, *de_menos)]
             + [Movimiento(r["fecha"], r["nombre"], round(float(r["cantidad"]) * 1000), r["origen"])
                for r in confirmado])
 
@@ -509,12 +610,13 @@ def _calendario(conn, pesos: Mapping[str, float]) -> Calendario:
 def _en_camino(conn, hoy: date) -> dict[str, list[tuple[date, int]]]:
     salida: dict[str, list[tuple[date, int]]] = {}
     for r in conn.execute(
-            "select p.nombre, pe.fecha_entrega_prevista as fecha, "
+            "select p.nombre, coalesce(pe.llega_el, pe.fecha_entrega_prevista) as fecha, "
             "l.cantidad * coalesce(d.formato, pp.factor_a_base) as cantidad "
             "from pedido_linea l join pedido pe on pe.id = l.pedido_id join producto p on p.id = l.producto_id "
             "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
             "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
-            "where pe.estado in ('aprobado', 'correo_aprobado', 'enviado') and pe.fecha_entrega_prevista > %s",
+            "where pe.estado in ('aprobado', 'correo_aprobado', 'enviado') "
+            "and coalesce(pe.llega_el, pe.fecha_entrega_prevista) > %s",
             (hoy,)).fetchall():
         salida.setdefault(r["nombre"], []).append((r["fecha"], round(float(r["cantidad"]) * 1000)))
     return salida

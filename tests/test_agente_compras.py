@@ -170,6 +170,28 @@ def test_si_el_modelo_no_dice_que_son_piezas_lo_ve_el_codigo(demo, nota, kilos):
     assert [a.cantidad for a in e.apuntes] == [kilos * 1000]
 
 
+@pytest.mark.parametrize("nota, producto, unidad, n, vale", [
+    ("De huevos quedan 5", "huevo", "unidades", 5, False),
+    ("Quedan 5 huevos", "huevo", "unidades", 5, True),
+    ("Quedan cinco huevos", "huevo", "unidades", 5, True),
+    ("De huevos quedan 5 unidades", "huevo", "unidades", 5, True),
+    ("De huevos quedan 5 docenas", "huevo", "docenas", 5, True),
+    ("Cebolla 2", "cebolla", "", 2, True),
+    ("Cebolla 2", "cebolla", "unidades", 2, False),
+])
+def test_las_unidades_sueltas_tienen_que_estar_en_la_nota(demo, nota, producto, unidad, n, vale):
+    e, _ = leer(demo, nota, [existencia(producto, n, unidad, nota)])
+    assert bool(e.apuntes) == vale
+    if not vale:
+        assert "Pregunta" in e.pasos[0]["resultado"]
+
+
+def test_si_ya_se_pregunto_por_unidades_basta_con_la_cifra(demo):
+    e, _ = leer(demo, "De huevos quedan 5", [existencia("huevo", 5, "unidades", "De huevos quedan 5")],
+                aclaraciones=[("¿Son 5 unidades o 5 docenas?", "Lo primero")])
+    assert e.apuntes[0].cantidad == 5000
+
+
 def test_la_pregunta_tiene_que_dar_a_elegir_si_asi_se_espera():
     espera = {"pregunta": True, "pregunta_por": ["kilo", "unidad"]}
     assert fallos(espera, Entendido("x", pregunta="¿Cuántos kilos quedan?"))

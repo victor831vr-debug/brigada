@@ -71,6 +71,8 @@ create table pedido (
                                             'enviado', 'recibido', 'cancelado')),
     importe_estimado      numeric(12,2),
     explicacion           text,                             -- por qué este proveedor y cantidad
+    llega_el              date,                             -- si el proveedor avisa de que viene otro día
+    repone_a              int references pedido(id),        -- el que no llegó entero, si este es urgente
     es_simulado           boolean not null default true,
     creado_en             timestamptz not null default now()
 );
@@ -85,6 +87,14 @@ create table pedido_linea (
     producto_proveedor_id int references producto_proveedor(id),
     cantidad_propuesta    numeric(12,3),                    -- lo que salió del cálculo, antes de que nadie lo tocara
     motivo                text
+);
+
+-- Lo que llegó de cada línea, según una persona. Sin fila, se cuenta con que llegó entera.
+create table recepcion (
+    pedido_linea_id       int primary key references pedido_linea(id) on delete cascade,
+    cantidad              numeric(12,3) not null check (cantidad >= 0),    -- en formatos, como en el pedido
+    fecha                 date not null,                                   -- el día en que se contestó
+    creado_en             timestamptz not null default now()
 );
 
 -- Un solo pedido vivo por proveedor y entrega: pulsar dos veces no crea dos.
@@ -475,6 +485,21 @@ create index alerta_precio_estado_idx on alerta_precio (estado, fecha desc);
 -- ---------------------------------------------------------------------------
 -- Vistas
 -- ---------------------------------------------------------------------------
+
+-- Los documentos aprobados que corresponden a cada pedido: del mismo proveedor y del mismo día, o de uno antes o
+-- después si ese día no tenía otro pedido suyo. La factura de todo un mes no vale.
+create or replace view pedido_documento with (security_invoker = true) as
+select pe.id as pedido_id, d.id as documento_id
+from pedido pe
+join proveedor pr on pr.id = pe.proveedor_id
+join documento_compra d on d.proveedor_id = pe.proveedor_id and d.estado = 'validado'
+    and (d.tipo = 'A' or not pr.factura_mensual)
+    and abs(d.fecha - coalesce(pe.llega_el, pe.fecha_entrega_prevista)) <= 1
+where pe.estado in ('correo_aprobado', 'enviado')
+    and (d.fecha = coalesce(pe.llega_el, pe.fecha_entrega_prevista) or not exists (
+        select 1 from pedido o where o.proveedor_id = pe.proveedor_id and o.id <> pe.id
+        and o.estado in ('correo_aprobado', 'enviado')
+        and coalesce(o.llega_el, o.fecha_entrega_prevista) = d.fecha));
 
 -- Precio por unidad base, producto, proveedor y fecha, solo de documentos validados.
 -- Para no contar dos veces una compra, una línea de factura no cuenta si alguno de los albaranes

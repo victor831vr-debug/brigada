@@ -249,6 +249,16 @@ def test_solo_se_aprueba_la_cantidad_y_el_destinatario_que_se_veian(app, monkeyp
         boton(app, "Aprobar mensaje").click().run()
         assert not app.exception
         assert c.execute("select destinatario from mensaje").fetchall() == [("dos@prov.example",)]
+        assert not [r for r in app.radio if r.label == "¿Llegó todo?"]
+
+        c.execute("update pedido set llega_el = %s", (hoy,))       # como si ese pedido tocara hoy
+        app.run()
+        next(r for r in app.radio if r.label == "¿Llegó todo?").set_value("No llegó nada").run()
+        boton(app, "Guardar").click().run()
+        assert not app.exception
+        assert c.execute("select cantidad::int, fecha from recepcion").fetchall() == [(0, hoy)]
+        boton(app, "Corregir").click().run()
+        assert not app.exception and c.execute("select count(*) from recepcion").fetchone() == (0,)
 
 
 def test_al_aprobar_se_ve_ese_mensaje_y_se_recuerdan_los_que_quedan_por_enviar(app):
@@ -309,3 +319,53 @@ def test_si_el_modelo_falla_se_puede_repetir_sin_volver_a_escribir(app, monkeypa
     boton(app, "Probar otra vez").click().run()
     assert not app.exception and llamadas == ["quedan 3 kg de aguacate"] * 2
     assert not [b for b in app.button if b.label == "Probar otra vez"]
+
+
+# --- Lo que tenía que llegar -------------------------------------------------------------------
+
+def radio(app, etiqueta):
+    return next(r for r in app.radio if r.label == etiqueta)
+
+
+def titulos(app):
+    return [s.value for s in app.subheader]
+
+
+def test_si_no_llega_nada_sale_un_pedido_urgente_con_sus_dos_aprobaciones(app):
+    assert not any(t.startswith("Urgente") for t in titulos(app))
+    normales = len([b for b in app.button if b.label == "Aprobar pedido"])
+    radio(app, "¿Llegó todo?").set_value("No llegó nada").run()
+    boton(app, "Guardar").click().run()
+    assert not app.exception
+    assert any(t.startswith("Urgente") for t in titulos(app))
+    assert len([b for b in app.button if b.label == "Aprobar pedido"]) == normales + 1
+    boton(app, "Aprobar pedido").click().run()
+    assert not app.exception
+    assert "Es lo que no nos llegó del pedido del jueves 5 de marzo" in app.code[0].value
+    assert any("Queda 1 mensaje por enviar" in i.value and "urgente" not in i.value for i in app.info)
+    boton(app, "Corregir").click().run()                                # con el urgente aprobado, no deja
+    assert any("pedido urgente aprobado" in e.value for e in app.error)
+    boton(app, "Enviar (simulado)").click().run()
+    assert not app.exception and any("No ha salido ningún correo" in s.value for s in app.success)
+
+
+def test_corregir_vuelve_a_preguntar_y_quita_el_urgente(app):
+    radio(app, "¿Llegó todo?").set_value("Faltó algo").run()
+    next(n for n in app.number_input if n.label.startswith("Café en grano (")).set_value(0).run()
+    boton(app, "Guardar").click().run()
+    assert any(t.startswith("Urgente") for t in titulos(app))
+    boton(app, "Corregir").click().run()
+    assert not app.exception and radio(app, "¿Llegó todo?")
+    assert not any(t.startswith("Urgente") for t in titulos(app))
+    radio(app, "¿Llegó todo?").set_value("Sí, todo").run()
+    boton(app, "Guardar").click().run()
+    assert any("llegó todo" in m.value for m in app.markdown) and not any(t.startswith("Urg") for t in titulos(app))
+
+
+def test_si_lo_traen_otro_dia_no_hace_falta_un_urgente(app):
+    radio(app, "¿Llegó todo?").set_value("No llegó nada").run()
+    radio(app, "¿Y cuándo viene?").set_value("Lo traen el viernes 6 de marzo").run()
+    boton(app, "Guardar").click().run()
+    assert not app.exception and any("viene el viernes 6 de marzo" in s.value for s in app.success)
+    assert not any(t.startswith("Urgente") for t in titulos(app))
+    assert not [r for r in app.radio if r.label == "¿Llegó todo?"]

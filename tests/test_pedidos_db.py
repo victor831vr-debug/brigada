@@ -13,6 +13,7 @@ from comanda.compras import repositorio as repo
 from comanda.compras.agente import TOPE_DIA_USD, Entendido, entender
 from comanda.compras.mensaje import EnvioNoPermitido, Trato
 from comanda.compras.propuesta import proponer
+from comanda.compras.recepcion import proponer_urgente
 from comanda.compras.situaciones import ClienteGuionado
 from comanda.db.semilla import generar_sql
 
@@ -63,12 +64,13 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
         c.execute("drop table mensaje, pedido_decision, ajuste_producto; "
                   "drop trigger pedido_enviado_con_mensaje on pedido; "
                   "drop function exigir_dos_aprobaciones, exigir_mensaje_enviado, huella_pedido")
-        c.execute("drop table apunte, nota_agente, revision")
+        c.execute("drop table apunte, nota_agente, revision, recepcion; drop view pedido_documento; "
+                  "alter table pedido drop llega_el, drop repone_a")
         c.execute("alter table proveedor drop contacto, drop saludo, drop despedida, drop texto_fijo, "
                   "drop textos_vistos")
         for _ in range(2):
             for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql",
-                      "011_notas_del_agente.sql", "013_revision.sql", "014_peso_pieza.sql"):
+                      "011_notas_del_agente.sql", "013_revision.sql", "014_peso_pieza.sql", "015_recepcion.sql"):
                 c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
         assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes
@@ -450,3 +452,123 @@ def test_la_revision_ensena_lo_que_falta_en_tres_conteos_seguidos(conn, fuente):
         fuente.confirmar({"aguacate": 10000}, "conteo")
         fuente.confirmar({"aguacate": 12000}, "conteo")  # se vuelve a contar: cuenta como uno solo
     assert fuente.revision().desvios == {"aguacate": pytest.approx(-0.4)}
+
+
+# --- Lo que llegó de cada pedido ---------------------------------------------------------------
+
+@pytest.fixture()
+def reparto(conn, fuente):
+    """Un pedido enviado y, después, el cierre del viernes en que tocaba. Con una sola visita por semana."""
+    conn.execute("update proveedor set dias_reparto = '{viernes}' where nombre = %s", (HUERTA,))
+    fuente.recargar()
+    pid, pedido = _con_mensaje(fuente)
+    fuente.marcar_enviado(pid)
+    fuente.hoy = pedido.entrega
+    fuente.recargar()
+    return pid, pedido.lineas["aguacate"], pedido.entrega
+
+
+def _documento(conn, dia, kilos, tipo="A"):
+    d = conn.execute(
+        "insert into documento_compra (tipo, proveedor_id, numero, fecha, estado, base_imponible, total_iva, total) "
+        "select %s, id, 'X-1', %s, 'validado', 1, 0, 1 from proveedor where nombre = %s returning id",
+        (tipo, dia, HUERTA)).fetchone()["id"]
+    if kilos:
+        conn.execute("insert into linea (documento_id, orden, descripcion_original, producto_id, factor_a_base, "
+                     "cantidad, precio_unitario, importe) select %s, 1, 'Aguacate', id, 1, %s, 1, 1 from producto "
+                     "where nombre = 'aguacate'", (d, kilos))
+    return d
+
+
+def _recibido(conn, dia):
+    return sum(m.cantidad for m in repo._movimientos(conn, dia - timedelta(days=1), dia + timedelta(days=1))
+               if m.origen == "recibido" and m.producto == "aguacate") / 1000
+
+
+def test_un_pedido_enviado_cuenta_como_recibido_hasta_que_se_diga_otra_cosa(conn, fuente, reparto):
+    pid, n, dia = reparto
+    r, = fuente.recepciones()
+    assert (r.pedido_id, r.dia, dict(r.pedidas), r.llegaron) == (pid, dia, {"aguacate": n}, None)
+    assert _recibido(conn, dia) == n
+    fuente.recibir(pid, {"aguacate": n - 3})
+    assert _recibido(conn, dia) == n - 3 and fuente.recepciones()[0].faltan == {"aguacate"}
+    fuente.recibir(pid, {"aguacate": 500})                  # nunca más de lo pedido
+    assert _recibido(conn, dia) == n
+    fuente.corregir_recepcion(pid)
+    assert fuente.recepciones()[0].llegaron is None
+
+
+def test_lo_aprobado_sin_enviar_no_cuenta_como_recibido(conn, fuente):
+    _, pedido = _aprobado(fuente)
+    fuente.hoy = pedido.entrega
+    fuente.recargar()
+    assert fuente.recepciones() == [] and _recibido(conn, pedido.entrega) == 0
+
+
+def test_solo_se_pregunta_tres_dias(fuente, reparto):
+    _, _, dia = reparto
+    fuente.hoy = dia + timedelta(days=2)
+    assert fuente.recepciones()
+    fuente.hoy = dia + timedelta(days=3)
+    assert not fuente.recepciones()
+
+
+def test_el_pedido_y_su_albaran_no_cuentan_dos_veces(conn, fuente, reparto):
+    _, n, dia = reparto
+    _documento(conn, dia + timedelta(days=1), n)            # el albarán puede llevar la fecha de al lado
+    assert _recibido(conn, dia) == n
+    assert fuente.recepciones() == []                       # trae todo: no hay nada que preguntar
+
+
+@pytest.mark.parametrize("kilos", [0, 4])
+def test_el_albaran_dice_lo_que_falta_y_se_pregunta(conn, fuente, reparto, kilos):
+    pid, n, dia = reparto
+    _documento(conn, dia, kilos)
+    assert fuente.recepciones()[0].segun_documento == {"aguacate": kilos} and _recibido(conn, dia) == kilos
+    fuente.recibir(pid, {"aguacate": kilos})
+    assert _recibido(conn, dia) == kilos and fuente.recepciones()[0].faltan == {"aguacate"}
+
+
+def test_si_el_albaran_trae_lo_que_no_llego_manda_la_persona(conn, fuente, reparto):
+    pid, n, dia = reparto
+    fuente.recibir(pid, {"aguacate": 2})
+    _documento(conn, dia, n)
+    assert _recibido(conn, dia) == 2
+    fuente.recibir(pid, {})
+    assert _recibido(conn, dia) == 0
+
+
+def test_la_factura_del_mes_no_repite_lo_que_ya_conto_el_pedido(conn, fuente, reparto):
+    _, n, dia = reparto
+    conn.execute("update proveedor set factura_mensual = true where nombre = %s", (HUERTA,))
+    _documento(conn, dia, n * 4, tipo="F")
+    assert _recibido(conn, dia) == n
+
+
+def test_si_viene_otro_dia_cuenta_como_de_camino(conn, fuente, reparto):
+    pid, n, dia = reparto
+    lunes = dia + timedelta(days=3)
+    fuente.retrasar(pid, lunes)
+    assert _recibido(conn, dia) == 0 and fuente.recepciones() == []
+    assert fuente.estado.en_camino["aguacate"] == [(lunes, n * 1000)]
+    fuente.hoy = lunes
+    fuente.recargar()
+    assert fuente.recepciones()[0].dia == lunes and _recibido(conn, lunes) == n
+
+
+def test_el_pedido_urgente_pasa_por_las_dos_aprobaciones(conn, fuente, reparto):
+    pid, _, dia = reparto
+    fuente.recibir(pid, {})
+    r, = fuente.recepciones()
+    urgente = proponer_urgente(fuente.estado, r, fuente.unidades)
+    assert urgente.entrega.real == dia + timedelta(days=1) and urgente.repone == (pid, dia)
+    formatos = {x.producto: x.formatos + 1 for x in urgente.lineas}
+    nuevo = fuente.aprobar(fuente.estado, urgente, formatos)
+    guardado = fuente.pedido(HUERTA, urgente.entrega.real)
+    assert (guardado.id, guardado.repone) == (nuevo, dia)
+    mensaje = fuente.redactar(guardado)
+    assert mensaje.asunto.startswith("Pedido urgente") and "no nos llegó" in mensaje.cuerpo
+    with pytest.raises(EnvioNoPermitido):                   # primero la aprobación, después corregir lo que llegó
+        fuente.corregir_recepcion(pid)
+    with pytest.raises(EnvioNoPermitido):
+        fuente.marcar_enviado(nuevo)

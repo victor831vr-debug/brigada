@@ -677,3 +677,52 @@ color (muchas y fáciles de dejar a medias).
 
 Consecuencias: la carpeta privada hay que copiarla a mano en cada Codespace nuevo. Los retoques de CSS dependen de
 nombres internos de Streamlit y se pueden perder al actualizarlo.
+
+## 038 · Si un pedido no llega entero, se pregunta y se propone uno urgente
+
+Fecha: 2026-12-22 · Estado: aceptado detectarlo y proponer un pedido urgente; cómo se hace, propuesta
+
+Contexto: la existencia estimada daba por bueno lo pedido. Si un proveedor dejaba algo sin traer, no se notaba hasta que
+faltaba en la cocina.
+
+Decisión:
+- El día en que toca un pedido, y los dos siguientes, Pedidos pregunta si llegó todo. Mientras nadie conteste, cuenta
+  como recibido entero. Si el albarán aprobado lo trae todo, no se pregunta; si trae menos, la pantalla dice qué falta.
+- Manda el albarán, salvo que la persona haya dicho que llegó menos: un albarán también puede traer lo que nunca se
+  descargó. Un pedido, su albarán y la factura del mes no se suman.
+- Lo que falta se propone al mismo proveedor para el primer día laborable, y solo si con lo que hay no se llega a su
+  próximo reparto. La cantidad es la del cálculo de siempre, contando hasta ese reparto. Si otro proveedor conocido
+  viene antes, se ofrece también.
+- El pedido urgente lleva las dos aprobaciones, como cualquiera. El mensaje dice de qué pedido falta y pide que avisen
+  si no pueden. La tarjeta advierte de que un viaje aparte puede tener coste.
+- No se aprende de los cambios en un pedido urgente: no dicen cuánto se necesita un día normal.
+
+Alternativas: esperar al siguiente reparto (en el simulador, con una de cada diez líneas sin llegar, el coste pasa de
+12.300 € a 110.342 € al año, y con urgentes se queda en 26.312 €); enviar el pedido urgente sin preguntar (rompería la
+regla de las dos aprobaciones); subir el colchón de todo por si falla (se tira más, también las semanas en que llega
+bien).
+
+Consecuencias: salen unos tres pedidos urgentes por semana en ese caso, que es duro a propósito. Son datos simulados:
+cuántas veces falla cada proveedor y cuánto cobra por el viaje se sabrá con pedidos de verdad. Si solo puede venir la
+mitad de las veces, el coste se queda en 65.804 €.
+
+## 039 · Se corrigen los fallos de la primera medición, y se vuelve a medir también con notas nuevas
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: la primera medición con el modelo acertó 31 de 36 situaciones. Falló al preguntar de más (la unidad de «cebolla
+2», un grupo de 20, la mantequilla que no traen) y al no preguntar por «de huevos quedan 5». Las respuestas repetían lo
+que ya se ve en pantalla.
+
+Decisión:
+- Las instrucciones dicen en general qué hacer en esos casos. No copian las frases de la prueba.
+- Que sean unidades sueltas lo comprueba el código: si la nota no lo dice, hay que preguntar.
+- La respuesta final solo cuenta lo que no se ve en pantalla.
+- Volver a medir las mismas 36 dice si los fallos se han corregido, no cuánto acierta el agente con notas que no conoce.
+  Para eso se miden aparte las seis que quedaron fuera y nunca han pasado por el modelo: 2, 16, 20, 25, 28 y 36.
+
+Alternativas: pasar a un modelo mayor (cuesta más y los fallos eran de instrucciones); ajustar hasta acertarlas todas
+(el resultado dejaría de significar nada).
+
+Consecuencias: seis situaciones son pocas para dar un porcentaje. Las notas de verdad, cuando las haya, serán la prueba
+buena.
