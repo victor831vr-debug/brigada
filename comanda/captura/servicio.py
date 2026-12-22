@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -14,6 +15,8 @@ from comanda.captura.lectores import Lector
 from comanda.lector.extraer import ERROR_MAXIMO, Lectura
 from comanda.textos import una_linea
 
+TOPE_DIA_USD = 1.0      # unas 1.200 lecturas con Haiku o 60 con Sonnet
+
 
 def _leer_seguro(lector: Lector, reducida: Path, original: Path, modelo: str) -> Lectura:
     """Un fallo del lector (red, clave, cuota) no tumba la captura: queda anotado como error."""
@@ -21,6 +24,23 @@ def _leer_seguro(lector: Lector, reducida: Path, original: Path, modelo: str) ->
         return lector.leer(reducida, original, modelo)
     except Exception as exc:  # noqa: BLE001
         return Lectura(None, modelo, 0, 0, 0.0, 0.0, error=una_linea(f"{type(exc).__name__}: {exc}", ERROR_MAXIMO))
+
+
+def tope_dia_usd() -> float:
+    """Lo máximo que se gasta al día en leer. COMANDA_TOPE_DIA_USD lo cambia; si no es un número, vale el normal."""
+    try:
+        tope = float(os.environ.get("COMANDA_TOPE_DIA_USD", "").replace(",", "."))
+    except ValueError:
+        return TOPE_DIA_USD
+    return tope if 0 <= tope < float("inf") else TOPE_DIA_USD
+
+
+def _sin_presupuesto(conn, modelo: str) -> Lectura | None:
+    """Una lectura fallida si hoy ya se ha gastado el tope. La foto se guarda igual y se puede releer mañana."""
+    if repositorio.gastado_hoy(conn) < tope_dia_usd():
+        return None
+    return Lectura(None, modelo, 0, 0, 0.0, 0.0, error=f"tope de gasto del día ({tope_dia_usd():.2f} $): no se ha "
+                                                       "llamado al modelo. Rellénalo a mano o reléelo mañana.")
 
 
 def registrar_foto(conn, ruta_foto: Path | list[Path], lector: Lector, almacen_local: AlmacenFotos,
@@ -55,6 +75,9 @@ def registrar_foto(conn, ruta_foto: Path | list[Path], lector: Lector, almacen_l
         repositorio.anadir_pagina(conn, doc_id, n, local)
     conn.commit()  # las fotos ya están registradas aunque falle lo que viene después
 
+    parada = _sin_presupuesto(conn, modelo)
+    conn.commit()  # leer tarda unos segundos: que no espere una transacción abierta
+
     def subir(i: int) -> str | None:
         try:
             return almacen_nube.guardar(orientadas[i], carpeta, nombres[i]) if almacen_nube else None
@@ -62,10 +85,11 @@ def registrar_foto(conn, ruta_foto: Path | list[Path], lector: Lector, almacen_l
             return None
 
     with ThreadPoolExecutor(max_workers=1 + len(rutas)) as pool:
-        f_lectura = pool.submit(_leer_seguro, lector, reducidas if len(rutas) > 1 else reducidas[0],
-                                orientadas if len(rutas) > 1 else orientadas[0], modelo)
+        f_lectura = None if parada else pool.submit(
+            _leer_seguro, lector, reducidas if len(rutas) > 1 else reducidas[0],
+            orientadas if len(rutas) > 1 else orientadas[0], modelo)
         f_nube = [pool.submit(subir, i) for i in range(len(rutas))] if almacen_nube else []
-        lectura = f_lectura.result()
+        lectura = parada or f_lectura.result()
         ids = [f.result() for f in f_nube]
 
     for n, drive_id in enumerate(ids, start=1):
@@ -158,7 +182,8 @@ def releer(conn, doc_id: int, lector: Lector, modelo: str, dir_trabajo: Path = P
         return Lectura(None, modelo, 0, 0, 0.0, 0.0, error="faltan fotos en este equipo y en Drive")
     reducidas = [imagen.reducir(o, Path(dir_trabajo) / f"{doc_id}_{i}.reducida.jpg") for i, o in enumerate(originales)]
     uno = len(originales) == 1
-    lectura = _leer_seguro(lector, reducidas[0] if uno else reducidas, originales[0] if uno else originales, modelo)
+    lectura = _sin_presupuesto(conn, modelo) or _leer_seguro(
+        lector, reducidas[0] if uno else reducidas, originales[0] if uno else originales, modelo)
     if lectura.documento is None:  # no se pierde lo leído antes
         repositorio.anotar_intento(conn, doc_id, lectura, modelo)
     else:

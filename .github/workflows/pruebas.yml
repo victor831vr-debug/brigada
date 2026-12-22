@@ -1,0 +1,56 @@
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"        # los lunes, por si se ha publicado un fallo en algo que ya se usa
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust      # base vacía que dura lo que duran las pruebas
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      # Las acciones van por su huella y no por su versión: una versión se puede mover, una huella no.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --require-hashes -r requirements.txt && pip install --no-deps -e .
+      - run: ruff check .
+      - run: pytest -q
+        env:
+          COMANDA_TEST_DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+
+  dependencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --require-hashes -r requirements.txt
+      # CVE-2026-137940: fallo de Pillow en ImageMath, sin versión corregida a 22-12-2026. Aquí no se usa ImageMath.
+      - run: pip-audit --require-hashes -r requirements.txt --disable-pip --ignore-vuln CVE-2026-137940

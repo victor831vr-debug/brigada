@@ -511,6 +511,32 @@ Consecuencias: si nadie marca el albarán, sigue contando dos veces. Una factura
 enseña la alerta al revisarla, pero en el historial queda el del albarán. La migración 012 rellena las líneas antiguas
 con el formato guardado hoy, porque el de entonces no se anotaba.
 
+## 032 · Límites de acceso, de gasto y de versiones
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: la aplicación maneja compras de un negocio y una clave que cuesta dinero, y su código es público.
+
+Decisión:
+- Cinco fallos de PIN cierran la entrada un minuto para todos. Cada fallo más dobla la espera, hasta una hora. Quien ya
+  ha entrado no nota nada.
+- Hay un tope de 1 $ al día en lecturas, que se puede cambiar. Al llegar, la foto se guarda y se puede rellenar a mano.
+  Las notas del agente tienen su propio tope (decisión 027).
+- Fuera del propio equipo, la conexión con la base va cifrada o no se abre.
+- `requirements.txt` fija la versión y la huella de cada dependencia. `pyproject.toml` solo dice los mínimos.
+- En cada cambio, GitHub pasa las pruebas con una base vacía y busca fallos conocidos en las dependencias. Lo repite cada
+  lunes. Dependabot propone las versiones nuevas y las fusiona una persona.
+- El informe de configuración se queda en el equipo. Antes se subía a una rama del repositorio.
+- La política de privacidad dice qué recibe cada servicio, también el que lee las fotos.
+
+Alternativas: usuarios con contraseña (hará falta si entra más gente; con una sola persona basta el PIN detrás del puerto
+privado); no fijar versiones (una publicación maliciosa entraría sola).
+
+Consecuencias: alguien que falle a propósito puede dejar fuera al dueño hasta una hora; reiniciar la aplicación lo
+arregla. El tope no cuenta una lectura cortada por la red, porque no se sabe lo que costó, así que conviene poner además
+un límite en la cuenta de la API. Para cambiar una dependencia hay que rehacer `requirements.txt` con el comando que
+lleva escrito en su cabecera.
+
 ## 033 · Las correcciones se revisan juntas, cada semana al principio
 
 Fecha: 2026-12-22 · Estado: aceptada la revisión semanal y que se espacie después; los detalles, propuesta

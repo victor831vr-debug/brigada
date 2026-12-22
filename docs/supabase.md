@@ -68,18 +68,16 @@ Dice, sin mostrar nunca ningún valor, si existen `DATABASE_URL`, `COMANDA_PIN` 
 bien escrita; si la conexión funciona; y si el esquema está aplicado y con RLS. Cada fallo trae
 la pista para corregirlo. Cuando acabe con «Todo en orden», arranca la app.
 
-### Compartir el resultado sin pegarlo
+### Compartir el resultado
 
 ```bash
 python -m comanda.comprobar --guardar
 ```
 
-Además de mostrar el resultado, guarda un informe en `diagnostico/ultima.txt` y lo sube a la rama
-`diagnostico` del repositorio (no toca `main` ni tu rama actual), para que se pueda leer desde el
-proyecto sin que pegues nada. El informe solo lleva las líneas ✅, ⚠️ y ❌ con textos fijos: nunca
-el host, el usuario, el id del proyecto, el puerto ni ningún valor. Antes de guardarlo el programa
-comprueba que no aparezca ninguno de esos datos y, si apareciera, no lo guarda. Si no puede subirlo,
-te dice qué pegar: `cat diagnostico/ultima.txt`.
+Guarda un informe en `diagnostico/ultima.txt`, que se queda en tu equipo: git lo ignora y no se sube a ningún
+sitio. Solo lleva las líneas ✅, ⚠️ y ❌ con textos fijos: nunca el host, el usuario, el id del proyecto, el puerto
+ni ningún valor. Antes de guardarlo el programa comprueba que no aparezca ninguno de esos datos y, si apareciera,
+no lo guarda. Para compartirlo, copia el resultado de `cat diagnostico/ultima.txt`.
 
 ## Datos reales y datos ficticios
 
