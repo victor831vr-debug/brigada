@@ -40,6 +40,8 @@ create table producto_proveedor (
     codigo_proveedor      text,
     unidad_compra         text not null,                    -- kg, caja, docena, l, ud...
     factor_a_base         numeric(12,4) not null check (factor_a_base > 0),
+    confirmaciones        int not null default 0,           -- veces que una persona lo confirmó sin cambios
+    formato               text,                             -- texto del formato, p. ej. «caja 6×1 l»
     unique (proveedor_id, nombre_en_documento)
 );
 
@@ -146,6 +148,8 @@ create table linea (
     iva_pct               numeric(4,1),
     importe               numeric(12,2),
     albaran_numero        text,                             -- en facturas que detallan por albarán
+    emparejado_por        text check (emparejado_por in ('alias', 'texto', 'similitud', 'persona')),
+    es_oferta             boolean not null default false,   -- precio de oferta o de prueba, marcado por la persona
     unique (documento_id, orden)
 );
 
@@ -263,6 +267,30 @@ create table credencial_externa (
     actualizado_en        timestamptz not null default now()
 );
 
+-- Alertas de precio generadas al aprobar un documento (reglas R1 a R4).
+create table alerta_precio (
+    id                    serial primary key,
+    documento_id          int not null references documento_compra(id) on delete cascade,
+    linea_orden           int not null,
+    producto_id           int not null references producto(id),
+    proveedor_id          int not null references proveedor(id),
+    fecha                 date not null,
+    nivel                 text not null check (nivel in ('info', 'aviso', 'critico', 'sospechoso')),
+    reglas                text not null,                    -- R1, R2, R3 o R4, separadas por «+»
+    precio_nuevo          numeric(12,4) not null,           -- € por unidad base, sin IVA
+    precio_ref            numeric(12,4) not null,
+    variacion_pct         numeric(8,2) not null,
+    mensaje               text not null,
+    desde_oferta          boolean not null default false,
+    otro_proveedor_id     int references proveedor(id),
+    estado                text not null default 'pendiente' check (estado in ('pendiente', 'vista', 'descartada')),
+    motivo                text,                             -- al descartar
+    creado_en             timestamptz not null default now(),
+    unique (documento_id, linea_orden, reglas)
+);
+
+create index alerta_precio_estado_idx on alerta_precio (estado, fecha desc);
+
 -- ---------------------------------------------------------------------------
 -- Vistas
 -- ---------------------------------------------------------------------------
@@ -278,7 +306,13 @@ select
     d.tipo,
     d.id as documento_id,
     round(l.precio_unitario * (1 - l.descuento_pct / 100) / pp.factor_a_base, 4)
-        as precio_unidad_base
+        as precio_unidad_base,
+    d.numero,
+    d.foto_drive_id,
+    case when d.foto_drive_id is not null
+         then 'https://drive.google.com/file/d/' || d.foto_drive_id || '/view' end as foto_url,
+    l.orden as linea_orden,
+    l.es_oferta
 from linea l
 join documento_compra d on d.id = l.documento_id
 join producto_proveedor pp

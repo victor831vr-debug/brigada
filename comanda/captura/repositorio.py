@@ -230,7 +230,8 @@ def misma_foto(conn, sha: str, excluir_id: int) -> list[dict]:
         (sha, excluir_id)).fetchall()
 
 
-def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidido_por: str = "usuario") -> list[str]:
+def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidido_por: str = "usuario",
+            emparejamientos: dict | None = None) -> list[str]:
     """Valida el documento con la versión corregida por la persona. Devuelve los campos que cambió."""
     if final.tipo not in ("F", "A"):
         raise ValueError("Solo las facturas y los albaranes pueden aprobarse; el resto se archiva.")
@@ -256,6 +257,12 @@ def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidid
         raise DocumentoDuplicado(f"Ya existe la {final.tipo} {final.numero} de ese proveedor.") from exc
     conn.execute("delete from linea where documento_id = %s", (doc_id,))
     _insertar_lineas(conn, doc_id, final.lineas)
+    if emparejamientos:
+        from comanda.precios import repositorio as precios
+
+        precios.guardar_emparejamientos(conn, doc_id, proveedor_id, emparejamientos)
+        if final.tipo in ("F", "A"):
+            precios.generar_alertas(conn, doc_id)
     if ap:
         conn.execute(
             "update aprobacion set estado = %s, decision = %s, decidido_por = %s, decidido_en = now() "

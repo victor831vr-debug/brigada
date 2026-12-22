@@ -18,6 +18,8 @@ from comanda.captura.validacion import (
     validar,
 )
 from comanda.modelos import DocumentoLeido
+from comanda.precios import bandeja as emp
+from comanda.precios import repositorio as precios
 
 configurar("Bandeja")
 st.title("Bandeja")
@@ -145,9 +147,15 @@ with c3:
 
 # --- líneas -----------------------------------------------------------------------------
 st.subheader("Líneas")
-tabla = pd.DataFrame(filas_desde_db(d["lineas"]), columns=COLUMNAS_LINEA)
+with conexion() as conn:
+    productos_db, alias_db, categorias_db = precios.productos(conn), precios.alias(conn), precios.categorias(conn)
+tabla = pd.DataFrame(emp.preparar_filas(filas_desde_db(d["lineas"]), prov_id, alias_db, productos_db),
+                     columns=COLUMNAS_LINEA + emp.COLUMNAS_EMPAREJADO)
+st.caption("Producto y factor: con qué producto de tu lista se corresponde cada línea y cuántos kg, l o "
+           "unidades trae lo que compras (una caja de 6 botellas de 1 l: factor 6). Se sugieren por lo que ya "
+           "confirmaste; así sale el precio por kg, l o unidad en el seguimiento de precios.")
 editada = st.data_editor(
-    tabla, num_rows="dynamic", use_container_width=True, key=k + "lineas",
+    tabla, num_rows="dynamic", use_container_width=True, key=f"{k}lineas{prov_id}",
     column_config={
         "descripcion": st.column_config.TextColumn("Descripción", required=True),
         "cantidad": st.column_config.NumberColumn("Cant.", format="%.3f"),
@@ -157,10 +165,33 @@ editada = st.data_editor(
         "iva_pct": st.column_config.NumberColumn("IVA %", format="%.1f"),
         "importe": st.column_config.NumberColumn("Importe", format="%.2f"),
         "albaran_numero": st.column_config.TextColumn("Albarán"),
+        "producto": st.column_config.SelectboxColumn(
+            "Producto", options=[p.nombre for p in productos_db] + [emp.NUEVO_PRODUCTO]),
+        "factor": st.column_config.NumberColumn("Factor", format="%.4f", min_value=0.0),
+        "oferta": st.column_config.CheckboxColumn("Oferta", help="Marca un precio de oferta o de prueba: "
+                                                  "las subidas posteriores avisan y lo indican."),
     })
+filas_editadas = editada.to_dict("records")
+
+# Productos nuevos: se crean al aprobar, con los datos que se piden aquí.
+nuevos: dict[int, tuple[str, str, str]] = {}
+for n, fila in enumerate(emp.filas_utiles(filas_editadas), start=1):
+    if fila.get("producto") == emp.NUEVO_PRODUCTO:
+        with st.container(border=True):
+            st.markdown(f"**Producto nuevo (línea {n}): {fila.get('descripcion')}**")
+            c1, c2, c3 = st.columns(3)
+            nombre_p = c1.text_input("Nombre", str(fila.get("descripcion") or "").title(), key=f"{k}pn{n}")
+            categoria_p = c2.text_input("Categoría", (categorias_db or ["sin categoría"])[0], key=f"{k}pc{n}",
+                                        help="Existentes: " + (", ".join(categorias_db) or "ninguna todavía"))
+            base_p = c3.selectbox("Unidad base", list(precios.UNIDADES_BASE), key=f"{k}pb{n}",
+                                  help="kg para lo que se pesa, l para líquidos, ud para lo que se cuenta.")
+            nuevos[n] = (nombre_p, categoria_p or "sin categoría", base_p)
 
 # --- avisos ------------------------------------------------------------------------------
-lineas, avisos = lineas_desde_filas(editada.to_dict("records"))
+lineas, avisos = lineas_desde_filas(filas_editadas)
+emparejados, avisos_emp = emp.emparejamientos(filas_editadas, prov_id, alias_db, productos_db,
+                                              {n: -1 for n in nuevos})  # -1: aún sin crear
+avisos += avisos_emp
 final = DocumentoLeido(
     tipo=tipo, proveedor_nombre=nombre_nuevo or "", proveedor_cif=cif_nuevo or None, numero=numero,
     fecha=fecha_iso(fecha), fecha_vencimiento=fecha_iso(vencimiento) or None, base_imponible=base,
@@ -170,6 +201,9 @@ avisos += validar(final, proveedor_conocido=bool(nombre_nuevo and nombre_nuevo.s
 with conexion() as conn:
     if tipo in ("F", "A"):
         avisos += avisos_duplicado(final, repositorio.candidatos_duplicado(conn, prov_id, tipo, elegido))
+        if prov_id is not None and fecha:
+            avisos += emp.avisos_de_alerta(precios.alertas_previas(
+                conn, elegido, prov_id, fecha, emp.precios_base(filas_editadas, emparejados)))
     for rep in repositorio.misma_foto(conn, d["foto_sha256"], elegido):
         avisos.append(Aviso("aviso", "cabecera", f"Esta misma foto ya estaba en el documento #{rep['id']}.", "V6"))
 
@@ -224,7 +258,9 @@ elif boton_con_bloqueo("✅ Aprobar", "aprobar", disabled=hay_errores(avisos) or
     try:
         with conexion() as conn:
             pid = prov_id if prov_id is not None else repositorio.crear_proveedor(conn, nombre_nuevo, cif_nuevo)
-            cambios = repositorio.aprobar(conn, elegido, final, pid)
+            ids_nuevos = {n: precios.crear_producto(conn, *datos) for n, datos in nuevos.items()}
+            emparejados_ok, _ = emp.emparejamientos(filas_editadas, pid, alias_db, productos_db, ids_nuevos)
+            cambios = repositorio.aprobar(conn, elegido, final, pid, emparejamientos=emparejados_ok)
         mensaje = (f"Documento #{elegido} aprobado"
                    + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios.") + mover_foto_a_drive())
     except repositorio.DocumentoYaTratado:

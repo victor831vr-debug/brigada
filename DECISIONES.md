@@ -3,8 +3,8 @@
 Registro de las decisiones de diseño: qué se eligió, qué se descartó y por qué.
 Cada entrada se escribe cuando se toma la decisión y no se borra; si cambia, se añade otra.
 
-> Las entradas marcadas como **borrador** las propuso Claude y Victor las revisa y
-> reescribe con sus palabras.
+> Las entradas «propuesta» esperan el visto bueno del responsable del proyecto; las «aceptada» ya
+> lo tienen. Las decisiones de diseño y los casos de prueba son suyos: se anotan aquí.
 
 ## Plantilla
 
@@ -22,153 +22,244 @@ Consecuencias: qué se gana, qué se pierde y qué habrá que vigilar.
 
 ## 001 · Facturas y albaranes en una sola tabla
 
-Fecha: 2026-12-17 · Estado: aceptada (decidida por Victor) · **borrador de redacción**
+Fecha: 2026-12-17 · Estado: aceptada
 
-Contexto: algunos proveedores entregan un albarán con cada pedido y mandan una factura a mes
-vencido que los agrupa. Hay que cruzar unos con otros.
+Contexto: algunos proveedores entregan un albarán con cada pedido y mandan una factura a mes vencido
+que los agrupa. Hay que cruzar unos con otros.
 
-Decisión: una tabla `documento_compra` con la columna `tipo` (`F` factura, `A` albarán) y una
-tabla `linea` común. Cada albarán apunta a su factura con `factura_id`.
+Decisión: una tabla `documento_compra` con la columna `tipo` (`F` factura, `A` albarán) y una tabla
+`linea` común. Cada albarán apunta a su factura con `factura_id`.
 
 Alternativas: dos tablas separadas. Se descartó porque cabecera y líneas son iguales y el lector
 devuelve la misma estructura para los dos.
 
 Consecuencias: el cruce es una consulta sobre la misma tabla (vistas `cruce_factura_albaranes` y
-`cruce_factura_albaranes_cantidades`). Para no contar dos veces un precio, la vista de precios
-usa los albaranes y solo las facturas que no agrupan albaranes.
+`cruce_factura_albaranes_cantidades`). Para no contar dos veces un precio, la vista de precios usa los
+albaranes y solo las facturas que no agrupan albaranes.
 
 ## 002 · Facturas ficticias generadas por script
 
-Fecha: 2026-12-17 · Estado: propuesta · **borrador**
+Fecha: 2026-12-17 · Estado: aceptada
 
 Contexto: el repositorio es público y no puede llevar facturas reales.
 
-Decisión: un generador con semilla fija dibuja 20 documentos con tres plantillas y siete
-degradaciones de foto, y escribe a la vez la verdad en JSON.
+Decisión: un generador con semilla fija crea 20 documentos con tres plantillas y siete degradaciones
+de foto, y escribe a la vez la verdad en JSON.
 
-Alternativas: dibujarlas a mano o fotografiar facturas impresas. Más realista, pero lento y
-difícil de ampliar a las 60 del plan.
+Alternativas: dibujarlas a mano o fotografiar facturas impresas. Es más realista, pero lento y difícil
+de ampliar.
 
-Consecuencias: la verdad es exacta y reproducible. El límite es que no son fotos reales: luz,
-arrugas y letra a mano se quedan cortas. La comprobación final se hará con facturas reales del
-local, fuera del repositorio.
+Consecuencias: la verdad es exacta y reproducible. No son fotos reales: luz, arrugas y letra a mano se
+quedan cortas. La comprobación final se hace con facturas reales del local, fuera del repositorio.
 
-## 003 · Una sola función para llamar a Claude, con salida estructurada
+## 003 · Una sola función para llamar al modelo, con salida estructurada
 
-Fecha: 2026-12-17 · Estado: propuesta · **borrador**
+Fecha: 2026-12-17 · Estado: aceptada
 
 Contexto: hay que comparar modelos y poder cambiarlos sin tocar el resto.
 
-Decisión: `comanda/lector/extraer.py` es la única puerta a la API. Usa salida estructurada con
-el modelo Pydantic `DocumentoLeido`, que también es el formato de la verdad y de la comparación.
-Las sumas no las hace el modelo: el código comprueba si cuadran.
+Decisión: `comanda/lector/extraer.py` es la única puerta a la API. Usa salida estructurada con el
+modelo `DocumentoLeido`, que también es el formato de la verdad y de la comparación. Las sumas no las
+hace el modelo: el código comprueba si cuadran.
 
-Consecuencias: cambiar de modelo es un parámetro. Si el modelo rechaza o se corta, se registra
-como fallo; en la evaluación no se usa un modelo de reserva, porque mezclaría resultados.
+Consecuencias: cambiar de modelo es un parámetro. Si el modelo rechaza o se corta, se registra como
+fallo; la evaluación no usa un modelo de reserva, porque mezclaría resultados.
 
 ## 004 · Las fotos se guardan detrás de una interfaz
 
-Fecha: 2026-12-17 · Estado: propuesta · **borrador**
+Fecha: 2026-12-17 · Estado: aceptada
 
-Contexto: Victor quiere que la app de captura guarde la foto en Google Drive y a la vez extraiga
-las líneas.
+Contexto: la app de captura debe guardar la foto en Google Drive y a la vez extraer las líneas.
 
-Decisión: `AlmacenFotos` con una versión local ahora y otra para Google Drive en la fase 1. El
-documento guarda `foto_drive_id` para abrir el original desde la bandeja de aprobación.
+Decisión: una interfaz `AlmacenFotos` con una versión local y otra para Google Drive. El documento
+guarda `foto_drive_id` para abrir el original desde la bandeja.
 
-Consecuencias: los tests no dependen de Google. Queda por decidir en la fase 1 cómo se autentica
-(cuenta de servicio o OAuth) y la estructura de carpetas.
+Consecuencias: los tests no dependen de Google. La autenticación y las carpetas se decidieron en 007.
 
 ## 005 · Nada sin aprobación humana
 
-Fecha: 2026-12-17 · Estado: aceptada (instrucción del proyecto) · **borrador de redacción**
+Fecha: 2026-12-17 · Estado: aceptada (regla del proyecto)
 
-Decisión: tabla `aprobacion` con lo que propuso la IA y lo que quedó tras la revisión. Los
-documentos leídos entran como `pendiente` y solo los `validado` alimentan precios y costes.
+Decisión: tabla `aprobacion` con lo que propuso la IA y lo que quedó tras la revisión. Los documentos
+leídos entran como `pendiente` y solo los `validado` alimentan precios y costes. Ningún agente envía,
+publica ni responde por sí solo.
 
-Consecuencias: cada corrección queda guardada y sirve para medir y mejorar el lector.
+Consecuencias: cada corrección queda guardada y sirve para medir el lector.
 
 ## 006 · App de captura: Streamlit, foto nativa y bandeja con avisos
 
-Fecha: 2026-12-17 · Estado: aceptada (aprobada por Victor) · **borrador de redacción**
+Fecha: 2026-12-17 · Estado: aceptada
 
-Contexto: hace falta una app usable desde el móvil que reciba la foto de una factura o albarán,
-la lea y deje las líneas en la bandeja para revisarlas.
+Contexto: hace falta una app usable desde el móvil que reciba la foto de una factura o albarán, la lea
+y deje las líneas en la bandeja para revisarlas.
 
 Decisión:
-- Streamlit con dos pantallas (Capturar y Bandeja) y acceso con PIN.
-- La foto se sube con el selector de archivos, que en el móvil abre la cámara nativa a
-  resolución completa. Antes de leerla se corrige la rotación y se reduce a 2000 px.
-- El documento se crea como `pendiente` en cuanto llega la foto; la lectura rellena cabecera y
-  líneas. Si la lectura falla, el documento entra igualmente en la bandeja para rellenarlo a mano.
-- La validación mínima da avisos (líneas contra base, base más IVA contra total, importe de
-  línea, duplicados, fechas) y solo bloquea si falta proveedor, número o fecha.
-- Al aprobar se guarda la lectura original y la versión corregida, con la lista de campos
-  corregidos: es la tasa real de correcciones por campo.
-- En `documento_compra`, tipo, proveedor, número y fecha pueden faltar mientras está pendiente y
-  son obligatorios al validar. El número es único solo entre documentos validados.
-- Columna `origen` (foto, email, manual) y `correo_id`: preparan la entrada de facturas en PDF
-  desde el correo, que se cruzarán con los albaranes subidos a mano por proveedor y mes y se
-  detectarán como duplicados por proveedor, tipo y número. No está implementado.
-- RLS activado en todas las tablas y vistas con `security_invoker`, para que Supabase no las
-  exponga por su API REST. La app usa la conexión directa de Postgres.
+- Streamlit con pantallas Capturar y Bandeja y acceso con PIN.
+- La foto se sube con el selector de archivos, que en el móvil abre la cámara nativa a resolución
+  completa. Antes de leerla se corrige la rotación y se reduce a 2000 px.
+- El documento se crea como `pendiente` en cuanto llega la foto. Si la lectura falla, entra igualmente
+  en la bandeja para rellenarlo a mano.
+- Las validaciones dan avisos y solo bloquea la aprobación lo que impide guardar: faltan proveedor,
+  número o fecha (ver 011).
+- Al aprobar se guarda la lectura original y la versión corregida, con los campos corregidos.
+- En `documento_compra`, tipo, proveedor, número y fecha pueden faltar mientras está pendiente y son
+  obligatorios al validar. El número es único solo entre documentos validados.
+- Columna `origen` (foto, email, manual) y `correo_id`: preparan la entrada de facturas en PDF desde el
+  correo. No está implementado.
+- RLS activado en todas las tablas y vistas con `security_invoker`, para que Supabase no las exponga por
+  su API REST. La app usa la conexión directa de Postgres.
 
-Alternativas: la cámara incrustada de Streamlit (baja resolución en móvil); bloquear la aprobación
-ante cualquier aviso (un papel puede estar mal sumado); una tabla aparte de capturas.
-
-Consecuencias: el original de la foto queda en una carpeta local hasta que se conecte Google
-Drive. Las líneas se guardan sin producto normalizado; eso es el paso siguiente de la fase 1.
+Alternativas: la cámara incrustada de Streamlit (baja resolución en móvil); bloquear ante cualquier
+aviso (un papel puede estar mal sumado); una tabla aparte de capturas.
 
 ## 007 · Google Drive: OAuth de la cuenta personal, flujo de dispositivo y token en la base
 
-Fecha: 2026-12-17 · Estado: aceptada (OAuth con la cuenta personal aprobado por Victor) · **borrador de redacción**
+Fecha: 2026-12-17 · Estado: aceptada
 
-Contexto: las fotos de facturas y albaranes deben guardarse en Google Drive a la vez que se leen. La
-persona que usa la app trabaja desde el móvil y no puede ejecutar comandos de terminal.
+Contexto: las fotos deben guardarse en Google Drive a la vez que se leen, y quien usa la app trabaja
+desde el móvil y no ejecuta comandos.
 
 Decisión:
-- OAuth con la cuenta personal de Google y el permiso mínimo `drive.file`: la app solo ve lo que crea.
-- Autorización desde la propia app (pantalla Ajustes) con el flujo de dispositivo de Google: enlace y
-  código, sin navegador local ni puertos abiertos. El cliente OAuth es de tipo «TVs y dispositivos de
-  entrada limitada».
-- El refresh token se guarda en la tabla `credencial_externa` (RLS, sin políticas), no en un secreto de
-  Codespaces: reconectar es un botón del móvil y no hay que editar secretos. El ID y el secreto del
-  cliente sí van como secretos de Codespaces.
-- Subida y lectura en paralelo. Si Drive falla, la captura sigue con su copia local y la bandeja ofrece
+- OAuth con la cuenta personal y el permiso mínimo `drive.file`: la app solo ve lo que crea.
+- Autorización desde la pantalla Ajustes con el flujo de dispositivo de Google (enlace y código).
+- El refresh token se guarda en la tabla `credencial_externa` (RLS, sin políticas). El ID y el secreto
+  del cliente van como secretos de Codespaces.
+- Subida y lectura en paralelo. Si Drive falla, la captura sigue con la copia local y se puede
   reintentar. Al aprobar, la foto se mueve a `Proveedor/AAAA-MM/` y se renombra.
-- La conexión se comprueba al abrir Capturar (como mucho cada 5 minutos) y en `comanda.comprobar`.
 
-Alternativas: cuenta de servicio (sube a un Drive personal con problemas de cuota y las carpetas
-compartidas no lo resuelven; la unidad compartida exige Workspace); flujo de navegador con redirección
-al Codespace (URL cambiante); token en un secreto de Codespaces (obliga a editar secretos cada vez).
+Alternativas: cuenta de servicio (cuota y carpetas compartidas lo complican); redirección al Codespace
+(URL cambiante); token en un secreto de Codespaces (obliga a editar secretos al reconectar).
 
-Consecuencias: con la pantalla de consentimiento en modo prueba el permiso caduca a los 7 días y hay que
-reconectar (un toque). Publicar la aplicación lo evita; Google puede exigir antes una página de inicio y
-una política de privacidad (`docs/privacidad.md`). El token en la base es sensible: la base debe seguir
-siendo privada y con RLS.
+Consecuencias: con la pantalla de consentimiento en modo prueba el permiso caduca a los 7 días y hay
+que reconectar. El token en la base es sensible: la base debe seguir privada y con RLS.
 
 ## 008 · Métricas por intento, avisos de totales y presupuestos fuera de las compras
 
-Fecha: 2026-12-17 · Estado: aceptada (aprobada por Victor tras una prueba desde el móvil) · **borrador de redacción**
+Fecha: 2026-12-17 · Estado: aceptada
 
-Contexto: la primera prueba real mostró tres cosas. Los tiempos y costes se guardaban dentro de un campo
-JSON sin pantalla; la bandeja decía «Todo cuadra» cuando faltaban base, IVA y total (la foto cubría
-solo una parte del documento); y un presupuesto entró como factura.
+Contexto: la primera prueba real mostró tiempos sin pantalla, un «Todo cuadra» sin totales que
+comprobar y un presupuesto que entró como factura.
 
 Decisión:
-- Cada lectura o relectura es una fila de `lectura_intento` con modelo, segundos, tokens, coste,
-  resultado y tipo detectado. La pantalla Métricas da medias por modelo y por día, gasto, fallos,
-  relecturas y los campos que más se corrigen. Los intentos del modo demo no cuentan salvo que se pida.
-- «Todo cuadra» solo aparece si se comprobó algo (`n_comprobaciones` > 0) y salió bien. Sin totales,
-  avisa «No hay totales para comprobar: ¿la foto cubre todo el documento?». Un albarán sin importes
-  muestra una nota neutra.
-- Tipos P (presupuesto) y O (otro), detectados por el lector. Solo F y A pueden pasar a `validado`, y
-  lo exige también la base de datos. P y O se archivan (estado `archivado`) y se pueden devolver a la
-  bandeja. Como las vistas de precios y costes solo leen documentos validados, no entran nunca.
+- Cada lectura o relectura es una fila de `lectura_intento` (modelo, segundos, tokens, coste,
+  resultado, tipo detectado). Los intentos del modo demo no cuentan salvo que se pida.
+- «Todo cuadra» solo aparece si se comprobó algo y salió bien.
+- Tipos P (presupuesto) y O (otro): solo F y A pueden pasar a `validado`, y lo exige también la base de
+  datos. P y O se archivan y se pueden devolver a la bandeja.
 
-Alternativas: seguir con el JSON (difícil de agregar); calcular las métricas al vuelo desde `lectura`;
-dejar que el aviso de totales fuese opcional; bloquear en la aplicación sin restricción en la base.
+Alternativas: seguir con el JSON, calcular las métricas al vuelo, bloquear solo en la aplicación.
 
-Consecuencias: el prompt del lector cambió (nuevo criterio de tipo) y su efecto en la precisión aún no se
-ha medido con la clave real. La foto de un documento archivado va a `Comanda/Archivados/AAAA-MM/` en Drive.
-Un documento archivado por error se recupera desde la bandeja.
+## 009 · Acierto por campo: la verdad es el documento aprobado
+
+Fecha: 2026-12-19 · Estado: aceptada
+
+Contexto: hay que medir cuánto acierta cada modelo con facturas reales, que no llevan etiqueta.
+
+Decisión: cada intento guarda lo que leyó (`lectura_intento.lectura`). El acierto de cada campo se
+mide contra el documento que la persona aprobó, corrigiendo en la misma celda. Los modelos se comparan
+con los mismos documentos (solo cuentan los leídos por todos). Las líneas se emparejan por descripción.
+
+Consecuencias: un error no corregido cuenta como acierto, por lo que la revisión debe hacerse con el
+papel delante. Los resultados con facturas reales son privados.
+
+## 010 · Las fotos de móvil se enderezan antes de guardar y enviar
+
+Fecha: 2026-12-19 · Estado: aceptada
+
+Decisión: se aplica la rotación EXIF de verdad antes de guardar la copia local, subir a Drive y mostrar;
+si la foto ya está derecha se copia sin recomprimir. La huella para detectar duplicados se calcula sobre
+la foto tal como llega.
+
+## 011 · Validaciones de factura: avisan, no bloquean
+
+Fecha: 2026-12-19 · Estado: aceptada
+
+Contexto: un papel puede estar mal sumado de verdad, y bloquear obligaría a falsear los datos.
+
+Decisión: todas las validaciones avisan (V1 línea, V2 suma de líneas, V3 IVA por tipo con tolerancia de
+0,02 €, V4 base más IVA contra total, V5 número repetido, V6 misma fecha y total con otro número, V7
+fecha futura o de más de 90 días). La única excepción es la que la base de datos no admite: el mismo
+número exacto ya validado.
+- El número se normaliza («F-0042», «42» y «2026/0042» son el mismo) y se comparan las líneas con las del
+  documento existente: si coinciden, es el mismo documento.
+- Cada aviso lleva su código para contarlos en la evaluación.
+
+## 012 · Un documento de varias páginas es un solo registro
+
+Fecha: 2026-12-20 · Estado: aceptada
+
+Decisión: varias fotos (con un interruptor) o un PDF (máximo 8 páginas) son un único documento. El
+modelo recibe todas las páginas en una petición. Todas se copian a Drive y se archivan juntas.
+
+Consecuencias: el coste de lectura crece casi proporcional a las páginas.
+
+## 013 · La entrada de documentos es la app, no un vigilante de Drive
+
+Fecha: 2026-12-20 · Estado: aceptada
+
+Decisión: se sube desde la app. Detectar archivos nuevos en Drive automáticamente exige un proceso
+encendido siempre y alejaría la lectura de la aprobación humana. Si hace falta, un botón «Importar de
+Drive» lee una carpeta con el mismo código. El detector automático se estudia tras la apertura.
+
+## 014 · Cómo se comparan los precios
+
+Fecha: 2026-12-19 · Estado: aceptada
+
+Decisión:
+- Siempre sin IVA y por unidad base del producto (kg, l o unidad): «a cuánto el bombón» o «a cuánto el kilo».
+- Si hay transporte, se reparte entre el número de unidades.
+- Cuenta el precio del albarán, que es el más reciente. Un paso posterior comprueba que la factura
+  coincide con el albarán.
+- Descuentos: se compara el precio ya descontado y el descuento se anota aparte.
+- Productos que se compran por unidad pero se usan por peso (huevos): se calcula el precio por unidad y
+  también por gramo, con un peso medio por calibre que fija el responsable del proyecto.
+
+## 015 · Alertas de precio
+
+Fecha: 2026-12-19 · Estado: aceptada
+
+Decisión:
+- Cualquier subida avisa, en todas las categorías (fruta y verdura incluidas), con el precio nuevo, el
+  anterior y el porcentaje. Desde un 15 % de golpe el aviso es crítico. Los avisos son solo de lectura: no envían nada.
+- Subida acumulada de 10 % o más en 90 días: aviso crítico (tres subidas del 4 % en tres meses).
+- Un precio a más de 3 veces o menos de un tercio de la mediana se trata como posible error de unidad:
+  se pide revisar el factor y se reajusta a la unidad base antes de aprobar.
+- Si el precio anterior era una oferta o prueba, la subida se avisa igualmente y se indica. La persona
+  puede marcar un precio como oferta o prueba.
+- Una primera compra no genera nada.
+- Las alertas se guardan al aprobar el documento (`alerta_precio`) y se pueden marcar como vistas o
+  descartar con un motivo. Una alerta descartada no se vuelve a crear al regenerar el documento.
+
+Consecuencias: con la serie ficticia de un año, «cualquier subida» da unas 220 alertas, la mayoría de
+fruta y verdura. La evaluación medirá el ruido real con facturas.
+
+## 016 · Emparejamiento de productos
+
+Fecha: 2026-12-19 · Estado: aceptada
+
+Decisión: el mismo producto en distinto formato (caja de 6, caja de 12) es un producto, comparado por
+unidad o kilo. Variedades distintas («leche entera» y «leche semi») son productos distintos. El
+emparejamiento propuesto pasa a automático tras dos confirmaciones de la persona; hasta entonces siempre
+se confirma.
+
+## 017 · Estudio de modelos de otros proveedores
+
+Fecha: 2026-12-21 · Estado: propuesta (para cuando haya 15-20 facturas aprobadas)
+
+Contexto: hoy solo se comparan dos modelos del mismo proveedor.
+
+Decisión: no se hace un informe general de modelos, que queda anticuado en semanas. Cuando haya 15-20
+facturas aprobadas, se mide el acierto, el coste y el tiempo de Haiku y Sonnet, más un modelo de OpenAI y
+uno de Google, con la misma función de lectura y los mismos documentos. Se repite para el correo del
+agente de compras cuando exista.
+
+## 018 · Pantalla de precios y datos ficticios
+
+Fecha: 2026-12-22 · Estado: aceptada
+
+Decisión: la pantalla Precios (alertas, evolución por producto y comparativa de proveedores) funciona con
+las compras aprobadas y, mientras no las haya, con una serie ficticia de 12 meses marcada con un aviso
+visible y que nunca se guarda en la base de datos. Cada precio guardado lleva el enlace a la foto original
+en Drive y todas las compras se pueden descargar en CSV para una hoja de cálculo.
+
+Consecuencias: el ahorro estimado en euros queda para el agente de compras, que conoce las cantidades.
