@@ -52,6 +52,16 @@ def lector() -> Lector:
 
 
 @st.cache_resource
+def cliente_agente():
+    """El cliente de la API para el agente de compras. None si no hay clave: la demo usa respuestas preparadas."""
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        return None
+    import anthropic
+
+    return anthropic.Anthropic(timeout=45, max_retries=2)
+
+
+@st.cache_resource
 def almacen_local() -> AlmacenFotos:
     return AlmacenLocal(RAIZ_FOTOS)
 

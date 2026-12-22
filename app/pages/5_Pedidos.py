@@ -4,15 +4,18 @@ Son dos aprobaciones: primero las cantidades y después el mensaje. De aquí no 
 demo el mensaje va a un buzón ficticio y, con datos propios, lo envía la persona por su cuenta.
 """
 
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
-from comun import boton_con_bloqueo, conexion, configurar, liberar
+from comun import boton_con_bloqueo, cliente_agente, conexion, configurar, liberar
 
-from comanda.compras import repositorio
+from comanda.compras import repositorio, situaciones
+from comanda.compras.agente import ERRORES, NOTA_DEL_AGENTE_MAXIMA, entender
 from comanda.compras.aprender import MOTIVOS, RESPUESTAS
+from comanda.compras.apuntes import con_apuntes, explicar
 from comanda.compras.escenario import DIAS_SEMANA
 from comanda.compras.fuentes import DIAS_DEMO, Conteo, FuenteFicticia
 from comanda.compras.mensaje import (
@@ -50,7 +53,12 @@ def direccion(mensaje) -> str:
     return f"`{mensaje.destinatario}`" if mensaje.destinatario else "sin correo en su ficha"
 
 
-def hecho(fuente, mensaje: str) -> None:
+def literal(texto: str) -> str:
+    """Un texto escrito por el modelo o copiado de una nota, sin que Markdown pinte enlaces ni imágenes."""
+    return re.sub(r"([\\`*_{}\[\]()#+.!|<>$~:-])", r"\\\1", texto)
+
+
+def hecho(fuente, mensaje: str | None = None) -> None:
     """Guarda y vuelve a dibujar. En la base hay que confirmar antes: volver a dibujar corta la transacción."""
     if not fuente.simulada:
         fuente.conn.commit()
@@ -66,16 +74,21 @@ def elegir_fuente():
         return repositorio.FuenteReal(conexion(), datetime.now(ZoneInfo("Europe/Madrid")).date())
     st.warning("**DATOS FICTICIOS.** Un restaurante simulado. Puedes tocar todo: no se guarda nada ni sale ningún "
                "correo.")
-    situacion = st.selectbox("Situación", list(DIAS_DEMO))
+    situacion = st.selectbox("Situación", list(DIAS_DEMO), key="_pedidos_situacion")
     clave = f"_pedidos_demo_{situacion}"
     if clave not in st.session_state:
         with st.spinner("Preparando el restaurante ficticio…"):
             st.session_state[clave] = FuenteFicticia(DIAS_DEMO[situacion])
     if st.button("Empezar de nuevo", key=f"reiniciar_{situacion}"):
         del st.session_state[clave]
+        st.session_state.pop(f"_nota_True_{DIAS_DEMO[situacion]}", None)
         st.session_state["_pedidos_cambios"] = {}
         st.rerun()
     return st.session_state[clave]
+
+
+def demo_elegida() -> str:
+    return st.session_state["_pedidos_situacion"]
 
 
 # --------------------------------------------------------------------------- propuesta
@@ -151,6 +164,105 @@ def pregunta(fuente, s) -> None:
                 hecho(fuente, f"{s.producto.capitalize()}: desde ahora se propone un {puntos} % {mas}."
                       if factor != antes else f"Anotado. {s.producto.capitalize()} se sigue calculando igual.")
 
+
+# --------------------------------------------------------------------------- notas para el agente
+
+def notas(fuente) -> None:
+    """La persona cuenta qué ha cambiado, el agente dice qué ha entendido y nada cuenta hasta que se confirma."""
+    cliente, ejemplos = cliente_agente(), situaciones.ejemplos(demo_elegida()) if fuente.simulada else []
+    clave = f"_nota_{fuente.simulada}_{fuente.hoy}"
+    if cliente is None and not ejemplos:
+        return
+    with st.container(border=True):
+        st.markdown("**¿Ha cambiado algo?** Cuéntalo con tus palabras: lo que queda, quién no reparte, si viene más "
+                    "gente o qué hay que decirle a un proveedor.")
+        guion = None
+        if cliente is None:
+            st.caption("**Respuestas preparadas.** Sin clave no se llama a ningún modelo: elige una nota y verás una "
+                       "respuesta escrita a mano. El cálculo que viene después sí es el de verdad.")
+            guion = st.selectbox("Nota", ejemplos, format_func=lambda s: f"«{s.nota}»", key=f"ejemplo_{fuente.hoy}")
+            nota = guion.nota
+        else:
+            nota = st.text_area("Nota", max_chars=NOTA_DEL_AGENTE_MAXIMA, height=80, label_visibility="collapsed",
+                                placeholder="Quedan 3 kg de aguacate y mañana no reparte el obrador",
+                                key=f"nota_{clave}_{st.session_state.get(f'{clave}_vez', 0)}")
+        if boton_con_bloqueo("Leer la nota", clave, disabled=not nota.strip()):
+            preguntar_al_agente(fuente, clave, nota, (), cliente, guion)
+        pendiente = st.session_state.get(clave)
+        if pendiente and (guion is None or pendiente[1].nota == nota):      # en la demo, la respuesta es de esa nota
+            entendido(fuente, clave, *pendiente, cliente, guion)
+
+
+def preguntar_al_agente(fuente, clave: str, nota: str, aclaraciones, cliente, guion) -> None:
+    if cliente is None:
+        espera = guion.contesta["espera"] if aclaraciones else guion.espera
+        cliente = situaciones.ClienteGuionado(
+            situaciones.llamadas(espera, nota, "" if aclaraciones else guion.dice, fuente))
+    if not fuente.simulada:
+        fuente.conn.commit()        # el modelo tarda unos segundos: que no espere una transacción abierta
+    try:
+        with st.spinner("Leyendo la nota…"):
+            e = entender(fuente, nota, aclaraciones, cliente=cliente)
+        st.session_state[clave] = (fuente.registrar(e), e)
+    finally:
+        liberar(clave)
+    hecho(fuente)
+
+
+def entendido(fuente, clave: str, nota_id: int, e, cliente, guion) -> None:
+    def cerrar(mensaje: str) -> None:
+        del st.session_state[clave]
+        st.session_state[f"{clave}_vez"] = st.session_state.get(f"{clave}_vez", 0) + 1     # vacía el cuadro de texto
+        hecho(fuente, mensaje)
+
+    if e.error:
+        st.warning(f"{ERRORES[e.error]} No se ha cambiado nada y el pedido de abajo sigue calculado. Prueba otra vez o "
+                   "corrígelo a mano.")
+        return
+    if e.apuntes:
+        despues = con_apuntes(fuente.estado, e.apuntes)
+        st.markdown("**He entendido esto:**\n" + "\n".join(
+            f"- {literal(explicar(a, fuente.estado, despues, fuente.unidades, fuente.nombre_proveedor))}  \n"
+            f"  :gray[De tu nota: «{literal(a.frase)}»]" for a in e.apuntes))
+    if e.respuesta:
+        st.markdown(literal(e.respuesta))
+    if not (e.apuntes or e.respuesta or e.pregunta):
+        st.markdown("No he visto nada que cambiar en esa nota.")
+    if e.pregunta:
+        st.markdown(f"**{literal(e.pregunta)}**")
+        if guion:
+            respuesta = guion.contesta["texto"] if guion.contesta else ""
+            contestar = bool(respuesta) and st.button(f"Contestar «{respuesta}»", key=f"contestar_{clave}")
+        else:
+            respuesta = st.text_input("Respuesta", max_chars=200, key=f"respuesta_{clave}_{nota_id}")
+            contestar = st.button("Contestar", key=f"contestar_{clave}", disabled=not respuesta.strip())
+        if contestar:
+            preguntar_al_agente(fuente, clave, e.nota, (*e.aclaraciones, (e.pregunta, respuesta)), cliente, guion)
+    a, b = st.columns(2)
+    if e.apuntes and a.button("Sí, apúntalo", key=f"apuntar_{clave}", type="primary", use_container_width=True):
+        nuevo = fuente.apuntar(nota_id, e.apuntes)
+        st.session_state.setdefault("_pedidos_abiertos", set()).update(
+            a.proveedor or fuente.estado.local.productos[a.producto].proveedor for a in e.apuntes
+            if a.tipo in ("sin_reparto", "no_pedir", "nota"))
+        cerrar("Apuntado. El pedido ya cuenta con ello." if nuevo else "Esa nota ya estaba apuntada.")
+    if b.button("No, déjalo" if e.apuntes else "Cerrar", key=f"dejar_{clave}", use_container_width=True):
+        cerrar("No se ha cambiado nada.")
+
+
+def apuntado(fuente) -> None:
+    """Lo que está en vigor por notas anteriores, para poder quitarlo."""
+    if not (apuntes := fuente.apuntes()):
+        return
+    with st.expander(f"Apuntado por tus notas: {len(apuntes)}"):
+        for x in apuntes:
+            a, b = st.columns([3, 1.3], vertical_alignment="center")
+            a.markdown(literal(explicar(x, fuente.estado, fuente.estado, fuente.unidades, fuente.nombre_proveedor)))
+            if b.button("Quitar", key=f"quitar_apunte_{x.id}", use_container_width=True):
+                fuente.quitar_apunte(x.id)
+                hecho(fuente, "Quitado. El pedido se calcula sin ello.")
+
+
+# --------------------------------------------------------------------------- tarjetas
 
 def tarjeta(fuente, estado, proveedor: str) -> None:
     propuesta = proponer(estado, proveedor, fuente.unidades)
@@ -231,14 +343,35 @@ def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
         hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.")
 
 
+TEXTOS = {"saludo": "el saludo", "nota": "el texto", "despedida": "la despedida"}
+
+
+def pregunta_textos(fuente, nombre: str, proveedor: str) -> None:
+    """Dos correos seguidos con el mismo cambio: se pregunta si se deja puesto."""
+    repetidos = fuente.textos_por_aprender(proveedor)
+    if not repetidos:
+        return
+    with st.container(border=True):
+        cambios = "; ".join(f"{TEXTOS[c]} «{literal(t)}»" if t else f"quitar {TEXTOS[c]}" for c, t in repetidos.items())
+        st.markdown(f"En los dos últimos correos a {nombre} has puesto lo mismo: {cambios}. ¿Lo dejo así siempre?")
+        a, b = st.columns(2)
+        if a.button("Sí, siempre", key=f"textos_si_{proveedor}", use_container_width=True):
+            fuente.responder_textos(proveedor, repetidos)
+            hecho(fuente, f"Hecho. Los correos a {nombre} ya saldrán así.")
+        if b.button("No, solo esas veces", key=f"textos_no_{proveedor}", use_container_width=True):
+            fuente.responder_textos(proveedor, {})
+            hecho(fuente, "Anotado. El correo se queda como estaba.")
+
+
 def textos_del_mensaje(fuente, guardado, clave: str):
     """El mensaje con lo que escriba la persona, y si quiere el mismo saludo y despedida la próxima vez."""
     base = fuente.redactar(guardado)
+    clave = f"{clave}_{hash((base.saludo, base.nota, base.despedida))}"      # si cambia la base, se vuelve a rellenar
     with st.expander("Cambiar el texto"):
         st.caption("La fecha, los productos y las cantidades salen del pedido aprobado. Para cambiarlos, pulsa "
                    "«Cambiar».")
         saludo = st.text_input("Saludo", value=base.saludo, max_chars=SALUDO_MAXIMO, key=f"saludo_{clave}")
-        nota = st.text_area("Texto después del pedido (opcional)", max_chars=NOTA_MAXIMA, height=80,
+        nota = st.text_area("Texto después del pedido (opcional)", value=base.nota, max_chars=NOTA_MAXIMA, height=80,
                             key=f"nota_{clave}")
         despedida = st.text_area("Despedida", value=base.despedida, max_chars=DESPEDIDA_MAXIMA, height=120,
                                  key=f"despedida_{clave}")
@@ -255,7 +388,7 @@ def aprobar_texto(fuente, guardado, mensaje, recordar: bool) -> bool:
     if not intentar(fuente, fuente.aprobar_mensaje, guardado.id, mensaje):
         return False
     if recordar:
-        fuente.recordar_textos(guardado.proveedor, mensaje)
+        fuente.recordar_textos(guardado.proveedor, {"saludo": mensaje.saludo, "despedida": mensaje.despedida})
     return True
 
 
@@ -266,6 +399,7 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
         mensaje, recordar = guardado.mensaje, False
         st.success("2 de 2 · Mensaje aprobado. Todavía no se ha enviado.")
     else:
+        pregunta_textos(fuente, nombre, guardado.proveedor)
         mensaje, recordar = textos_del_mensaje(fuente, guardado, clave)
     st.markdown(f"**Para:** {direccion(mensaje)}  \n**Asunto:** {mensaje.asunto}")
     st.code(mensaje.cuerpo, language=None, wrap_lines=True)
@@ -316,6 +450,8 @@ def pestana_pedidos(fuente) -> None:
     if not fuente.simulada and not repositorio.dias_especiales(fuente.conn, fuente.hoy):
         st.info("No hay ningún festivo apuntado desde hoy. El cálculo tratará todos los días como normales, también "
                 "para los repartos. Apúntalos en **Fichas**.")
+    notas(fuente)
+    apuntado(fuente)
     manana = fuente.hoy + timedelta(days=1)
     abiertos = st.session_state.setdefault("_pedidos_abiertos", set())
     toca = [p for p, d in proximas.items() if d == manana or p in abiertos]
@@ -361,6 +497,9 @@ def pestana_enviados(fuente) -> None:
     enviados = fuente.enviados()
     if not enviados:
         st.info("Todavía no hay ninguno.")
+    limpios, total = fuente.sin_tocar()
+    if total:
+        st.metric("Correos aprobados sin tocar nada", f"{limpios} de {total}")
     for i, e in enumerate(enviados):
         cuando = e.cuando.astimezone(ZoneInfo("Europe/Madrid"))
         with st.expander(f"{e.proveedor} · {e.mensaje.asunto}", expanded=i == 0):
@@ -512,12 +651,14 @@ def pestana_fichas(fuente) -> None:
                                      key=f"contacto_{r['id']}", help="Solo el nombre: el correo empieza por «Hola, …».")
             saludo = st.text_input("Saludo", value=r["saludo"], max_chars=SALUDO_MAXIMO, key=f"saludo_ficha_{r['id']}",
                                    placeholder=Trato(contacto).general(r["nombre"]))
+            fijo = st.text_area("Texto que va siempre después del pedido", value=r["texto_fijo"], max_chars=NOTA_MAXIMA,
+                                height=80, key=f"texto_ficha_{r['id']}")
             despedida = st.text_area("Despedida", value=r["despedida"], max_chars=DESPEDIDA_MAXIMA, height=120,
                                      key=f"despedida_ficha_{r['id']}", placeholder=DESPEDIDA)
             if st.button("Guardar", key=f"guardar_prov_{r['id']}"):
                 try:
                     repositorio.guardar_ficha_proveedor(conn, r["id"], dias, minimo, correo,
-                                                        Trato(contacto, saludo, despedida))
+                                                        Trato(contacto, saludo, despedida, fijo))
                 except ValueError as e:
                     st.error(str(e))
                 else:
