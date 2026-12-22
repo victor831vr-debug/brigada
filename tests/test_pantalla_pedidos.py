@@ -50,7 +50,7 @@ def test_enviar_deja_el_mensaje_en_el_buzon_ficticio_y_ya_no_se_puede_cambiar(ap
     n = len([b for b in app.button if b.label == "Aprobar pedido"])
     assert not [b for b in app.button if b.label.startswith("Enviar")]
     boton(app, "Aprobar pedido", n - 1).click().run()
-    next(t for t in app.text_input if t.label.startswith("Nota")).set_value("Por la puerta de atrás.").run()
+    next(t for t in app.text_area if t.label.startswith("Texto")).set_value("Por la puerta de atrás.").run()
     visto = app.code[0].value
     assert "Por la puerta de atrás." in visto
     boton(app, "Enviar (simulado)").click().run()
@@ -58,6 +58,20 @@ def test_enviar_deja_el_mensaje_en_el_buzon_ficticio_y_ya_no_se_puede_cambiar(ap
     assert [t.value for t in app.text] == [visto]
     assert any("No ha salido ningún correo" in s.value for s in app.success)
     assert not [b for b in app.button if b.label in ("Enviar (simulado)", "Cambiar")]
+
+
+def test_cambiar_el_saludo_se_ve_antes_de_enviar_y_avisa_de_las_cantidades(app):
+    n = len([b for b in app.button if b.label == "Aprobar pedido"])
+    boton(app, "Aprobar pedido", n - 1).click().run()
+    assert app.code[0].value.startswith("Hola, Nerea:")
+    recordar = "Usar este saludo"
+    assert not [c for c in app.checkbox if c.label.startswith(recordar)]
+    next(t for t in app.text_input if t.label == "Saludo").set_value("Buenos días, Nerea:").run()
+    assert app.code[0].value.startswith("Buenos días, Nerea:")
+    assert [c for c in app.checkbox if c.label.startswith(recordar)]
+    next(t for t in app.text_area if t.label.startswith("Texto")).set_value("Y 2 cajas más").run()
+    assert not app.exception
+    assert any("No cuenta como pedido" in w.value for w in app.warning)
 
 
 def test_contestar_que_se_acabo_sube_la_propuesta_y_otra_respuesta_no(app):

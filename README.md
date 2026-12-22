@@ -16,7 +16,8 @@ también a Google Drive (ver [docs/google-drive.md](docs/google-drive.md)).
 
 **Fase 2, en curso: agente de compras.** Ya calcula qué pedir a cada proveedor y por qué, y una persona lo
 aprueba en la pantalla **Pedidos**. Un año simulado mide cuánto ahorra (ver «Cómo se mide el ahorro en
-compras»). Después se aprueba el mensaje al proveedor. No envía correos de verdad ni usa ningún modelo para pedir.
+compras»). Después se revisa y se aprueba el
+mensaje al proveedor, con su saludo y su despedida. No envía correos de verdad ni usa ningún modelo para pedir.
 
 **Fase 0, base (hecha).** Hay esquema de datos, 20 facturas y albaranes ficticios con su verdad
 etiquetada, 10 recetas, el lector con Claude y el script que mide cuánto acierta cada modelo.

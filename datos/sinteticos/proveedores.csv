@@ -1,6 +1,6 @@
-codigo,nombre,cif,email_pedidos,dias_reparto,pedido_minimo,dias_pago,factura_mensual
-HVC,Huerta Valle Claro S.L.,B00000101,pedidos@huertavalleclaro.example,lunes|miércoles|viernes,60,30,false
-LMA,Lácteos Monteazul S.A.,A00000202,pedidos@lacteosmonteazul.example,martes|viernes,80,30,true
-OTF,Obrador Trigo Fino S.L.,B00000303,pedidos@obradortrigofino.example,lunes|martes|miércoles|jueves|viernes|sábado,30,30,true
-TCN,Tostadero Cafetal Norte S.L.,B00000404,pedidos@cafetalnorte.example,jueves,100,60,false
-DAC,Distribuciones Almacén Central S.L.,B00000505,pedidos@almacencentral.example,martes,150,30,false
+codigo,nombre,cif,email_pedidos,contacto,dias_reparto,pedido_minimo,dias_pago,factura_mensual
+HVC,Huerta Valle Claro S.L.,B00000101,pedidos@huertavalleclaro.example,Marta,lunes|miércoles|viernes,60,30,false
+LMA,Lácteos Monteazul S.A.,A00000202,pedidos@lacteosmonteazul.example,Julián,martes|viernes,80,30,true
+OTF,Obrador Trigo Fino S.L.,B00000303,pedidos@obradortrigofino.example,Nerea,lunes|martes|miércoles|jueves|viernes|sábado,30,30,true
+TCN,Tostadero Cafetal Norte S.L.,B00000404,pedidos@cafetalnorte.example,Óscar,jueves,100,60,false
+DAC,Distribuciones Almacén Central S.L.,B00000505,pedidos@almacencentral.example,,martes,150,30,false
