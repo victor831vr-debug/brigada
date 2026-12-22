@@ -580,3 +580,20 @@ vería por qué cambia una cantidad).
 
 Consecuencias: entre la tercera corrección y el ajuste puede pasar el tiempo que se haya elegido. Cuanto más se espacie
 la revisión, más se tarda en aprender.
+
+## 034 · Con qué situaciones se mide el agente, y contar por piezas
+
+Fecha: 2026-12-22 · Estado: aceptadas las situaciones; cómo se cuentan las piezas, propuesta
+
+Contexto: había 60 situaciones propuestas y hacía falta decidir cuáles valen y qué se espera de cada una.
+
+Decisión:
+- Se mide con 51. Las otras 9 se quedan como pruebas del circuito y no cuentan en el resultado.
+- Ante «quedan unos cuantos plátanos» se pregunta cuántos kilos o cuántas unidades, no solo cuántos kilos: en la
+  cocina la fruta se cuenta por piezas.
+- Para que esa respuesta sirva, la ficha de un producto por kg puede decir lo que pesa una pieza. La cuenta la hace el
+  código. Si la ficha no lo dice, se piden kilos.
+
+Alternativas: que el modelo suponga lo que pesa un plátano (no se podría comprobar ni repetir).
+
+Consecuencias: el peso es aproximado. En productos que se gastan poco no importa; en los demás lo corrige el conteo.

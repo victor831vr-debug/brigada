@@ -64,6 +64,7 @@ class FuenteReal:
         self._ids = {n: r["id"] for n, r in fichas.items()}
         self._prov_ids = {n: r["id"] for n, r in provs.items()}
         self.unidades = {n: r["unidad_base"] for n, r in fichas.items()}
+        self.piezas = {n: round(float(r["peso_pieza"]) * 1000) for n, r in fichas.items() if r["peso_pieza"]}
         movimientos = _movimientos(self.conn, desde, self.hoy)
 
         proveedores = {n: _Proveedor(n, tuple(r["dias_reparto"]), float(r["pedido_minimo"]))
@@ -523,14 +524,16 @@ def _en_camino(conn, hoy: date) -> dict[str, list[tuple[date, int]]]:
 
 def fichas_producto(conn) -> list[dict]:
     return conn.execute("select id, nombre, unidad_base, vida_util_dias, maximo_almacen::float, "
-                        "consumo_semana::float, coste_de_faltar::float from producto order by nombre").fetchall()
+                        "consumo_semana::float, coste_de_faltar::float, peso_pieza::float from producto "
+                        "order by nombre").fetchall()
 
 
 def guardar_ficha_producto(conn, producto_id: int, *, vida_util_dias: int | None, maximo_almacen: float | None,
-                           consumo_semana: float | None, coste_de_faltar: float | None) -> None:
+                           consumo_semana: float | None, coste_de_faltar: float | None,
+                           peso_pieza: float | None = None) -> None:
     conn.execute("update producto set vida_util_dias = %s, maximo_almacen = %s, consumo_semana = %s, "
-                 "coste_de_faltar = %s where id = %s",
-                 (vida_util_dias, maximo_almacen, consumo_semana, coste_de_faltar, producto_id))
+                 "coste_de_faltar = %s, peso_pieza = %s where id = %s",
+                 (vida_util_dias, maximo_almacen, consumo_semana, coste_de_faltar, peso_pieza, producto_id))
 
 
 def fichas_proveedor(conn) -> list[dict]:

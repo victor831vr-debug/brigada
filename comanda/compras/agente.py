@@ -41,8 +41,10 @@ pregunta corta. Apunta antes lo que sí esté claro.
 - «Queda poco», «unos cuantos» o «parte» no son cantidades: pregunta cuánto queda.
 - Entre dos cantidades cercanas («3 o 4 kg»), apunta la menor y dilo al final. Si la nota se corrige a sí misma, vale \
 lo último.
-- Escribe la unidad con la palabra de la nota (kg, caja, brik…). Si la nota no dice ninguna, deja `unidad` vacía. No \
-conviertas: lo hace el código.
+- Escribe la unidad con la palabra de la nota (kg, caja, brik…). Si la nota cuenta piezas sueltas («8 plátanos»), \
+escribe «unidades». Si no dice ninguna, deja `unidad` vacía. No conviertas: lo hace el código.
+- Al preguntar cuánto queda de un producto en kg que también va por piezas, da a elegir: cuántos kilos o cuántas \
+unidades.
 - Si una herramienta devuelve un error, haz lo que indica. No lo intentes con otro dato inventado.
 - Si apuntas algo que cambia un reparto, la gente o lo que no se pide, llama después a `calcular_pedido` con el \
 proveedor afectado para contar qué cambia.
@@ -145,6 +147,12 @@ def _palabras(texto: str) -> set[str]:
     return palabras | {p[:-1] for p in palabras if p.endswith("s")} | {p[:-2] for p in palabras if p.endswith("es")}
 
 
+def _formas(producto: str) -> list[str]:
+    """La primera palabra de un producto, en singular y en plural."""
+    palabra = _llano(producto).split()[0]
+    return [palabra, f"{palabra}s", f"{palabra}es"]
+
+
 UNIDADES = {"kg": ("kg", 1000), "k": ("kg", 1000), "kilo": ("kg", 1000), "kilogramo": ("kg", 1000), "g": ("kg", 1),
             "gr": ("kg", 1), "gramo": ("kg", 1), "l": ("l", 1000), "litro": ("l", 1000), "ml": ("l", 1),
             "mililitro": ("l", 1), "cl": ("l", 10),
@@ -155,9 +163,14 @@ _VACIAS = {"de", "en", "la", "el", "con", "sin", "y", "extra", "virgen"}
 
 
 def a_milesimas(n: float, unidad: str, *, producto: str, base: str, unidad_compra: str, formato: int,
-                alias: str) -> int:
-    """Pasa «1,5 cajas» a milésimas de la unidad base. Si el producto no se compra así, no lo supone."""
+                alias: str, pieza: int = 0) -> int:
+    """Pasa «1,5 cajas» a milésimas de la unidad base. Si el producto no se compra así, no lo supone.
+
+    `pieza`: lo que pesa una, en milésimas; 0 si no va por piezas o no se sabe.
+    """
     pregunta = {"kg": "cuántos kilos", "l": "cuántos litros", "ud": "cuántas unidades"}[base]
+    if pieza:
+        pregunta += " o cuántas unidades"
     primera = re.match(r"[a-z]+", _llano(unidad))          # «cajas de 15 kg» son cajas, no kilos
     u = _palabras(primera.group()) if primera else set()
     if not unidad.strip():
@@ -172,6 +185,8 @@ def a_milesimas(n: float, unidad: str, *, producto: str, base: str, unidad_compr
         return round(n * formato)
     elif base == "ud" and u & (SUELTAS | _palabras(producto)):
         return round(n * 1000)
+    elif pieza and u & (SUELTAS | _palabras(producto) - _VACIAS):
+        return round(n * pieza)
     elif unidad_compra == "ud" and u & (SUELTAS | ENVASES | _palabras(f"{alias} {producto}")):
         return round(n * formato)
     raise NoVale(f"No se puede convertir «{unidad}»: {producto} se compra como «{alias}». Pregunta {pregunta} son.")
@@ -218,8 +233,9 @@ class Libreta:
         partes.append("Productos (lo que creemos que hay al cerrar hoy, lo que cabe y cómo se compra):")
         for p, x in self.estado.local.productos.items():
             u, ref = f.unidades[p], f.referencia(p, x.proveedor)
+            suelta = f"; también va por piezas, de unos {cantidad(f.piezas[p], u)}" if p in f.piezas else ""
             partes.append(f"- {p}: hay {cantidad(self.estado.hay(p), u)}, caben {cantidad(x.maximo, u)}; "
-                          f"{compra(1, ref.unidad_compra, x.formato, u)}, «{ref.nombre}», "
+                          f"{compra(1, ref.unidad_compra, x.formato, u)}, «{ref.nombre}»{suelta}, "
                           f"{f.nombre_proveedor(x.proveedor)}")
         return "\n".join(partes)
 
@@ -238,8 +254,11 @@ class Libreta:
             raise NoVale(f"La nota no nombra {p}. Apunta solo productos que nombre; si no dice cuáles, pregunta.")
         x, u = self.estado.local.productos[p], self.fuente.unidades[p]
         ref = self.fuente.referencia(p, x.proveedor)
+        pieza = self.fuente.piezas.get(p, 0)
+        if pieza and not unidad.strip() and re.search(rf"\d ({'|'.join(_formas(p))})\b", _llano(frase)):
+            unidad = "unidades"         # «quedan 8 plátanos»: son piezas, aunque el modelo no lo diga
         n = a_milesimas(cantidad, unidad, producto=p, base=u, unidad_compra=ref.unidad_compra, formato=x.formato,
-                        alias=ref.nombre)
+                        alias=ref.nombre, pieza=pieza)
         if n < 0:
             raise NoVale("La cantidad no puede ser negativa.")
         if n > x.maximo:

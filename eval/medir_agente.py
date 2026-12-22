@@ -111,7 +111,8 @@ def main(argumentos: list[str] | None = None) -> Path:
     ap.add_argument("--etiqueta", default="referencia")
     args = ap.parse_args(argumentos)
 
-    elegidas = [s for s in cargar() if s.como == "agente" and (not args.situaciones or s.n in args.situaciones)]
+    elegidas = [s for s in cargar() if s.como == "agente"
+                and (s.n in args.situaciones if args.situaciones else s.elegida)]
     if not elegidas:
         ap.error("ninguna de esas situaciones se mide con el modelo")
     cliente = None

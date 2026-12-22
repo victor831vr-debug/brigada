@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from comanda.compras.agente import Entendido
 from comanda.compras.aprender import Decision, Sugerencia, sugerir, textos_repetidos
 from comanda.compras.apuntes import Apunte, con_apuntes
-from comanda.compras.escenario import ProductoCompra, cargar_escenario
+from comanda.compras.escenario import ProductoCompra, cargar_escenario, cargar_parametros
 from comanda.compras.estado import Estado
 from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, Trato, redactar
 from comanda.compras.propuesta import Propuesta
@@ -62,6 +62,7 @@ class Fuente(Protocol):
     hoy: date
     estado: Estado
     unidades: Mapping[str, str]
+    piezas: Mapping[str, int]                           # producto -> lo que pesa una pieza, en milésimas
     ofertas: Mapping[str, Sequence[ProductoCompra]]
     sin_ficha: Sequence[str]
 
@@ -170,6 +171,7 @@ class FuenteFicticia:
                                       for n, contado in ((3, 3800), (2, 4000), (1, 3900))}}
         self._sin_apuntes = self.estado
         self.unidades = {n: p.unidad_base for n, p in maestros.productos().items()}
+        self.piezas = {n: round(kg * 1000) for n, kg in cargar_parametros()["pesa_una_pieza"].items()}
         self.ofertas = _ofertas_ficticias(origen.local.productos)
         self._referencias = {}
         for a in maestros.catalogo():
