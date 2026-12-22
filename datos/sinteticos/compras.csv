@@ -1,0 +1,29 @@
+producto,vida_util_dias,maximo_almacen,consumo_semana_escrito
+aguacate,5,25,34
+tomate,7,30,28
+naranja,14,120,115
+fresa,3,8,7
+arándano,6,6,6
+plátano,5,8,5
+espinaca,5,6,5
+cebolla,21,12,4
+pimiento rojo,8,10,7
+limón,14,8,4
+leche entera,60,150,130
+nata 35%,12,8,4
+mantequilla,45,10,8
+queso crema,21,24,20
+yogur griego,18,20,17
+queso feta,30,5.4,2.5
+pan de masa madre,3,60,100
+brioche,3,90,170
+croissant,2,70,120
+café en grano,180,16,7
+huevo,21,2000,1150
+harina de trigo,180,30,13
+azúcar,365,15,5
+aceite de oliva virgen extra,365,20,4
+jamón cocido,10,30,16
+salmón ahumado,14,12,6
+sirope de arce,365,12,5
+granola,120,10,4

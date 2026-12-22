@@ -263,3 +263,33 @@ visible y que nunca se guarda en la base de datos. Cada precio guardado lleva el
 en Drive y todas las compras se pueden descargar en CSV para una hoja de cálculo.
 
 Consecuencias: el ahorro estimado en euros queda para el agente de compras, que conoce las cantidades.
+
+## 019 · Cómo se mide el ahorro del agente de compras
+
+Fecha: 2026-12-22 · Estado: aceptada en lo marcado con (a); el resto, propuesta
+
+Contexto: antes de construir el agente hace falta saber contra qué se compara y cuánto se podría ganar.
+Sin local abierto no hay consumo real, así que se mide en un simulador.
+
+Decisión:
+- (a) Se compara con dos referencias: un encargado que repone hasta un nivel fijo y repetir el pedido de la
+  semana anterior. El tiempo de gestión se medirá aparte, con pedidos cronometrados.
+- (a) Un plato que falta pierde la mitad de su margen.
+- (a) El consumo distingue laborable, fin de semana y festivo. Un festivo cuenta como un fin de semana.
+- El coste es lo tirado más el margen perdido. Las compras se enseñan aparte: sumarlas contaría dos veces lo
+  tirado y premiaría a quien vende menos.
+- Se añade una tercera referencia, un encargado cuidadoso que cuenta el almacén cada noche y calcula cada
+  reparto. Con nivel fijo, el pan se repone un martes como si fuera sábado; ganar solo a esa forma de pedir
+  exageraría el mérito del agente.
+- «Repetir» suma un formato si el producto se acabó y no pide lo que no cabe. Copiar a ciegas, o bajar la
+  cantidad cada vez que se tira algo, salía mucho peor y habría sido una referencia demasiado fácil.
+- Los encargados usan el margen de seguridad que menos les cuesta en el propio año medido.
+- La demanda conocida marca el techo: lo que se ahorraría sabiendo de antemano las ventas.
+- La variación diaria sale de ventas públicas de un restaurante (`datos/publicos/yaz`); lo demás es ficticio.
+
+Alternativas: inventar también la demanda (más simple, pero las rachas las elegiría quien programa el
+agente); esperar a tener datos propios (retrasa la medición hasta después de abrir).
+
+Consecuencias: contra el nivel fijo o la copia hay unos 20.000 € o más de ahorro posible en el año simulado;
+contra el encargado cuidadoso, menos de 6.000 €. Frente a este, lo que más puede aportar el agente es acercarse a su
+resultado sin contar el almacén cada noche.

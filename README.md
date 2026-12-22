@@ -14,6 +14,9 @@ calcula el coste de cada plato y, más adelante, propone los pedidos del día.
 Claude y bandeja de revisión y aprobación (ver «Probar la app de captura»). Cada foto se copia
 también a Google Drive (ver [docs/google-drive.md](docs/google-drive.md)).
 
+**Fase 2, empezada: simulador de compras.** Un año simulado para medir cuánto cuesta pedir mal y a qué
+tendrá que ganar el agente de compras (ver «Cómo se mide el ahorro en compras»). El agente todavía no existe.
+
 **Fase 0, base (hecha).** Hay esquema de datos, 20 facturas y albaranes ficticios con su verdad
 etiquetada, 10 recetas, el lector con Claude y el script que mide cuánto acierta cada modelo.
 
@@ -152,12 +155,15 @@ comanda/
   lector/extraer.py     única puerta a Claude: foto -> documento estructurado, coste y tiempo
   almacen/              dónde se guardan las fotos: local (fotos.py) y Google Drive (drive.py, google_auth.py)
   captura/              foto -> lectura -> bandeja: validación, base de datos, servicio y métricas
+  compras/              simulador: demanda, almacén, existencia estimada y formas de pedir
   comprobar.py          `python -m comanda.comprobar`: revisa la configuración
 app/                    pantallas de Streamlit: Capturar y Bandeja
 docs/                   guías de puesta en marcha (Supabase, Google Drive)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
   sinteticos/           generador reproducible de facturas y albaranes
 datos/sinteticos/       proveedores, productos, catálogo, recetas y documentos (SIMULADOS)
+datos/publicos/yaz/     ventas diarias reales y públicas de un restaurante, con su licencia
+eval/simular_compras.py año simulado de compras; resultados en eval/resultados/
 eval/medir_lectura.py   comparación de modelos; resultados en eval/resultados/
 tests/
 DECISIONES.md           por qué está hecho así
@@ -175,6 +181,21 @@ errores delata.
 
 Las fotos tienen siete variantes: limpia, rotada, en perspectiva, con sombra, baja
 resolución, ruido de compresión y un sello encima.
+
+## Cómo se mide el ahorro en compras
+
+```bash
+python eval/simular_compras.py     # sin clave ni base de datos; unos segundos
+```
+
+El simulador pasa el mismo año por cada forma de pedir: repetir la semana anterior, un encargado con nivel
+fijo, un encargado cuidadoso y, como techo, alguien que supiera lo que se va a vender. Cuenta lo que se tira
+y la mitad del margen de cada plato que falta. También lleva una existencia estimada, sin contar el almacén, y
+mide cuánto se equivoca según los días que pasan sin que nadie la confirme.
+
+La demanda varía como las ventas reales publicadas de un restaurante; el local, los precios y las caducidades
+son ficticios. Los euros sirven para comparar formas de pedir, no para predecir los de un negocio. Resultado:
+[simulador de compras, 22 de diciembre de 2026](eval/resultados/2026-12-22_simulador_compras.md).
 
 ## Principios
 
