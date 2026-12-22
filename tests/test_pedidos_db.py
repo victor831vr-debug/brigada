@@ -10,8 +10,10 @@ import pytest
 from psycopg.rows import dict_row
 
 from comanda.compras import repositorio as repo
+from comanda.compras.agente import TOPE_DIA_USD, Entendido, entender
 from comanda.compras.mensaje import EnvioNoPermitido, Trato
 from comanda.compras.propuesta import proponer
+from comanda.compras.situaciones import ClienteGuionado
 from comanda.db.semilla import generar_sql
 
 URL = os.environ.get("COMANDA_TEST_DATABASE_URL")
@@ -61,9 +63,12 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
         c.execute("drop table mensaje, pedido_decision, ajuste_producto; "
                   "drop trigger pedido_enviado_con_mensaje on pedido; "
                   "drop function exigir_dos_aprobaciones, exigir_mensaje_enviado, huella_pedido")
-        c.execute("alter table proveedor drop contacto, drop saludo, drop despedida")
+        c.execute("drop table apunte, nota_agente")
+        c.execute("alter table proveedor drop contacto, drop saludo, drop despedida, drop texto_fijo, "
+                  "drop textos_vistos")
         for _ in range(2):
-            for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql"):
+            for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql",
+                      "011_notas_del_agente.sql"):
                 c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
         assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes
@@ -219,7 +224,7 @@ def test_el_saludo_escrito_se_guarda_y_se_puede_recordar(conn, fuente):
     fuente.aprobar_mensaje(pid, visto)
     assert fuente.pedido(HUERTA, pedido.entrega).mensaje == visto
     assert fuente.redactar(pedido).saludo == "Hola, Marta:"        # solo se recuerda si se pide
-    fuente.recordar_textos(HUERTA, visto)
+    fuente.recordar_textos(HUERTA, {"saludo": visto.saludo, "despedida": visto.despedida})
     assert (fuente.redactar(pedido).saludo, fuente.redactar(pedido).nota) == ("Buenos días, Marta:", "")
     fuente.marcar_enviado(pid)
     assert fuente.enviados()[0].mensaje == visto
@@ -307,3 +312,83 @@ def test_si_no_se_acabo_no_se_aprende_nada_ni_se_repite_la_pregunta(conn, fuente
 def test_los_cambios_puntuales_no_ensenan(conn, fuente):
     _tres_semanas_pidiendo_mas(conn, fuente, "puntual")
     assert fuente.sugerencias() == {}
+
+
+# --- Notas para el agente ----------------------------------------------------------------------
+
+def _leer(fuente, nota, *usos):
+    return entender(fuente, nota, cliente=ClienteGuionado([[(h, {**d, "frase": nota}) for h, d in usos], "Listo."]))
+
+
+def test_una_nota_se_guarda_pero_no_cuenta_hasta_confirmarla_y_solo_una_vez(conn, fuente):
+    entrega = _propuesta(fuente).entrega.real
+    e = _leer(fuente, "Queda 1 kg de aguacate y mañana Marta no viene",
+              ("corregir_existencia", {"producto": "aguacate", "cantidad": 1, "unidad": "kg"}),
+              ("no_reparte", {"proveedor": HUERTA, "fecha": entrega.isoformat()}))
+    assert len(e.apuntes) == 2
+    nota = fuente.registrar(e)
+    fuente.recargar()
+    assert fuente.estado.hay("aguacate") == 3000 and _propuesta(fuente).entrega.real == entrega
+    assert [fuente.apuntar(nota, e.apuntes), fuente.apuntar(nota, e.apuntes)] == [True, False]
+    assert fuente.estado.hay("aguacate") == 1000 and _propuesta(fuente).entrega.real > entrega
+    r = conn.execute("select n.texto, a.frase, a.tipo from apunte a join nota_agente n on n.id = a.nota_id").fetchall()
+    assert r == [{"texto": e.nota, "frase": e.nota, "tipo": "sin_reparto"}]
+    fuente.quitar_apunte(fuente.apuntes()[0].id)
+    assert _propuesta(fuente).entrega.real == entrega and fuente.apuntes() == []
+
+
+def test_mas_gente_un_cierre_y_no_pedir_tambien_se_guardan(fuente):
+    p = _propuesta(fuente)
+    sabado = fuente.hoy + timedelta(days=2)
+    antes = fuente.estado.consumo.del_dia("aguacate", sabado)
+    e = _leer(fuente, "El sábado un 50 % más, el domingo cerramos y no pidas aguacate",
+              ("cambia_la_gente", {"fecha": sabado.isoformat(), "cantidad": 50, "en": "porcentaje"}),
+              ("cerramos", {"fecha": (sabado + timedelta(days=1)).isoformat()}), ("no_pedir", {"producto": "aguacate"}))
+    fuente.apuntar(fuente.registrar(e), e.apuntes)
+    assert fuente.estado.consumo.del_dia("aguacate", sabado) == pytest.approx(1.5 * antes, abs=2)
+    assert fuente.estado.consumo.del_dia("aguacate", sabado + timedelta(days=1)) == 0
+    assert p.lineas and [x.producto for x in _propuesta(fuente).sin_pedir] == ["aguacate"]
+
+
+def test_con_datos_propios_no_se_sabe_cuanta_gente_viene_y_se_pregunta(fuente):
+    e = _leer(fuente, "El sábado viene un grupo de 20", ("cambia_la_gente", {
+        "fecha": (fuente.hoy + timedelta(days=2)).isoformat(), "cantidad": 20, "en": "personas"}))
+    assert e.apuntes == () and "tanto por ciento" in e.pasos[0]["resultado"]
+
+
+def test_el_gasto_del_dia_se_suma_y_corta_al_llegar_al_tope(conn, fuente):
+    fuente.registrar(Entendido("x", modelo="m", coste_usd=TOPE_DIA_USD - 0.01, error="cortada"))
+    assert not _leer(fuente, "Todo bien").error
+    fuente.registrar(Entendido("x", modelo="m", coste_usd=0.01))
+    assert _leer(fuente, "Todo bien").error == "tope"
+    conn.execute("update nota_agente set creado_en = now() - interval '2 days'")
+    assert fuente.gastado_hoy() == 0
+
+
+def test_lo_que_pide_la_nota_va_en_el_correo_y_no_cuenta_como_tocado(conn, fuente):
+    e = _leer(fuente, "Que lo dejen por detrás", ("nota_para_proveedor", {
+        "proveedor": HUERTA, "texto": "¿Podéis dejarlo por la puerta de atrás?"}))
+    fuente.apuntar(fuente.registrar(e), e.apuntes)
+    pid, pedido = _aprobado(fuente)
+    visto = fuente.redactar(pedido)
+    assert "por la puerta de atrás" in visto.cuerpo
+    fuente.aprobar_mensaje(pid, visto)
+    fuente.marcar_enviado(pid)
+    assert fuente.sin_tocar() == (1, 1)
+
+
+def test_dos_correos_iguales_se_proponen_y_la_propuesta_guarda_el_texto_de_antes(conn, fuente):
+    for semana in range(2):
+        assert fuente.textos_por_aprender(HUERTA) == {}
+        fuente.hoy += timedelta(weeks=semana)
+        fuente.recargar()
+        pid, pedido = _aprobado(fuente)
+        fuente.aprobar_mensaje(pid, fuente.redactar(pedido, nota="En la cámara, por favor."))
+        fuente.marcar_enviado(pid)
+    r = conn.execute("select propuesta ->> 'cuerpo' as antes, decision ->> 'cuerpo' as despues from aprobacion "
+                     "where tipo = 'correo'").fetchall()
+    assert all("cámara" in x["despues"] and "cámara" not in x["antes"] for x in r) and len(r) == 2
+    assert fuente.sin_tocar() == (0, 2)
+    assert fuente.textos_por_aprender(HUERTA) == {"nota": "En la cámara, por favor."}
+    fuente.responder_textos(HUERTA, fuente.textos_por_aprender(HUERTA))
+    assert fuente.textos_por_aprender(HUERTA) == {} and "cámara" in fuente.redactar(pedido).cuerpo

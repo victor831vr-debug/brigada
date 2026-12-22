@@ -5,6 +5,7 @@ existencia estimada = último dato confirmado + recibido - consumo previsto
 
 from __future__ import annotations
 
+import copy
 from collections import deque
 from collections.abc import Iterable, Mapping
 from datetime import date, timedelta
@@ -117,6 +118,12 @@ class ConsumoPrevisto:
                 total = sum(u.get(p, 0) for u in self._usado[ventana])
                 if total and peso:      # sin movimientos en dos meses no se aprende nada nuevo
                     self._por_peso[p] = total / peso
+
+    def con_local(self, local: Local) -> ConsumoPrevisto:
+        """Lo mismo aprendido, con otro calendario."""
+        otro = copy.copy(self)
+        otro.local, otro.calendario = local, local.calendario
+        return otro
 
     def laborable(self, producto: str) -> float:
         return self._por_peso[producto]

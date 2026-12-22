@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 
 from comanda.compras.propuesta import dia_largo
@@ -17,8 +17,10 @@ SALUDO_MAXIMO = 100
 NOTA_MAXIMA = 500
 DESPEDIDA_MAXIMA = 300
 DESPEDIDA = "¿Nos confirmáis que os llega bien?\n\nGracias."
-_CANTIDAD = re.compile(r"\d\s*(kg|kilos?|g|gramos?|l|litros?|uds?|unidad(es)?|cajas?|sacos?|botes?|botellas?|"
-                       r"bolsas?|bandejas?|barras?|docenas?|packs?|garrafas?|piezas?)\b", re.IGNORECASE)
+_NUMERO = r"(\d|\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince|veinte|media))"
+_UNIDAD = (r"(kg|kilos?|g|gramos?|l|litros?|uds?|unidad(es)?|cajas?|sacos?|botes?|botellas?|bolsas?|bandejas?|barras?|"
+           r"docenas?|packs?|garrafas?|piezas?)")
+_CANTIDAD = re.compile(rf"{_NUMERO}\s*{_UNIDAD}\b", re.IGNORECASE)
 
 
 class EnvioNoPermitido(RuntimeError):
@@ -42,15 +44,24 @@ class Trato:
     contacto: str = ""
     saludo: str = ""
     despedida: str = ""
+    texto: str = ""               # lo que va siempre después del pedido
 
     def general(self, proveedor: str) -> str:
         return f"Hola, {self.contacto or proveedor}:"
 
-    def con_textos(self, proveedor: str, saludo: str, despedida: str) -> Trato:
-        """Recuerda los textos. Los generales no se guardan: así siguen al contacto si cambia."""
-        saludo, despedida = limpiar(saludo, SALUDO_MAXIMO, lineas=False), limpiar(despedida, DESPEDIDA_MAXIMA)
-        return Trato(self.contacto, "" if saludo == self.general(proveedor) else saludo,
-                     "" if despedida == DESPEDIDA else despedida)
+    def con_textos(self, proveedor: str, *, saludo: str | None = None, nota: str | None = None,
+                   despedida: str | None = None) -> Trato:
+        """Recuerda los textos que se le dan. Los generales no se guardan: así siguen al contacto si cambia."""
+        nuevo = self
+        if saludo is not None:
+            saludo = limpiar(saludo, SALUDO_MAXIMO, lineas=False)
+            nuevo = replace(nuevo, saludo="" if saludo == self.general(proveedor) else saludo)
+        if nota is not None:
+            nuevo = replace(nuevo, texto=limpiar(nota, NOTA_MAXIMA))
+        if despedida is not None:
+            despedida = limpiar(despedida, DESPEDIDA_MAXIMA)
+            nuevo = replace(nuevo, despedida="" if despedida == DESPEDIDA else despedida)
+        return nuevo
 
 
 @dataclass(frozen=True)
@@ -60,18 +71,21 @@ class Enviado:
     mensaje: Mensaje
     canal: str                    # simulado | manual
     cuando: datetime
+    sin_tocar: bool | None = None   # se aprobó tal como se propuso; None si no se anotó
 
 
 def redactar(proveedor: str, destinatario: str | None, entrega: date, lineas: Sequence[tuple[str, int, str]],
-             trato: Trato | None = None, *, saludo: str = "", nota: str = "", despedida: str = "") -> Mensaje:
+             trato: Trato | None = None, *, saludo: str = "", nota: str | None = None, despedida: str = "",
+             apuntado: str = "") -> Mensaje:
     """`lineas`: (nombre en los documentos del proveedor, formatos, unidad de compra).
 
-    Un saludo o una despedida vacíos salen de la ficha y, si tampoco están ahí, del texto general.
+    Un saludo o una despedida vacíos salen de la ficha y, si tampoco están ahí, del texto general. Sin `nota`
+    va el texto fijo de la ficha y lo `apuntado` para esta entrega; una nota vacía los quita.
     """
     trato = trato or Trato()
     saludo = limpiar(saludo, SALUDO_MAXIMO, lineas=False) or trato.saludo or trato.general(proveedor)
     despedida = limpiar(despedida, DESPEDIDA_MAXIMA) or trato.despedida or DESPEDIDA
-    nota = limpiar(nota, NOTA_MAXIMA)
+    nota = limpiar("\n".join(x for x in (trato.texto, apuntado) if x) if nota is None else nota, NOTA_MAXIMA)
     filas = "\n".join(f"- {n} {_plural(unidad, n)} · {nombre}" for nombre, n, unidad in lineas)
     partes = [saludo, f"Para la entrega del {dia_largo(entrega)} necesitamos:", filas, *([nota] if nota else []),
               despedida]
@@ -88,7 +102,7 @@ def limpiar(texto: str, maximo: int, *, lineas: bool = True) -> str:
 
 
 def parece_una_cantidad(texto: str) -> bool:
-    """Una ayuda para avisar («añade 2 cajas»). No lo ve todo: «dos cajas» se le escapa."""
+    """Una ayuda para avisar («añade 2 cajas»). No lo ve todo: «otra caja» se le escapa."""
     return bool(_CANTIDAD.search(texto))
 
 
