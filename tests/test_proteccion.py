@@ -55,7 +55,7 @@ def test_abrir_otra_pestana_no_da_mas_intentos(monkeypatch):
     comun._puerta.clear()
 
     def probar(pin):
-        a = AppTest.from_file(str(RAIZ / "app" / "pages" / "5_Pedidos.py"), default_timeout=30).run()
+        a = AppTest.from_file(str(RAIZ / "app" / "pantallas" / "5_Pedidos.py"), default_timeout=30).run()
         a.text_input[0].set_value(pin)
         return a.button[0].click().run()
 
@@ -66,7 +66,7 @@ def test_abrir_otra_pestana_no_da_mas_intentos(monkeypatch):
     assert "Demasiados intentos" in a.error[0].value and "_autenticado" not in a.session_state
     comun._puerta.clear()
     a = probar("123456")
-    assert not a.exception and a.session_state["_autenticado"] and a.title[0].value == "Pedidos"
+    assert not a.exception and a.session_state["_autenticado"] and a.title[0].value.endswith("Pedidos")
 
 
 @pytest.mark.parametrize("url, sslmode", [

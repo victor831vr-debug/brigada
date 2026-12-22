@@ -97,7 +97,7 @@ borrar; sin esa variable el test se salta.
 
 ## Probar la app de captura
 
-La app (Streamlit) tiene seis pantallas: **Capturar** (foto, lectura), **Bandeja** (revisar,
+La app (Streamlit) tiene seis pantallas: **Subir** (foto, lectura), **Bandeja** (revisar,
 corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura), **Ajustes**
 (Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, notas escritas o dictadas,
 mensaje, si llegó todo y pedido urgente cuando no, aviso de «queda poco» y conteo semanal; se puede probar entera con un
@@ -149,7 +149,7 @@ sin gastar nada.
    en público cualquiera con la URL podría gastar tu clave de la API.
 3. Copia la URL del puerto 8501 y ábrela en el navegador del móvil. Pedirá iniciar sesión en
    GitHub y luego el PIN de la app. Es HTTPS, necesario para que el móvil deje usar la cámara.
-4. En **Capturar**, pulsa el selector y elige hacer foto. Luego **Leer y enviar a la bandeja**.
+4. En **Subir**, pulsa el selector y elige hacer foto. Luego **Leer y enviar a la bandeja**.
 5. En **Bandeja**, revisa, corrige y pulsa **Aprobar**.
 6. Para activar la copia a Drive, sigue [docs/google-drive.md](docs/google-drive.md) y conecta desde **Ajustes**.
 
@@ -172,6 +172,7 @@ arranca con `python -m comanda.web`:
 | `tema.toml` | [Tema de Streamlit](https://docs.streamlit.io/develop/concepts/configuration/theming): colores y tipografías |
 | `favicon.png`, `icono.png` | Icono de la pestaña y de arriba a la izquierda |
 | `logo_menu.png`, `logo_acceso.png` | Logo sobre el menú oscuro y sobre la pantalla del PIN |
+| `logo_menu.svg`, `logo_acceso.svg`, `icono.svg` | Opcionales: la versión vectorial de cada logo. Si está, se usa, y se ve nítida a cualquier tamaño |
 | `estilo.css` | Opcional: retoques que el tema no cubre |
 
 Si tienes la marca en un zip: `python -m zipfile -e marca_privada.zip privado/marca`. Las tipografías se piden a Google
@@ -191,7 +192,7 @@ comanda/
                         agente.py lee las notas con Claude y apuntes.py las aplica al cálculo;
                         recepcion.py calcula el pedido urgente cuando algo no llega
   comprobar.py          `python -m comanda.comprobar`: revisa la configuración
-app/                    pantallas de Streamlit: Capturar y Bandeja; marca/ es su aspecto
+app/                    pantallas de Streamlit: inicio.py pone el menú, subir.py y pantallas/; marca/ es su aspecto
 docs/                   guías de puesta en marcha (Supabase, Google Drive)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
   sinteticos/           generador reproducible de facturas y albaranes

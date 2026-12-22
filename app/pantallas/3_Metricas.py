@@ -2,12 +2,12 @@
 
 import pandas as pd
 import streamlit as st
-from comun import conexion, configurar
+from comun import conexion, configurar, titulo
 
 from comanda.captura import metricas
 
 configurar("Métricas")
-st.title("Métricas")
+titulo("Métricas")
 
 PERIODOS = {"7 días": 7, "30 días": 30, "90 días": 90, "Todo": None}
 c1, c2 = st.columns(2)
@@ -24,7 +24,7 @@ with conexion() as conn:
     acierto = metricas.acierto_por_campo(conn, desde, con_demo)
 
 if not r["lecturas"]:
-    st.info("Todavía no hay lecturas en este periodo. Haz una foto en **Capturar**."
+    st.info("Todavía no hay lecturas en este periodo. Haz una foto en **Subir**."
             + ("" if con_demo else " Las del modo demo no cuentan salvo que actives «Incluir modo demo»."))
     st.stop()
 

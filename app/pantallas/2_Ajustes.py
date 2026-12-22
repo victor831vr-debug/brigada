@@ -3,12 +3,12 @@
 import time
 
 import streamlit as st
-from comun import conexion, configurar, estado_drive
+from comun import conexion, configurar, estado_drive, titulo
 
 from comanda.almacen import google_auth
 
 configurar("Ajustes")
-st.title("Ajustes")
+titulo("Ajustes")
 st.subheader("Google Drive")
 st.caption("Cada foto se copia a tu Drive, en la carpeta «Comanda». La app solo ve lo que ella misma crea: "
            "no puede leer el resto de tu Drive.")
