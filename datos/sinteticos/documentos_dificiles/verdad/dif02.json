@@ -5,7 +5,7 @@
   "numero": "HVC-A26014",
   "fecha": "2026-12-04",
   "fecha_vencimiento": null,
-  "base_imponible": 33.75,
+  "base_imponible": null,
   "total_iva": null,
   "total": null,
   "albaranes_referenciados": [],

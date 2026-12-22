@@ -119,6 +119,8 @@ def construir() -> list[Documento]:
                 base_imp = iva = total = None
             if tipo == "A":
                 iva = total = None
+                if plantilla == "clasica":  # esta plantilla no imprime la suma en los albaranes
+                    base_imp = None
             verdad = Verdad(
                 id=f"dif{n:02d}",
                 imagen=f"imagenes/dif{n:02d}.jpg",

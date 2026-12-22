@@ -437,6 +437,10 @@ decidir antes qué cifra es la correcta).
 
 Consecuencias: siguen siendo fotos simuladas. La comprobación final es con facturas reales, fuera del repositorio.
 
+Resultado (2026-12-22, `eval/resultados/2026-12-22_dificil.md`): Haiku 5.5 acierta el 84,1 % de los campos y Sonnet 5.5
+el 100,0 % (4134 de 4136). Sin los 5 documentos de varias páginas quedan empatados (99,8 % y 99,9 %). Sonnet cuesta unas
+17 veces más por documento. Por decidir: leer con Sonnet los documentos de varias páginas.
+
 ## 027 · El modelo entiende la nota; el código comprueba, calcula y espera el sí
 
 Fecha: 2026-12-22 · Estado: propuesta

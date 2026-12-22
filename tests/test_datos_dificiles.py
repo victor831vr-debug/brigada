@@ -46,6 +46,12 @@ def test_cada_documento_cuadra_y_una_lectura_exacta_puntua_el_maximo():
             assert {ln.albaran_numero for ln in v.lineas} == set(v.albaranes_referenciados), v.id
 
 
+def test_la_verdad_no_pide_totales_que_la_foto_no_trae():
+    for v in _verdades():
+        if v.tipo == "A" and v.plantilla in ("clasica", "ticket"):
+            assert v.base_imponible is None, v.id
+
+
 def test_un_documento_de_varias_paginas_se_lee_como_uno():
     v = next(v for v in _verdades() if v.paginas)
     cliente = ClienteSimulado([v], DIR, prob_error={"claude-haiku-5-5": 0.0})

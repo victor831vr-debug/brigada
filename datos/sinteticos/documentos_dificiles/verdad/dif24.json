@@ -5,7 +5,7 @@
   "numero": "TCN-A26168",
   "fecha": "2026-11-29",
   "fecha_vencimiento": null,
-  "base_imponible": 284.5,
+  "base_imponible": null,
   "total_iva": null,
   "total": null,
   "albaranes_referenciados": [],

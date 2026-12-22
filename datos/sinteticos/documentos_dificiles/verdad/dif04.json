@@ -5,7 +5,7 @@
   "numero": "TCN-A26028",
   "fecha": "2026-11-16",
   "fecha_vencimiento": null,
-  "base_imponible": 349.8,
+  "base_imponible": null,
   "total_iva": null,
   "total": null,
   "albaranes_referenciados": [],
