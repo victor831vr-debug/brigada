@@ -4,7 +4,7 @@ Nada de esto cambia cómo se calcula un pedido: solo cambia lo que ocurre a su a
 cada dificultad depende del año y no de cómo se pida, así que todas las formas sufren los mismos
 retrasos, las mismas faltas y los mismos días raros.
 
-La lista de casos es una PROPUESTA: la decide la persona responsable del proyecto (DECISIONES 026).
+La lista de casos es una PROPUESTA: la decide la persona responsable del proyecto (DECISIONES 029).
 """
 
 from __future__ import annotations

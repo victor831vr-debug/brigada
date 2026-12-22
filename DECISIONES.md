@@ -417,7 +417,7 @@ preguntar (un «gracias por lo de ayer» saldría en todos los correos).
 Consecuencias: el aviso no lo ve todo («dos cajas», en letras, se le escapa). Sacar el contacto de las respuestas del
 proveedor exige leer el buzón y queda para cuando se conecte el correo.
 
-## 026 · Cómo se pone a prueba el ahorro
+## 029 · Cómo se pone a prueba el ahorro
 
 Fecha: 2026-12-22 · Estado: propuesta
 
