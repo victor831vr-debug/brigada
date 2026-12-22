@@ -19,6 +19,8 @@ aprueba en la pantalla **Pedidos**. Un año simulado mide cuánto ahorra (ver «
 compras»). Después se revisa y se aprueba el
 mensaje al proveedor, con su saludo y su despedida. Un modelo lee las notas escritas a mano («mañana no reparte el
 obrador») y propone qué cambiar; las cantidades las calcula siempre el código. No envía correos de verdad.
+Una vez por semana, o cada uno o dos meses, la pestaña **Revisión** junta lo que se ha corregido y contado y hace las
+preguntas de las que aprende.
 
 **Fase 0, base (hecha).** Hay esquema de datos, 20 facturas y albaranes ficticios con su verdad
 etiquetada, 10 recetas, el lector con Claude y el script que mide cuánto acierta cada modelo.
