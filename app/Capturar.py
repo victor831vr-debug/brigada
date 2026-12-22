@@ -41,7 +41,8 @@ juntar = len(fotos) > 1 and st.toggle(
 
 with st.expander("Opciones"):
     modelo = st.radio("Modelo de lectura", ["haiku", "sonnet"], horizontal=True, disabled=ocupado,
-                      help="Haiku es unas 19 veces más barato. Si lee mal, relee con Sonnet desde la bandeja.")
+                      help="Haiku es unas 19 veces más barato. Si lee mal, relee con Sonnet desde la bandeja. "
+                           "Los documentos de varias páginas se leen siempre con Sonnet.")
 
 zona_carga = st.container()  # el indicador de carga va encima del botón, a la vista en el móvil
 
