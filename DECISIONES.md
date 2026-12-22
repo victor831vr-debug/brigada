@@ -461,3 +461,28 @@ que se note).
 
 Consecuencias: solo aprende textos repetidos letra a letra. Si las correcciones se parecen pero no son iguales, no
 propone nada.
+
+## 030 · Una aprobación vale para lo que se veía, y lo que escribe otro se trata como texto
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: la persona aprueba sobre una pantalla que se vuelve a calcular a cada paso, y lo que aprueba viene en parte de
+documentos que escribe otra empresa.
+
+Decisión:
+- Cada pulsación guarda qué documento, pedido o mensaje había delante y qué había escrito la persona. Antes de hacer el
+  trabajo se compara. Si algo ha cambiado no se hace nada, se dice y se enseña lo nuevo para volver a pulsar.
+- También cuenta como cambio un aviso que aparece justo al pulsar: primero se ve y después se decide.
+- La pulsación sirve una sola vez y solo en el paso siguiente. Si se corta la conexión, hay que pulsar de nuevo.
+- Si ya hay un pedido o un mensaje aprobado y es distinto, se dice. No se da por aprobado el nuevo ni se cambia el otro.
+- Los textos leídos se guardan en una línea, sin caracteres invisibles y con un largo máximo, y en pantalla salen siempre
+  como texto. En la hoja de cálculo, uno que empieza como una fórmula lleva un apóstrofo delante.
+- Una cifra imposible (un descuento de más del 100 %, por ejemplo) no se guarda: queda vacía al leer y bloquea la
+  aprobación si la escribe la persona.
+- Una lectura que no sirve también anota lo que costó.
+
+Alternativas: aprobar siempre lo último calculado (más cómodo, pero la persona firma algo que no ha visto); bloquear el
+documento mientras alguien lo mira (obliga a gestionar bloqueos olvidados).
+
+Consecuencias: de vez en cuando hay que pulsar dos veces, sobre todo al corregir un número y pulsar sin salir del campo
+si aparece un aviso nuevo. La comparación protege de cambios y cortes, no de aprobar sin leer.

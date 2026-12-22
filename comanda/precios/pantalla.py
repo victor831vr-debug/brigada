@@ -12,6 +12,7 @@ import pandas as pd
 
 from comanda.precios.reglas import Alerta
 from comanda.precios.reproduccion import reproducir
+from comanda.textos import celda
 
 NIVELES = {"critico": "CRÍTICA", "sospechoso": "REVISAR", "aviso": "Aviso", "info": "Info"}
 ORDEN_NIVEL = {"sospechoso": 0, "critico": 1, "aviso": 2, "info": 3}
@@ -143,4 +144,5 @@ def csv_compras(compras: pd.DataFrame) -> bytes:
         "unidad_base": "unidad base", "precio": "precio por unidad base (sin IVA)", "numero": "documento",
         "foto_url": "foto original"})
     out["fecha"] = out["fecha"].dt.strftime("%Y-%m-%d")
+    out = out.map(celda)
     return out.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")

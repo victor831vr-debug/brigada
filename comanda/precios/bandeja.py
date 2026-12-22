@@ -15,6 +15,7 @@ from comanda.precios.emparejar import (
     sugerir_factor,
 )
 
+FACTOR_MINIMO, FACTOR_MAXIMO = 0.0001, 100_000.0
 NUEVO_PRODUCTO = "➕ Producto nuevo"
 COLUMNAS_EMPAREJADO = ["producto", "factor", "oferta"]
 NIVELES = {"alias": "alias guardado", "texto": "mismo texto", "similitud": "parecido", "ninguno": "sin sugerencia"}
@@ -75,9 +76,9 @@ def emparejamientos(filas: list[dict], proveedor_id: int | None, alias: list[Ali
             avisos.append(Aviso("error", f"línea {n}", f"El producto «{nombre}» no existe."))
             continue
         factor = _numero(f.get("factor"))
-        if factor is None or math.isnan(factor) or factor <= 0:
+        if factor is None or math.isnan(factor) or not FACTOR_MINIMO <= factor <= FACTOR_MAXIMO:
             avisos.append(Aviso("error", f"línea {n}", f"{f.get('descripcion')}: falta el factor (cuántos kg, l o "
-                                "unidades trae cada unidad comprada)."))
+                                "unidades trae cada unidad comprada) o no es una cifra posible."))
             continue
         _, _, prop = sugerencia(f, proveedor_id, alias, productos)
         out[n] = Emparejamiento(producto_id, str(f.get("unidad") or "ud"), factor, prop.nivel, prop.producto_id,

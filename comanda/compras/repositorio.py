@@ -27,6 +27,7 @@ from comanda.compras.mensaje import (
     redactar,
 )
 from comanda.compras.propuesta import Propuesta
+from comanda.textos import una_linea
 
 SEMANAS_DE_HISTORIA = 26
 DIAS_PARA_APRENDER = 28
@@ -161,7 +162,11 @@ class FuenteReal:
             "on conflict (proveedor_id, fecha_entrega_prevista) where estado <> 'cancelado' do nothing returning id",
             (prov_id, self.hoy, propuesta.entrega.real, importe)).fetchone()
         if fila is None:
-            return self.pedido(propuesta.proveedor, propuesta.entrega.real).id
+            vivo = self.pedido(propuesta.proveedor, propuesta.entrega.real)
+            if vivo is None or vivo.lineas != lineas:
+                raise EnvioNoPermitido("Ya hay otro pedido aprobado para esa entrega, con otras cantidades. No se ha "
+                                       "cambiado nada: vuelve a entrar para verlo.")
+            return vivo.id
         todas = {x.producto: x for x in (*propuesta.lineas, *propuesta.sin_pedir)}
         for p, n in lineas.items():
             self.conn.execute(
@@ -183,6 +188,11 @@ class FuenteReal:
         return fila["id"]
 
     def descartar(self, propuesta: Propuesta, motivo: str) -> None:
+        if self.conn.execute("select 1 from pedido where proveedor_id = %s and fecha_entrega_prevista = %s "
+                             "and estado <> 'cancelado'",
+                             (self._prov_ids[propuesta.proveedor], propuesta.entrega.real)).fetchone():
+            raise EnvioNoPermitido("Ya hay un pedido aprobado para esa entrega. Para no pedir, quita antes esa "
+                                   "aprobación con «Cambiar».")
         fila = self.conn.execute(
             "insert into pedido (proveedor_id, fecha, fecha_entrega_prevista, estado, es_simulado) "
             "values (%s, %s, %s, 'cancelado', false) returning id",
@@ -253,6 +263,10 @@ class FuenteReal:
         """La segunda aprobación. Solo vale para el texto exacto que la persona tenía delante."""
         estado = self._estado(pedido_id)
         if estado in ("correo_aprobado", "enviado"):
+            guardado = self.conn.execute("select destinatario, asunto, cuerpo, nota, saludo, despedida from mensaje "
+                                         "where pedido_id = %s and estado <> 'anulado'", (pedido_id,)).fetchone()
+            if guardado != asdict(visto):
+                raise EnvioNoPermitido("Ya hay otro mensaje aprobado para este pedido. Vuelve a entrar para verlo.")
             return
         if estado != "aprobado":
             raise EnvioNoPermitido("Falta aprobar el pedido.")
@@ -478,7 +492,8 @@ def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str]
     if raros := set(dias_reparto) - set(DIAS_SEMANA):
         raise ValueError(f"Día de reparto desconocido: {', '.join(sorted(raros))}")
     correo = (email_pedidos or "").strip() or None
-    if correo and not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", correo):
+    if correo and (correo != una_linea(correo)
+                   or not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", correo)):
         raise ValueError(f"«{correo}» no parece un correo. Escribe solo uno.")
     conn.execute("update proveedor set dias_reparto = %s, pedido_minimo = %s, email_pedidos = %s where id = %s",
                  ([d for d in DIAS_SEMANA if d in dias_reparto], pedido_minimo, correo, proveedor_id))

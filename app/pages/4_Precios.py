@@ -6,6 +6,7 @@ import streamlit as st
 from comun import conexion, configurar
 
 from comanda.precios import pantalla, repositorio
+from comanda.textos import literal
 
 configurar("Precios")
 st.title("Precios")
@@ -64,9 +65,10 @@ with tab_alertas:
     for _, al in vista.head(50).iterrows():
         with st.container(border=True):
             st.markdown(f"**{pantalla.NIVELES[al['nivel']]}** · {al['producto']} · {al['proveedor']}")
-            st.write(al["mensaje"])
+            st.write(literal(al["mensaje"]))
             st.caption(f"{al['fecha']:%d/%m/%Y} · reglas {al['reglas']}"
-                       + (f" · descartada: {al['motivo']}" if al["estado"] == "descartada" and al["motivo"] else ""))
+                       + (f" · descartada: {literal(al['motivo'])}"
+                          if al["estado"] == "descartada" and al["motivo"] else ""))
             if not datos.simulado and al["estado"] == "pendiente":
                 b1, b2, b3 = st.columns([1, 1, 3])
                 if b1.button("Marcar vista", key=f"v{al['id']}"):

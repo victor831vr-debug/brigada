@@ -86,7 +86,11 @@ def test_aprobar_guarda_lo_propuesto_y_lo_decidido_una_sola_vez(conn, fuente):
     p = _propuesta(fuente)
     propuesto = p.lineas[0].formatos
     primero = fuente.aprobar(fuente.estado, p, {"aguacate": propuesto - 2})
-    assert fuente.aprobar(fuente.estado, p, {"aguacate": propuesto}) == primero
+    assert fuente.aprobar(fuente.estado, p, {"aguacate": propuesto - 2}) == primero
+    with pytest.raises(EnvioNoPermitido):                   # otra cantidad no puede darse por aprobada en silencio
+        fuente.aprobar(fuente.estado, p, {"aguacate": propuesto})
+    with pytest.raises(EnvioNoPermitido):                   # ni un «no pedir» esconder un pedido vivo
+        fuente.descartar(p, "no hace falta")
     pedidos = conn.execute("select * from pedido").fetchall()
     assert [x["estado"] for x in pedidos] == ["aprobado"]
     linea = conn.execute("select * from pedido_linea").fetchone()
@@ -178,6 +182,8 @@ def test_con_las_dos_aprobaciones_se_marca_enviado_una_sola_vez(conn, fuente):
     assert [(e.proveedor, e.mensaje, e.canal) for e in fuente.enviados()] == [(HUERTA, pedido.mensaje, "manual")]
     assert fuente.pedido(HUERTA, pedido.entrega).estado == "enviado"
     fuente.aprobar_mensaje(pid, pedido.mensaje)
+    with pytest.raises(EnvioNoPermitido):
+        fuente.aprobar_mensaje(pid, replace(pedido.mensaje, destinatario="otro@prov.example"))
     assert conn.execute("select count(*) as n from mensaje").fetchone()["n"] == 1
     with pytest.raises(EnvioNoPermitido):
         fuente.anular(pid)

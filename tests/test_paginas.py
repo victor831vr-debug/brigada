@@ -38,7 +38,7 @@ def test_el_lector_manda_todas_las_paginas_en_una_sola_peticion():
     class Falso:
         class messages:  # noqa: N801
             @staticmethod
-            def parse(**kw):
+            def create(**kw):
                 visto.update(kw)
                 raise TimeoutError("basta")
 
@@ -55,7 +55,7 @@ def test_una_sola_imagen_no_cambia_la_peticion():
     class Falso:
         class messages:  # noqa: N801
             @staticmethod
-            def parse(**kw):
+            def create(**kw):
                 visto.update(kw)
                 raise TimeoutError("basta")
 
