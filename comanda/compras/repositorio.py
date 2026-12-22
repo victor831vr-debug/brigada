@@ -76,7 +76,7 @@ class FuenteReal:
         self.sin_ficha = []
         primera = {}
         for m in movimientos:
-            if m.origen == "recibido":
+            if m.origen == "recibido" and m.cantidad > 0:
                 primera.setdefault(m.producto, m.fecha)
         for r in _alias(self.conn, self.hoy):     # la compra más reciente primero: es el proveedor habitual
             nombre, prov = r["producto"], r["proveedor"]
@@ -454,15 +454,15 @@ def _decision(r: dict) -> Decision:
 def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
     """Lo recibido según los documentos aprobados y lo que ha confirmado una persona.
 
-    Igual que en los precios, una factura que agrupa albaranes no cuenta: ya cuentan ellos.
+    Igual que en los precios, lo que ya trae un albarán no vuelve a contar en la factura que lo agrupa. Las
+    devoluciones restan.
     """
     recibido = conn.execute(
-        "select d.fecha, p.nombre, sum(l.cantidad * pp.factor_a_base) as cantidad from linea l "
+        "select d.fecha, p.nombre, sum(l.cantidad * l.factor_a_base) as cantidad from linea l "
         "join documento_compra d on d.id = l.documento_id join producto p on p.id = l.producto_id "
-        "join producto_proveedor pp on pp.proveedor_id = d.proveedor_id "
-        "and pp.nombre_en_documento = l.descripcion_original "
-        "where d.estado = 'validado' and d.fecha between %s and %s and l.cantidad > 0 and (d.tipo = 'A' "
-        "or not exists (select 1 from documento_compra a where a.factura_id = d.id)) "
+        "where d.estado = 'validado' and d.fecha between %s and %s and l.factor_a_base is not null "
+        "and (d.tipo = 'A' or not exists (select 1 from documento_compra a join linea la on la.documento_id = a.id "
+        "where a.factura_id = d.id and a.estado = 'validado' and la.producto_id = l.producto_id)) "
         "group by d.fecha, p.nombre order by d.fecha", (desde, hasta)).fetchall()
     confirmado = conn.execute(
         "select e.fecha, p.nombre, e.cantidad, e.origen from existencia_confirmada e "
@@ -508,9 +508,11 @@ def _calendario(conn, pesos: Mapping[str, float]) -> Calendario:
 def _en_camino(conn, hoy: date) -> dict[str, list[tuple[date, int]]]:
     salida: dict[str, list[tuple[date, int]]] = {}
     for r in conn.execute(
-            "select p.nombre, pe.fecha_entrega_prevista as fecha, l.cantidad * pp.factor_a_base as cantidad "
+            "select p.nombre, pe.fecha_entrega_prevista as fecha, "
+            "l.cantidad * coalesce(d.formato, pp.factor_a_base) as cantidad "
             "from pedido_linea l join pedido pe on pe.id = l.pedido_id join producto p on p.id = l.producto_id "
             "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
+            "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
             "where pe.estado in ('aprobado', 'correo_aprobado', 'enviado') and pe.fecha_entrega_prevista > %s",
             (hoy,)).fetchall():
         salida.setdefault(r["nombre"], []).append((r["fecha"], round(float(r["cantidad"]) * 1000)))

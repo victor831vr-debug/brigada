@@ -116,7 +116,7 @@ class ConsumoPrevisto:
             peso = sum(self._pesos[ventana])
             for p in self._por_peso:
                 total = sum(u.get(p, 0) for u in self._usado[ventana])
-                if total and peso:      # sin movimientos en dos meses no se aprende nada nuevo
+                if total > 0 and peso:      # sin movimientos en dos meses no se aprende nada nuevo
                     self._por_peso[p] = total / peso
 
     def con_local(self, local: Local) -> ConsumoPrevisto:

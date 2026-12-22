@@ -121,3 +121,31 @@ def test_los_textos_de_la_factura_se_ven_como_texto(base, abrir):
     app = abrir()
     assert "x](" in "".join(w.value.replace("\\", "") for w in app.warning)
     assert not any("![x](" in w.value for w in app.warning)
+
+
+def test_la_bandeja_propone_el_albaran_de_la_factura_y_lo_enlaza(base, abrir):
+    alb = documento("A-7").model_copy(update={"tipo": "A"})
+    guardar(base, alb)
+    app = abrir()
+    assert not app.multiselect
+    boton(app, "Aprobar").click().run()
+    guardar(base, documento("F-1"))
+    app = abrir()
+    campo = next(m for m in app.multiselect if m.label.startswith("Albaranes que ya incluye"))
+    assert campo.value == [1]
+    boton(app, "Aprobar").click().run()
+    assert not app.exception
+    assert base.execute("select factura_id from documento_compra where numero = 'A-7'").fetchone()["factura_id"] == 2
+
+
+def test_un_albaran_que_llega_despues_se_enlaza_con_su_factura(base, abrir):
+    guardar(base, documento("F-1"))
+    guardar(base, documento("A-7").model_copy(update={"tipo": "A"}))
+    app = abrir()
+    assert any("parece de esta factura" in w.value for w in app.warning)
+    boton(app, "Aprobar").click().run()
+    app = abrir()
+    assert next(s for s in app.selectbox if s.label.startswith("Factura que ya incluye")).value == 1
+    boton(app, "Aprobar").click().run()
+    assert not app.exception
+    assert base.execute("select factura_id from documento_compra where numero = 'A-7'").fetchone()["factura_id"] == 1

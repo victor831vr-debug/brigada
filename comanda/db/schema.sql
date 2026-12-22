@@ -178,7 +178,8 @@ create table linea (
     orden                 int not null,
     descripcion_original  text not null,                    -- tal cual aparece en el papel
     producto_id           int references producto(id),      -- vacío hasta normalizar
-    cantidad              numeric(12,3) not null,
+    factor_a_base         numeric(12,4) check (factor_a_base > 0),  -- kg, l o ud que traía cada unidad ese día
+    cantidad              numeric(12,3) not null,           -- negativa en una devolución
     unidad                text,
     precio_unitario       numeric(12,4),                    -- vacío en albaranes sin valorar
     descuento_pct         numeric(5,2) not null default 0,
@@ -475,8 +476,8 @@ create index alerta_precio_estado_idx on alerta_precio (estado, fecha desc);
 -- ---------------------------------------------------------------------------
 
 -- Precio por unidad base, producto, proveedor y fecha, solo de documentos validados.
--- Para no contar dos veces una compra, se usan los albaranes y las facturas
--- que no agrupan albaranes.
+-- Para no contar dos veces una compra, una línea de factura no cuenta si alguno de los albaranes
+-- que agrupa ya trae el precio de ese producto. Las devoluciones y los regalos no son un precio.
 create view precio_compra as
 select
     l.producto_id,
@@ -484,7 +485,7 @@ select
     d.fecha,
     d.tipo,
     d.id as documento_id,
-    round(l.precio_unitario * (1 - l.descuento_pct / 100) / pp.factor_a_base, 4)
+    round(l.precio_unitario * (1 - l.descuento_pct / 100) / l.factor_a_base, 4)
         as precio_unidad_base,
     d.numero,
     d.foto_drive_id,
@@ -494,13 +495,15 @@ select
     l.es_oferta
 from linea l
 join documento_compra d on d.id = l.documento_id
-join producto_proveedor pp
-  on pp.proveedor_id = d.proveedor_id and pp.nombre_en_documento = l.descripcion_original
 where d.estado = 'validado'
-  and l.precio_unitario is not null
   and l.producto_id is not null
+  and l.factor_a_base is not null
+  and l.cantidad > 0
+  and round(l.precio_unitario * (1 - l.descuento_pct / 100) / l.factor_a_base, 4) > 0
   and (d.tipo = 'A'
-       or not exists (select 1 from documento_compra a where a.factura_id = d.id));
+       or not exists (select 1 from documento_compra a join linea la on la.documento_id = a.id
+                      where a.factura_id = d.id and a.estado = 'validado'
+                        and la.producto_id = l.producto_id and la.precio_unitario is not null));
 
 -- Cruce de la factura a mes vencido con los albaranes que agrupa, por importe.
 create view cruce_factura_albaranes as
