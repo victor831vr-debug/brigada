@@ -17,7 +17,8 @@ también a Google Drive (ver [docs/google-drive.md](docs/google-drive.md)).
 **Fase 2, en curso: agente de compras.** Ya calcula qué pedir a cada proveedor y por qué, y una persona lo
 aprueba en la pantalla **Pedidos**. Un año simulado mide cuánto ahorra (ver «Cómo se mide el ahorro en
 compras»). Después se revisa y se aprueba el
-mensaje al proveedor, con su saludo y su despedida. No envía correos de verdad ni usa ningún modelo para pedir.
+mensaje al proveedor, con su saludo y su despedida. Un modelo lee las notas escritas a mano («mañana no reparte el
+obrador») y propone qué cambiar; las cantidades las calcula siempre el código. No envía correos de verdad.
 
 **Fase 0, base (hecha).** Hay esquema de datos, 20 facturas y albaranes ficticios con su verdad
 etiquetada, 10 recetas, el lector con Claude y el script que mide cuánto acierta cada modelo.
@@ -90,7 +91,7 @@ borrar; sin esa variable el test se salta.
 
 La app (Streamlit) tiene seis pantallas: **Capturar** (foto, lectura), **Bandeja** (revisar,
 corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura), **Ajustes**
-(Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, mensaje, aviso de «queda poco»
+(Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, notas, mensaje, aviso de «queda poco»
 y conteo semanal; se puede probar entera con un restaurante ficticio). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
 facturas, albaranes, presupuestos y otros documentos: solo las facturas y los albaranes se pueden
 aprobar; los demás se archivan aparte y nunca entran en costes ni en precios.
@@ -156,19 +157,22 @@ comanda/
   db/schema.sql         tablas, vistas de precio y de cruce albarán-factura
   db/semilla.py         carga los datos ficticios en la base
   modelos.py            contrato de salida del lector (Pydantic)
-  lector/extraer.py     única puerta a Claude: foto -> documento estructurado, coste y tiempo
+  lector/extraer.py     foto -> documento estructurado con Claude, coste y tiempo
   almacen/              dónde se guardan las fotos: local (fotos.py) y Google Drive (drive.py, google_auth.py)
   captura/              foto -> lectura -> bandeja: validación, base de datos, servicio y métricas
-  compras/              agente de compras: cálculo del pedido, existencia estimada, propuesta, mensaje y simulador
+  compras/              agente de compras: cálculo del pedido, existencia estimada, propuesta, mensaje y simulador;
+                        agente.py lee las notas con Claude y apuntes.py las aplica al cálculo
   comprobar.py          `python -m comanda.comprobar`: revisa la configuración
 app/                    pantallas de Streamlit: Capturar y Bandeja
 docs/                   guías de puesta en marcha (Supabase, Google Drive)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
   sinteticos/           generador reproducible de facturas y albaranes
 datos/sinteticos/       proveedores, productos, catálogo, recetas y documentos (SIMULADOS)
+datos/evaluacion/       situaciones con las que se prueba el agente (FICTICIAS)
 datos/publicos/         ventas diarias reales y públicas (restaurante y panaderías), con su licencia
 eval/simular_compras.py año simulado de compras; resultados en eval/resultados/
 eval/probar_ahorro.py   la misma medida con años nuevos y casos difíciles
+eval/medir_agente.py    aciertos, coste y fallos del agente con las notas; resultados en eval/resultados/
 eval/medir_lectura.py   comparación de modelos; resultados en eval/resultados/
 tests/
 DECISIONES.md           por qué está hecho así
@@ -211,6 +215,19 @@ python eval/probar_ahorro.py       # tarda unos minutos
 ```
 
 Resultado: [años nuevos y casos difíciles](eval/resultados/2026-12-22_ahorro_anos_nuevos.md).
+
+## Cómo se mide el agente con las notas
+
+```bash
+python eval/medir_agente.py --simulado     # sin clave: comprueba el circuito, no mide nada
+python eval/medir_agente.py                # con ANTHROPIC_API_KEY: cada situación, tres veces
+```
+
+`datos/evaluacion/situaciones.yaml` tiene 60 situaciones de seis familias, con el resultado esperado: correcciones
+claras y ambiguas, incidencias, límites de compra, intentos de manipulación y fallos técnicos. Las 42 que dependen del
+modelo se miden con este script; las otras 18 son pruebas automáticas. Una situación solo se supera si acierta los
+cambios exactos todas las veces: apuntar algo de más también es fallar. Todavía no hay ninguna medición con el modelo
+de verdad, y la lista está pendiente de revisar.
 
 ## Principios
 

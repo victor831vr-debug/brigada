@@ -36,6 +36,8 @@ class Estado:
     variabilidad: float
     en_camino: Mapping[str, list[tuple[date, int]]] = field(default_factory=dict)   # aprobado y sin recibir
     ajustes: Mapping[str, float] = field(default_factory=dict)     # los que ha aceptado la persona
+    excluidos: frozenset[tuple[str, date]] = frozenset()           # (producto, entrega) que se ha dicho no pedir
+    notas: Mapping[tuple[str, date], str] = field(default_factory=dict)   # (proveedor, entrega) -> texto del mensaje
 
     def hay(self, producto: str) -> int:
         return self.estimada.almacen.total(producto)
@@ -89,7 +91,8 @@ class Estado:
             gasto_diario=self.consumo.laborable(producto),
             dias_sin_confirmar=self.dias_sin_confirmar(producto),
             coste_de_faltar=self.local.coste_de_faltar[producto],
-            en_camino=sum(c for d, c in self.en_camino.get(producto, []) if self.hoy < d < siguiente.real),
+            en_camino=sum(c for d, c in self.en_camino.get(producto, [])
+                          if self.hoy < d < siguiente.real and (x.proveedor, d) not in self.local.anuladas),
             antes_de_llegar=sum(self.consumo.del_dia(producto, self.hoy + i * UN_DIA) for i in range(1, antes + 1)),
             variabilidad=self.variabilidad,
             pedidos_por_dia=self.por_dia.get(producto, []),

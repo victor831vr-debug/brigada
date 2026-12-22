@@ -76,6 +76,10 @@ def dia_largo(d: date) -> str:
     return f"{DIAS_SEMANA[d.weekday()]} {d.day} de {MESES[d.month - 1]}"
 
 
+def dias(n: int) -> str:
+    return "1 día" if n == 1 else f"{n} días"
+
+
 def cantidad(milesimas: int, unidad: str) -> str:
     """«18 kg», «2,5 l», «120 ud». Las unidades sueltas no llevan decimales."""
     x = milesimas / 1000
@@ -101,7 +105,7 @@ def motivo(c: Calculo, unidad: str, entrega: Entrega, siguiente: Entrega, dura: 
 
     ultimo = siguiente.real - UN_DIA
     if not c.formatos and "no_cabe" not in c.avisos:
-        return f"Queda para {dura} días: hay {q(c.hay)} y hasta el {dia_corto(ultimo)} se gastarán {q(c.gastara)}."
+        return f"Queda para {dias(dura)}: hay {q(c.hay)} y hasta el {dia_corto(ultimo)} se gastarán {q(c.gastara)}."
     tramo = f"el {dia_corto(entrega.real)}" if ultimo == entrega.real else \
         f"del {dia_corto(entrega.real)} al {dia_corto(ultimo)}"
     frases = [f"Hay {q(c.hay)}. Se gastarán {q(c.gastara)} {tramo}, más {q(c.colchon)} de colchón."]
@@ -112,7 +116,7 @@ def motivo(c: Calculo, unidad: str, entrega: Entrega, siguiente: Entrega, dura: 
     if "no_cabe" in c.avisos:
         frases.append(f"No se pide más porque solo caben {q(x.maximo)}.")
     if "no_aguanta" in c.avisos:
-        frases.append(f"Solo aguanta {x.vida_util} días.")
+        frases.append(f"Solo aguanta {dias(x.vida_util)}.")
     if c.faltaran > 0 and set(c.avisos) & {"no_cabe", "no_aguanta"}:
         frases.append(f"Pueden faltar unos {q(c.faltaran)} antes del {dia_corto(siguiente.real)}.")
     if "pasa_del_tope" in c.avisos:
@@ -132,8 +136,12 @@ def proponer(estado: Estado, proveedor: str, unidades: Mapping[str, str]) -> Pro
             continue
         c = calcular(estado.datos(p, entrega, siguiente))
         dura = estado.dias_que_dura(p)
-        linea = Linea(p, c, estado.dias_sin_confirmar(p), dura, x.precio_formato, x.formato,
-                      motivo(c, unidades[p], entrega, siguiente, dura, x))
+        if (p, entrega.real) in estado.excluidos:
+            c = replace(c, formatos=0, cantidad=0, importe=0.0, avisos=())
+            texto = f"Has dicho que esta vez no se pide. Queda para {dias(dura)}."
+        else:
+            texto = motivo(c, unidades[p], entrega, siguiente, dura, x)
+        linea = Linea(p, c, estado.dias_sin_confirmar(p), dura, x.precio_formato, x.formato, texto)
         (pedir if c.formatos else no_pedir).append(linea)
     return Propuesta(proveedor, entrega, siguiente, tuple(pedir), tuple(no_pedir),
                      estado.local.proveedores[proveedor].pedido_minimo)
@@ -164,7 +172,7 @@ def cambios_de_proveedor(estado: Estado, propuesta: Propuesta,
     return cambios
 
 
-def por_confirmar(estado: Estado, propuestas: Sequence[Propuesta], maximo: int = 5, dias: int = 7) -> list[str]:
+def por_confirmar(estado: Estado, propuestas: Sequence[Propuesta], maximo: int = 5, sin_mirar: int = 7) -> list[str]:
     """Hasta cinco productos que conviene mirar.
 
     Primero los que cambiarían de pedido si la estimación fallara un 20 %; después, los que llevan más de
@@ -173,12 +181,12 @@ def por_confirmar(estado: Estado, propuestas: Sequence[Propuesta], maximo: int =
     dudosos = []
     for prop in propuestas:
         for linea in (*prop.lineas, *prop.sin_pedir):
-            if not linea.dias_sin_confirmar:
+            if not linea.dias_sin_confirmar or (linea.producto, prop.entrega.real) in estado.excluidos:
                 continue
             d = estado.datos(linea.producto, prop.entrega, prop.siguiente)
             menos, mas = (calcular(replace(d, lotes=[(s, round(c * f)) for s, c in d.lotes])) for f in (0.8, 1.2))
             diferencia = (menos.formatos - mas.formatos) * linea.precio_formato
-            viejo = linea.dias_sin_confirmar > dias
+            viejo = linea.dias_sin_confirmar > sin_mirar
             if diferencia or viejo:
                 dudosos.append((-diferencia, not viejo, linea.producto))
     return [p for _, _, p in sorted(dudosos)[:maximo]]

@@ -16,7 +16,9 @@ from statistics import median
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
-from comanda.compras.aprender import Decision, Sugerencia, sugerir
+from comanda.compras.agente import Entendido
+from comanda.compras.aprender import Decision, Sugerencia, sugerir, textos_repetidos
+from comanda.compras.apuntes import Apunte, con_apuntes
 from comanda.compras.escenario import ProductoCompra, cargar_escenario
 from comanda.compras.estado import Estado
 from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, Trato, redactar
@@ -73,20 +75,29 @@ class Fuente(Protocol):
 
     def referencia(self, producto: str, proveedor: str) -> Referencia: ...
     def nombre_proveedor(self, proveedor: str) -> str: ...
+    def contacto(self, proveedor: str) -> str: ...
     def pedido(self, proveedor: str, entrega: date) -> PedidoGuardado | None: ...
     def aprobar(self, estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int],
                 motivos: Mapping[str, str] | None = None) -> int: ...
     def descartar(self, propuesta: Propuesta, motivo: str) -> None: ...
     def anular(self, pedido_id: int) -> None: ...
-    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str = "",
+    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str | None = None,
                  despedida: str = "") -> Mensaje: ...
-    def recordar_textos(self, proveedor: str, visto: Mensaje) -> None: ...
+    def recordar_textos(self, proveedor: str, textos: Mapping[str, str]) -> None: ...
+    def textos_por_aprender(self, proveedor: str) -> dict[str, str]: ...
+    def responder_textos(self, proveedor: str, textos: Mapping[str, str]) -> None: ...
     def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None: ...
     def marcar_enviado(self, pedido_id: int) -> None: ...
     def enviados(self) -> list[Enviado]: ...
     def sugerencias(self) -> dict[str, Sugerencia]: ...
     def responder(self, sugerencia: Sugerencia, respuesta: str) -> float: ...
+    def sin_tocar(self) -> tuple[int, int]: ...
     def confirmar(self, cantidades: Mapping[str, int], origen: str) -> list[Conteo]: ...
+    def gastado_hoy(self) -> float: ...
+    def registrar(self, entendido: Entendido) -> int: ...
+    def apuntar(self, nota_id: int, apuntes: Sequence[Apunte]) -> bool: ...
+    def apuntes(self) -> list[Apunte]: ...
+    def quitar_apunte(self, apunte_id: int) -> None: ...
 
 
 def decisiones(estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int],
@@ -137,6 +148,12 @@ class FuenteFicticia:
     _decisiones: dict[int, list[Decision]] = field(default_factory=dict)   # por pedido, de viejo a nuevo
     _contestadas: dict[str, int] = field(default_factory=dict)             # producto -> última decisión ya contestada
     _tratos: dict[str, Trato] = field(default_factory=dict)
+    _correos: dict[str, list[tuple[int, Mensaje]]] = field(default_factory=dict)  # (pedido, correo aprobado)
+    _vistos: dict[str, int] = field(default_factory=dict)                  # proveedor -> último correo ya contestado
+    _tocados: dict[int, bool] = field(default_factory=dict)                # pedido -> si se aprobó sin tocar el texto
+    _notas: dict[int, Entendido] = field(default_factory=dict)             # las que faltan por confirmar
+    _apuntes: list[Apunte] = field(default_factory=list)
+    _gastado: float = 0.0
     _ultimo_id: int = 0
 
     def __post_init__(self):
@@ -148,6 +165,10 @@ class FuenteFicticia:
         self._decisiones = {-i: [Decision("tomate", 16, n, 1000, 4000, "costumbre", -i)]
                             for i, n in ((3, 18), (2, 19), (1, 18))}
         self._tratos = {c: Trato(p.contacto) for c, p in origen.local.proveedores.items()}
+        # Y dos correos anteriores inventados con la misma frase, para que pregunte si la deja fija.
+        self._correos = {"HVC": [(i, self._redactar("HVC", self.hoy, (), nota="Dejadlo en la cámara, por favor."))
+                                 for i in (-2, -1)]}
+        self._sin_apuntes = self.estado
         self.unidades = {n: p.unidad_base for n, p in maestros.productos().items()}
         self.ofertas = _ofertas_ficticias(origen.local.productos)
         self._referencias = {}
@@ -159,6 +180,9 @@ class FuenteFicticia:
 
     def nombre_proveedor(self, proveedor: str) -> str:
         return self.estado.local.proveedores[proveedor].nombre
+
+    def contacto(self, proveedor: str) -> str:
+        return self._tratos[proveedor].contacto
 
     def pedido(self, proveedor: str, entrega: date) -> PedidoGuardado | None:
         return self._pedidos.get((proveedor, entrega))
@@ -201,16 +225,29 @@ class FuenteFicticia:
             raise EnvioNoPermitido("Ya se ha enviado: no se puede quitar la aprobación.")
         self._pedidos = {k: p for k, p in self._pedidos.items() if p.id != pedido_id}
         self._decisiones.pop(pedido_id, None)
+        self._correos = {c: [x for x in correos if x[0] != pedido_id] for c, correos in self._correos.items()}
         self._rehacer_en_camino(self.estado)
 
-    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str = "", despedida: str = "") -> Mensaje:
-        proveedor = self.estado.local.proveedores[pedido.proveedor]
-        return redactar(proveedor.nombre, proveedor.email_pedidos, pedido.entrega, pedido.filas,
-                        self._tratos[pedido.proveedor], saludo=saludo, nota=nota, despedida=despedida)
+    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str | None = None,
+                 despedida: str = "") -> Mensaje:
+        apuntado = self.estado.notas.get((pedido.proveedor, pedido.entrega), "")
+        return self._redactar(pedido.proveedor, pedido.entrega, pedido.filas, saludo=saludo, nota=nota,
+                              despedida=despedida, apuntado=apuntado)
 
-    def recordar_textos(self, proveedor: str, visto: Mensaje) -> None:
-        self._tratos[proveedor] = self._tratos[proveedor].con_textos(self.nombre_proveedor(proveedor), visto.saludo,
-                                                                     visto.despedida)
+    def _redactar(self, codigo: str, entrega: date, filas: Sequence[tuple[str, int, str]], **textos) -> Mensaje:
+        proveedor = self.estado.local.proveedores[codigo]
+        return redactar(proveedor.nombre, proveedor.email_pedidos, entrega, filas, self._tratos[codigo], **textos)
+
+    def recordar_textos(self, proveedor: str, textos: Mapping[str, str]) -> None:
+        self._tratos[proveedor] = self._tratos[proveedor].con_textos(self.nombre_proveedor(proveedor), **textos)
+
+    def textos_por_aprender(self, proveedor: str) -> dict[str, str]:
+        nuevos = [m for i, m in self._correos.get(proveedor, []) if i > self._vistos.get(proveedor, -99)]
+        return textos_repetidos(nuevos, self._redactar(proveedor, self.hoy, ()))
+
+    def responder_textos(self, proveedor: str, textos: Mapping[str, str]) -> None:
+        self._vistos[proveedor] = self._correos[proveedor][-1][0]
+        self.recordar_textos(proveedor, textos)
 
     def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None:
         pedido = self._buscar(pedido_id)
@@ -221,6 +258,8 @@ class FuenteFicticia:
         if visto != self.redactar(pedido, saludo=visto.saludo, nota=visto.nota, despedida=visto.despedida):
             raise EnvioNoPermitido("El mensaje ha cambiado desde que lo viste. Vuelve a leerlo.")
         self._pedidos[pedido.proveedor, pedido.entrega] = replace(pedido, estado="mensaje_aprobado", mensaje=visto)
+        self._tocados[pedido_id] = visto == self.redactar(pedido)
+        self._correos.setdefault(pedido.proveedor, []).append((pedido_id, visto))
 
     def marcar_enviado(self, pedido_id: int) -> None:
         """Deja el mensaje en el buzón ficticio."""
@@ -231,10 +270,13 @@ class FuenteFicticia:
             raise EnvioNoPermitido("Falta aprobar el mensaje.")
         self._pedidos[pedido.proveedor, pedido.entrega] = replace(pedido, estado="enviado")
         self._enviados.append(Enviado(self.nombre_proveedor(pedido.proveedor), pedido.entrega, pedido.mensaje,
-                                      "simulado", datetime.now(ZoneInfo("Europe/Madrid"))))
+                                      "simulado", datetime.now(ZoneInfo("Europe/Madrid")), self._tocados[pedido_id]))
 
     def enviados(self) -> list[Enviado]:
         return self._enviados[::-1]
+
+    def sin_tocar(self) -> tuple[int, int]:
+        return sum(e.sin_tocar for e in self._enviados), len(self._enviados)
 
     def sugerencias(self) -> dict[str, Sugerencia]:
         salida = {}
@@ -249,7 +291,8 @@ class FuenteFicticia:
     def responder(self, sugerencia: Sugerencia, respuesta: str) -> float:
         p, factor = sugerencia.producto, sugerencia.tras(respuesta)
         self._contestadas[p] = sugerencia.decisiones[-1].id
-        self.estado.ajustes = {**self.estado.ajustes, p: factor}
+        self._sin_apuntes.ajustes = {**self._sin_apuntes.ajustes, p: factor}
+        self._rehacer()
         return factor
 
     def _rehacer_en_camino(self, estado: Estado) -> None:
@@ -257,10 +300,38 @@ class FuenteFicticia:
         for (_, entrega), pedido in self._pedidos.items():
             for p, n in pedido.lineas.items():
                 en_camino.setdefault(p, []).append((entrega, n * estado.local.productos[p].formato))
-        self.estado.en_camino = en_camino
+        self._sin_apuntes.en_camino = en_camino
+        self._rehacer()
+
+    def _rehacer(self) -> None:
+        self.estado = con_apuntes(self._sin_apuntes, self._apuntes)
 
     def confirmar(self, cantidades: Mapping[str, int], origen: str) -> list[Conteo]:
         conteos = [Conteo(p, c, self.estado.hay(p)) for p, c in cantidades.items()]
         for c in conteos:
-            self.estado.estimada.confirmar(c.producto, c.contado, self.hoy)
+            self._sin_apuntes.estimada.confirmar(c.producto, c.contado, self.hoy)
+        self._rehacer()
         return conteos
+
+    def gastado_hoy(self) -> float:
+        return self._gastado
+
+    def registrar(self, entendido: Entendido) -> int:
+        self._gastado += entendido.coste_usd
+        nota_id = self._id()
+        self._notas[nota_id] = entendido
+        return nota_id
+
+    def apuntar(self, nota_id: int, apuntes: Sequence[Apunte]) -> bool:
+        if self._notas.pop(nota_id, None) is None:
+            return False
+        self._apuntes += [replace(a, id=self._id()) for a in apuntes if a.tipo != "existencia"]
+        self.confirmar({a.producto: a.cantidad for a in apuntes if a.tipo == "existencia"}, "correccion")
+        return True
+
+    def apuntes(self) -> list[Apunte]:
+        return list(self._apuntes)
+
+    def quitar_apunte(self, apunte_id: int) -> None:
+        self._apuntes = [a for a in self._apuntes if a.id != apunte_id]
+        self._rehacer()

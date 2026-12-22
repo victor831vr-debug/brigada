@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 
 from psycopg.types.json import Jsonb
 
-from comanda.compras.aprender import Decision, Sugerencia, sugerir
+from comanda.compras.agente import Entendido, como_json
+from comanda.compras.aprender import CORREOS_IGUALES, Decision, Sugerencia, sugerir, textos_repetidos
+from comanda.compras.apuntes import Apunte, calendario_con, con_apuntes
 from comanda.compras.escenario import DIAS_SEMANA, UN_DIA, Calendario, Local, ProductoCompra, cargar_parametros
 from comanda.compras.estado import Estado, Movimiento, reconstruir
 from comanda.compras.fuentes import Conteo, PedidoGuardado, Referencia, decisiones
 from comanda.compras.mensaje import (
     DESPEDIDA_MAXIMA,
+    NOTA_MAXIMA,
     SALUDO_MAXIMO,
     Enviado,
     EnvioNoPermitido,
@@ -96,9 +99,13 @@ class FuenteReal:
         self.sin_ficha = [n for n in fichas if n not in productos]
 
         horizonte = [desde + i * UN_DIA for i in range((self.hoy - desde).days + 60)]
-        local = Local(productos, proveedores, _calendario(self.conn, p["pesos"]), coste, horizonte)
+        apuntes = _apuntes(self.conn, desde)
+        local = Local(productos, proveedores, calendario_con(_calendario(self.conn, p["pesos"]), apuntes), coste,
+                      horizonte)
         self.estado = reconstruir(local, movimientos, self.hoy, p["variabilidad_diaria"],
                                   _en_camino(self.conn, self.hoy))
+        self._apuntes = [a for a in apuntes if a.fecha > self.hoy]
+        self.estado = con_apuntes(self.estado, self._apuntes)
         self._contestadas = {}
         for r in self.conn.execute(
                 "select distinct on (a.producto_id) p.nombre, a.factor::float, a.hasta_decision "
@@ -112,6 +119,9 @@ class FuenteReal:
 
     def nombre_proveedor(self, proveedor: str) -> str:
         return proveedor
+
+    def contacto(self, proveedor: str) -> str:
+        return self._trato(proveedor)[1].contacto
 
     def pedido(self, proveedor: str, entrega: date) -> PedidoGuardado | None:
         r = self.conn.execute(
@@ -204,21 +214,40 @@ class FuenteReal:
     def _huella(self, pedido_id: int) -> str:
         return self.conn.execute("select huella_pedido(%s) as h", (pedido_id,)).fetchone()["h"]
 
-    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str = "", despedida: str = "") -> Mensaje:
+    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str | None = None,
+                 despedida: str = "") -> Mensaje:
         correo, trato = self._trato(pedido.proveedor)
         return redactar(pedido.proveedor, correo, pedido.entrega, pedido.filas, trato, saludo=saludo, nota=nota,
-                        despedida=despedida)
+                        despedida=despedida, apuntado=self.estado.notas.get((pedido.proveedor, pedido.entrega), ""))
 
     def _trato(self, proveedor: str) -> tuple[str | None, Trato]:
-        r = self.conn.execute("select email_pedidos, contacto, saludo, despedida from proveedor where nombre = %s",
-                              (proveedor,)).fetchone()
-        return r["email_pedidos"], Trato(r["contacto"], r["saludo"], r["despedida"])
+        r = self.conn.execute("select email_pedidos, contacto, saludo, despedida, texto_fijo from proveedor "
+                              "where nombre = %s", (proveedor,)).fetchone()
+        return r["email_pedidos"], Trato(r["contacto"], r["saludo"], r["despedida"], r["texto_fijo"])
 
-    def recordar_textos(self, proveedor: str, visto: Mensaje) -> None:
-        """Guarda en la ficha el saludo y la despedida que la persona ha pedido usar siempre."""
-        nuevo = self._trato(proveedor)[1].con_textos(proveedor, visto.saludo, visto.despedida)
-        self.conn.execute("update proveedor set saludo = %s, despedida = %s where nombre = %s",
-                          (nuevo.saludo, nuevo.despedida, proveedor))
+    def recordar_textos(self, proveedor: str, textos: Mapping[str, str]) -> None:
+        """Guarda en la ficha los textos (saludo, nota o despedida) que la persona ha pedido usar siempre."""
+        nuevo = self._trato(proveedor)[1].con_textos(proveedor, **textos)
+        self.conn.execute("update proveedor set saludo = %s, despedida = %s, texto_fijo = %s where nombre = %s",
+                          (nuevo.saludo, nuevo.despedida, nuevo.texto, proveedor))
+
+    def _ultimos_correos(self, proveedor: str) -> list[dict]:
+        """Los últimos aprobados desde la última respuesta, de viejo a nuevo."""
+        return self.conn.execute(
+            "select m.id, m.destinatario, m.asunto, m.cuerpo, m.nota, m.saludo, m.despedida from mensaje m "
+            "join pedido pe on pe.id = m.pedido_id join proveedor pr on pr.id = pe.proveedor_id "
+            "where pr.nombre = %s and m.estado <> 'anulado' and m.id > pr.textos_vistos order by m.id desc limit %s",
+            (proveedor, CORREOS_IGUALES)).fetchall()[::-1]
+
+    def textos_por_aprender(self, proveedor: str) -> dict[str, str]:
+        ultimos = [Mensaje(**{k: v for k, v in r.items() if k != "id"}) for r in self._ultimos_correos(proveedor)]
+        correo, trato = self._trato(proveedor)
+        return textos_repetidos(ultimos, redactar(proveedor, correo, self.hoy, (), trato))
+
+    def responder_textos(self, proveedor: str, textos: Mapping[str, str]) -> None:
+        hasta = self._ultimos_correos(proveedor)[-1]["id"]
+        self.conn.execute("update proveedor set textos_vistos = %s where nombre = %s", (hasta, proveedor))
+        self.recordar_textos(proveedor, textos)
 
     def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None:
         """La segunda aprobación. Solo vale para el texto exacto que la persona tenía delante."""
@@ -234,19 +263,21 @@ class FuenteReal:
         huella = self._huella(pedido_id)
         if r["huella"] != huella:
             raise EnvioNoPermitido("El pedido ha cambiado después de aprobarlo. Pulsa «Cambiar» y apruébalo otra vez.")
-        if visto != self.redactar(self.pedido(r["nombre"], r["entrega"]), saludo=visto.saludo, nota=visto.nota,
-                                  despedida=visto.despedida):
+        pedido = self.pedido(r["nombre"], r["entrega"])
+        if visto != self.redactar(pedido, saludo=visto.saludo, nota=visto.nota, despedida=visto.despedida):
             raise EnvioNoPermitido("El mensaje ha cambiado desde que lo viste. Vuelve a leerlo.")
         mensaje_id = self.conn.execute(
             "insert into mensaje (pedido_id, destinatario, asunto, cuerpo, nota, saludo, despedida, canal) "
             "values (%s, %s, %s, %s, %s, %s, %s, 'manual') returning id",
             (pedido_id, visto.destinatario, visto.asunto, visto.cuerpo, visto.nota, visto.saludo,
              visto.despedida)).fetchone()["id"]
-        contenido = {"destinatario": visto.destinatario, "asunto": visto.asunto, "cuerpo": visto.cuerpo}
+        propuesto = self.redactar(pedido)
+        antes, contenido = ({"destinatario": m.destinatario, "asunto": m.asunto, "cuerpo": m.cuerpo}
+                            for m in (propuesto, visto))
         self.conn.execute(
             "insert into aprobacion (tipo, entidad_id, estado, propuesta, decision, decidido_en) "
             "values ('correo', %s, 'aprobado', %s, %s, now())",
-            (mensaje_id, Jsonb(contenido), Jsonb({**contenido, "huella": huella})))
+            (mensaje_id, Jsonb(antes), Jsonb({**contenido, "huella": huella, "sin_tocar": visto == propuesto})))
         self.conn.execute("update pedido set estado = 'correo_aprobado' where id = %s", (pedido_id,))
 
     def marcar_enviado(self, pedido_id: int) -> None:
@@ -263,10 +294,17 @@ class FuenteReal:
     def enviados(self, maximo: int = 30) -> list[Enviado]:
         return [Enviado(r["nombre"], r["entrega"], Mensaje(r["destinatario"], r["asunto"], r["cuerpo"], r["nota"],
                                                            r["saludo"], r["despedida"]),
-                        r["canal"], r["enviado_en"]) for r in self.conn.execute(
-            "select m.*, pr.nombre, pe.fecha_entrega_prevista as entrega from mensaje m "
+                        r["canal"], r["enviado_en"], r["sin_tocar"]) for r in self.conn.execute(
+            "select m.*, pr.nombre, pe.fecha_entrega_prevista as entrega, "
+            "(a.decision ->> 'sin_tocar')::boolean as sin_tocar from mensaje m "
             "join pedido pe on pe.id = m.pedido_id join proveedor pr on pr.id = pe.proveedor_id "
+            "join aprobacion a on a.tipo = 'correo' and a.entidad_id = m.id "
             "where m.estado = 'enviado' order by m.enviado_en desc limit %s", (maximo,)).fetchall()]
+
+    def sin_tocar(self) -> tuple[int, int]:
+        """De los 30 últimos enviados en los que se anotó, cuántos se aprobaron tal como se propusieron."""
+        anotados = [e.sin_tocar for e in self.enviados() if e.sin_tocar is not None]
+        return sum(anotados), len(anotados)
 
     def sugerencias(self) -> dict[str, Sugerencia]:
         por_producto: dict[str, list[Decision]] = {}
@@ -312,6 +350,43 @@ class FuenteReal:
         self.recargar()
         return conteos
 
+    def gastado_hoy(self) -> float:
+        return self.conn.execute(
+            "select coalesce(sum(coste_usd), 0)::float as g from nota_agente where (creado_en at time zone "
+            "'Europe/Madrid')::date = (now() at time zone 'Europe/Madrid')::date").fetchone()["g"]
+
+    def registrar(self, entendido: Entendido) -> int:
+        """Guarda la nota, lo que se entendió y lo que costó. Todavía no cambia nada."""
+        e = asdict(entendido)
+        columnas = {"fecha": self.hoy, "texto": e.pop("nota"), "aclaraciones": Jsonb(e.pop("aclaraciones")),
+                    "apuntes": Jsonb(como_json(entendido.apuntes)), "pasos": Jsonb(e.pop("pasos")),
+                    **{k: v for k, v in e.items() if k != "apuntes"}}
+        huecos = ", ".join(["%s"] * len(columnas))
+        return self.conn.execute(f"insert into nota_agente ({', '.join(columnas)}) values ({huecos}) returning id",
+                                 list(columnas.values())).fetchone()["id"]
+
+    def apuntar(self, nota_id: int, apuntes: Sequence[Apunte]) -> bool:
+        """Lo que la persona ha confirmado empieza a contar. La misma nota solo se confirma una vez."""
+        if self.conn.execute("update nota_agente set confirmada_en = now() where id = %s and confirmada_en is null "
+                             "returning id", (nota_id,)).fetchone() is None:
+            return False
+        for a in apuntes:
+            if a.tipo != "existencia":
+                self.conn.execute(
+                    "insert into apunte (nota_id, tipo, frase, proveedor_id, producto_id, fecha, porcentaje, personas, "
+                    "texto) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    (nota_id, a.tipo, a.frase, self._prov_ids.get(a.proveedor), self._ids.get(a.producto), a.fecha,
+                     a.porcentaje, a.personas, a.texto))
+        self.confirmar({a.producto: a.cantidad for a in apuntes if a.tipo == "existencia"}, "correccion")
+        return True
+
+    def apuntes(self) -> list[Apunte]:
+        return list(self._apuntes)
+
+    def quitar_apunte(self, apunte_id: int) -> None:
+        self.conn.execute("update apunte set quitado_en = now() where id = %s", (apunte_id,))
+        self.recargar()
+
 
 def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
     """Lo recibido según los documentos aprobados y lo que ha confirmado una persona.
@@ -351,6 +426,15 @@ def _alias(conn, hoy: date) -> list[dict]:
         "order by u.fecha desc nulls last, pp.id", (hoy,)).fetchall()
 
 
+def _apuntes(conn, desde: date) -> list[Apunte]:
+    return [Apunte(r["tipo"], r["frase"], r["producto"], r["proveedor"], r["fecha"], None, r["porcentaje"],
+                   r["personas"], r["texto"], r["id"]) for r in conn.execute(
+        "select a.id, a.tipo, a.frase, a.fecha, a.porcentaje::float, a.personas, a.texto, p.nombre as producto, "
+        "pr.nombre as proveedor from apunte a left join producto p on p.id = a.producto_id "
+        "left join proveedor pr on pr.id = a.proveedor_id where a.quitado_en is null and a.fecha >= %s order by a.id",
+        (desde,)).fetchall()]
+
+
 def _calendario(conn, pesos: Mapping[str, float]) -> Calendario:
     filas = conn.execute("select fecha, tipo, extra_pct from dia_especial").fetchall()
     return Calendario(frozenset(r["fecha"] for r in filas if r["tipo"] == "festivo"),
@@ -386,7 +470,7 @@ def guardar_ficha_producto(conn, producto_id: int, *, vida_util_dias: int | None
 
 def fichas_proveedor(conn) -> list[dict]:
     return conn.execute("select id, nombre, dias_reparto, pedido_minimo::float, email_pedidos, contacto, saludo, "
-                        "despedida from proveedor order by nombre").fetchall()
+                        "despedida, texto_fijo from proveedor order by nombre").fetchall()
 
 
 def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str], pedido_minimo: float,
@@ -399,10 +483,10 @@ def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str]
     conn.execute("update proveedor set dias_reparto = %s, pedido_minimo = %s, email_pedidos = %s where id = %s",
                  ([d for d in DIAS_SEMANA if d in dias_reparto], pedido_minimo, correo, proveedor_id))
     if trato:
-        conn.execute("update proveedor set contacto = %s, saludo = %s, despedida = %s where id = %s",
+        conn.execute("update proveedor set contacto = %s, saludo = %s, despedida = %s, texto_fijo = %s where id = %s",
                      (limpiar(trato.contacto, SALUDO_MAXIMO, lineas=False),
                       limpiar(trato.saludo, SALUDO_MAXIMO, lineas=False),
-                      limpiar(trato.despedida, DESPEDIDA_MAXIMA), proveedor_id))
+                      limpiar(trato.despedida, DESPEDIDA_MAXIMA), limpiar(trato.texto, NOTA_MAXIMA), proveedor_id))
 
 
 def dias_especiales(conn, desde: date) -> list[dict]:

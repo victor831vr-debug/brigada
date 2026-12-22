@@ -14,7 +14,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
 
+from comanda.compras.mensaje import Mensaje
+
 SEGUIDAS = 3
+CORREOS_IGUALES = 2                      # correos seguidos con el mismo texto para proponer dejarlo fijo
 CAMBIO_MINIMO = 0.05                     # por debajo es redondeo del formato, no una costumbre
 PASO_MAXIMO = 0.10                       # lo que se mueve de una vez
 AJUSTE_MINIMO, AJUSTE_MAXIMO = 0.7, 1.3  # hasta dónde puede llegar un ajuste tras varias veces
@@ -82,3 +85,20 @@ def sugerir(decisiones: Sequence[Decision], actual: float = 1.0) -> Sugerencia |
     paso = max(-PASO_MAXIMO, min(PASO_MAXIMO, median(cambios) - 1))
     factor = round(min(AJUSTE_MAXIMO, max(AJUSTE_MINIMO, actual + paso)), 2)
     return None if factor == actual else Sugerencia(ultimas[-1].producto, factor, actual, tuple(ultimas))
+
+
+def textos_repetidos(ultimos: Sequence[Mensaje], de_siempre: Mensaje) -> dict[str, str]:
+    """Lo que la persona ha escrito igual en los últimos correos a un proveedor y no es lo que ya se pone solo.
+
+    `ultimos`: los aprobados desde la última respuesta, de viejo a nuevo. Un texto borrado dos veces también
+    cuenta: se propone quitarlo.
+    """
+    ultimos = ultimos[-CORREOS_IGUALES:]
+    if len(ultimos) < CORREOS_IGUALES:
+        return {}
+    salida = {}
+    for campo in ("saludo", "nota", "despedida"):
+        escritos = {getattr(m, campo) for m in ultimos}
+        if len(escritos) == 1 and escritos != {getattr(de_siempre, campo)}:
+            salida[campo] = escritos.pop()
+    return salida

@@ -104,11 +104,16 @@ class Local:
     calendario: Calendario
     coste_de_faltar: dict[str, float]       # euros que se pierden por cada milésima que falta
     horizonte: list[date]                   # días para los que se calculan entregas
+    anuladas: frozenset[tuple[str, date]] = field(default=frozenset(), kw_only=True)   # (proveedor, día) sin reparto
 
     @cached_property
     def entregas(self) -> dict[str, list[Entrega]]:
-        return {c: calcular_entregas(p.dias_reparto, self.horizonte, self.calendario)
-                for c, p in self.proveedores.items()}
+        return {c: [e for e in calcular_entregas(p.dias_reparto, self.horizonte, self.calendario)
+                    if (c, e.real) not in self.anuladas] for c, p in self.proveedores.items()}
+
+    def comensales(self, dia: date) -> float | None:
+        """Cuánta gente suele venir un día así. None si no se sabe."""
+        return None
 
     def gasto_extra(self, dia: date) -> dict[str, int]:
         """Lo que se sabe de antemano que se gastará de más ese día, producto a producto."""
@@ -142,6 +147,9 @@ class Escenario(Local):
             for producto, cantidad in self.platos[plato].receta:
                 total[producto] += n * cantidad
         return total
+
+    def comensales(self, dia: date) -> float | None:
+        return self.parametros["comensales"] * self.calendario.pesos.get(self.calendario.tipo(dia), 0.0)
 
     def gasto_extra(self, dia: date) -> dict[str, int]:
         grupo = self.calendario.grupos.get(dia)
