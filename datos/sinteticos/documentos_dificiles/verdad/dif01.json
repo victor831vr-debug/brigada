@@ -1,0 +1,90 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/26/4113",
+  "fecha": "2026-11-07",
+  "fecha_vencimiento": "2026-12-07",
+  "base_imponible": 654.71,
+  "total_iva": 58.67,
+  "total": 713.38,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 74.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 200.79,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 19.9,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 2.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 282.72,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 57.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 6.0,
+      "unidad": "docena",
+      "precio_unitario": 2.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 17.4,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif01",
+  "imagen": "imagenes/dif01.jpg",
+  "paginas": [],
+  "plantilla": "clasica",
+  "variante": "torcida",
+  "es_simulado": true
+}

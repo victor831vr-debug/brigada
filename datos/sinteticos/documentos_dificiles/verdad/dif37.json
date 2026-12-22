@@ -1,0 +1,100 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HVC-A26259",
+  "fecha": "2026-12-16",
+  "fecha_vencimiento": null,
+  "base_imponible": 96.2,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "AGUACATE HASS CAL.18",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 4.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 18.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 3.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 40.5,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.25,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.05,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 7.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.5,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 7.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "LIMON",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 9.5,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif37",
+  "imagen": "imagenes/dif37.jpg",
+  "paginas": [],
+  "plantilla": "densa",
+  "variante": "enganosa",
+  "es_simulado": true
+}

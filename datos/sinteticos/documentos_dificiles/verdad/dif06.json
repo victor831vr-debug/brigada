@@ -1,0 +1,110 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/26/4178",
+  "fecha": "2026-12-07",
+  "fecha_vencimiento": "2027-01-06",
+  "base_imponible": 196.84,
+  "total_iva": 17.67,
+  "total": 214.51,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 2.15,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 12.9,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 2.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 47.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 12.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 6.0,
+      "unidad": "docena",
+      "precio_unitario": 3.15,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 18.9,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.75,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 33.47,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 47.12,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "BACON AHUMADO TIRAS",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 8.7,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 17.4,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif06",
+  "imagen": "imagenes/dif06.jpg",
+  "paginas": [],
+  "plantilla": "moderna",
+  "variante": "arrugada",
+  "es_simulado": true
+}

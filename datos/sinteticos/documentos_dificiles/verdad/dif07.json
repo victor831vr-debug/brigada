@@ -1,0 +1,90 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HVC-A26049",
+  "fecha": "2026-12-03",
+  "fecha_vencimiento": null,
+  "base_imponible": null,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 12.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 162.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 5.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 33.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "FRESA 1ª BANDEJA 500G",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 2.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 2.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.7,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif07",
+  "imagen": "imagenes/dif07.jpg",
+  "paginas": [],
+  "plantilla": "clasica",
+  "variante": "arrugada",
+  "es_simulado": true
+}

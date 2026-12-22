@@ -69,6 +69,7 @@ class Verdad(DocumentoLeido):
 
     id: str
     imagen: str
+    paginas: list[str] = Field(default_factory=list)  # fotos de las páginas 2 en adelante
     plantilla: str
     variante: str
     es_simulado: bool = True

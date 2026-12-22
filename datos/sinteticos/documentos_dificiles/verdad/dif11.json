@@ -1,0 +1,367 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/26/4243",
+  "fecha": "2026-11-22",
+  "fecha_vencimiento": "2026-12-22",
+  "base_imponible": 1193.49,
+  "total_iva": 114.26,
+  "total": 1307.75,
+  "albaranes_referenciados": [
+    "DAC-A27110",
+    "DAC-A27111",
+    "DAC-A27112",
+    "DAC-A27113"
+  ],
+  "lineas": [
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 19.9,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 66.93,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 37.2,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 85.8,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.75,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "BACON AHUMADO TIRAS",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 8.7,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 13.05,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 47.6,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 1.15,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 94.24,
+      "albaran_numero": "DAC-A27110"
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 28.6,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 19.9,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 2.15,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 6.45,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 1.5,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 17.85,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 94.24,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 200.79,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 3.45,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 9.5,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 12.4,
+      "albaran_numero": "DAC-A27111"
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 6.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 59.7,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 59.5,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 28.6,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 18.6,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 1.15,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 57.0,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 2.15,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 2.15,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 47.12,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "BACON AHUMADO TIRAS",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 8.7,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 34.8,
+      "albaran_numero": "DAC-A27112"
+    },
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 6.2,
+      "albaran_numero": "DAC-A27113"
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 6.0,
+      "unidad": "docena",
+      "precio_unitario": 2.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 17.4,
+      "albaran_numero": "DAC-A27113"
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 14.25,
+      "albaran_numero": "DAC-A27113"
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 47.12,
+      "albaran_numero": "DAC-A27113"
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 19.9,
+      "albaran_numero": "DAC-A27113"
+    },
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 2.15,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 4.3,
+      "albaran_numero": "DAC-A27113"
+    },
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 11.9,
+      "albaran_numero": "DAC-A27113"
+    }
+  ],
+  "id": "dif11",
+  "imagen": "imagenes/dif11.jpg",
+  "paginas": [
+    "imagenes/dif11_p2.jpg"
+  ],
+  "plantilla": "densa",
+  "variante": "varias_paginas",
+  "es_simulado": true
+}

@@ -1,0 +1,60 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Obrador Trigo Fino S.L.",
+  "proveedor_cif": "B00000303",
+  "numero": "OTF-A26217",
+  "fecha": "2026-11-30",
+  "fecha_vencimiento": null,
+  "base_imponible": null,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Croissant mantequilla",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Pan de molde brioche",
+      "cantidad": 30.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Brioche individual",
+      "cantidad": 24.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Hogaza masa madre 800g",
+      "cantidad": 15.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif31",
+  "imagen": "imagenes/dif31.jpg",
+  "paginas": [],
+  "plantilla": "ticket",
+  "variante": "termico",
+  "es_simulado": true
+}

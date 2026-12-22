@@ -417,6 +417,30 @@ preguntar (un «gracias por lo de ayer» saldría en todos los correos).
 Consecuencias: el aviso no lo ve todo («otra caja más» se le escapa). Sacar el contacto de las respuestas del
 proveedor exige leer el buzón y queda para cuando se conecte el correo.
 
+## 026 · Un segundo conjunto de documentos ficticios, más difícil
+
+Fecha: 2026-12-22 · Estado: propuesta (la lista de dificultades está por confirmar)
+
+Contexto: con los 20 documentos de 002 los dos modelos aciertan más del 99 % de los campos, así que la medición ya
+no los distingue.
+
+Decisión propuesta:
+- 40 documentos nuevos, 5 por dificultad: foto girada y en ángulo, papel arrugado, varias páginas (hasta 74
+  líneas), poca luz, foto movida, anotaciones a bolígrafo y sello, tique descolorido y diseño engañoso (lote, bultos,
+  saldo anterior, envases devueltos en negativo).
+- Los 20 anteriores no cambian, para poder comparar. Cada conjunto se mide por separado.
+- Todo dato de la verdad tiene que poder leerlo una persona en la foto.
+- Las anotaciones no cambian ningún dato: la verdad es lo impreso.
+
+Alternativas: empeorar los 20 actuales (se pierde la referencia); escribir cantidades corregidas a mano (hay que
+decidir antes qué cifra es la correcta).
+
+Consecuencias: siguen siendo fotos simuladas. La comprobación final es con facturas reales, fuera del repositorio.
+
+Resultado (2026-12-22, `eval/resultados/2026-12-22_dificil.md`): Haiku 5.5 acierta el 84,1 % de los campos y Sonnet 5.5
+el 100,0 % (4134 de 4136). Sin los 5 documentos de varias páginas quedan empatados (99,8 % y 99,9 %). Sonnet cuesta unas
+17 veces más por documento. Por decidir: leer con Sonnet los documentos de varias páginas.
+
 ## 027 · El modelo entiende la nota; el código comprueba, calcula y espera el sí
 
 Fecha: 2026-12-22 · Estado: propuesta

@@ -54,10 +54,16 @@ python eval/medir_lectura.py --simulado
 cp .env.example .env               # pon tu ANTHROPIC_API_KEY en .env
 set -a && source .env && set +a
 python eval/medir_lectura.py
+python eval/medir_lectura.py --conjunto dificil   # el conjunto difícil
 ```
 
 El paso 5 escribe `eval/resultados/<fecha>_referencia.md` con acierto por campo, coste y
 tiempo por documento para Claude Haiku 5.5 y Claude Sonnet 5.5.
+
+El conjunto básico (20 documentos) ya casi no da fallos. El difícil (40 documentos, 46 fotos, en
+`datos/sinteticos/documentos_dificiles/`) tiene fotos torcidas, arrugadas, movidas, con poca luz o anotadas,
+tiques descoloridos, facturas de varias páginas y diseños que confunden. Se regenera con
+`python -m comanda.sinteticos.dificiles`.
 
 ### Medir en GitHub Codespaces
 

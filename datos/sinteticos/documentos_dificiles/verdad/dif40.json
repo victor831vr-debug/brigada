@@ -1,0 +1,100 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/26/4620",
+  "fecha": "2026-11-26",
+  "fecha_vencimiento": "2026-12-26",
+  "base_imponible": 295.98,
+  "total_iva": 22.06,
+  "total": 318.04,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 70.68,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AOVE GARRAFA 5L",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 34.5,
+      "descuento_pct": 3.0,
+      "iva_pct": 4.0,
+      "importe": 100.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 14.25,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "JAMON COCIDO EXTRA",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 11.9,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 59.5,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "GRANOLA AVENA MIEL 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 6.2,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 12.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 9.95,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "BACON AHUMADO TIRAS",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 8.7,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 34.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "CAJA PLASTICO DEVUELTA",
+      "cantidad": -2.0,
+      "unidad": "ud",
+      "precio_unitario": 3.0,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": -6.0,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif40",
+  "imagen": "imagenes/dif40.jpg",
+  "paginas": [],
+  "plantilla": "densa",
+  "variante": "enganosa",
+  "es_simulado": true
+}

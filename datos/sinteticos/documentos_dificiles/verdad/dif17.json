@@ -1,0 +1,100 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Huerta Valle Claro S.L.",
+  "proveedor_cif": "B00000101",
+  "numero": "HVC-A26119",
+  "fecha": "2026-11-13",
+  "fecha_vencimiento": null,
+  "base_imponible": null,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "LIMON",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 1.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.75,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PIMIENTO ROJO",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 2.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "TOMATE RAMA",
+      "cantidad": 3.0,
+      "unidad": "kg",
+      "precio_unitario": 2.1,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 6.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "PLATANO CANARIAS",
+      "cantidad": 1.0,
+      "unidad": "kg",
+      "precio_unitario": 2.3,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 2.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "ARANDANO TARRINA 125G",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 1.35,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 4.05,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "ESPINACA BABY 1KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 5.6,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 16.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "NARANJA ZUMO CAJA 15KG",
+      "cantidad": 2.0,
+      "unidad": "caja",
+      "precio_unitario": 13.5,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 27.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "CEBOLLA MORADA",
+      "cantidad": 2.5,
+      "unidad": "kg",
+      "precio_unitario": 1.4,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 3.5,
+      "albaran_numero": null
+    }
+  ],
+  "id": "dif17",
+  "imagen": "imagenes/dif17.jpg",
+  "paginas": [],
+  "plantilla": "clasica",
+  "variante": "mala_luz",
+  "es_simulado": true
+}
