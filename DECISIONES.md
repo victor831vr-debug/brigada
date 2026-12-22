@@ -598,6 +598,43 @@ Alternativas: que el modelo suponga lo que pesa un plátano (no se podría compr
 
 Consecuencias: el peso es aproximado. En productos que se gastan poco no importa; en los demás lo corrige el conteo.
 
+## 035 · El mensaje se ve al aprobar, y lo de cada noche pide los menos toques posibles
+
+Fecha: 2026-12-22 · Estado: aceptada; cómo se ha resuelto, propuesta
+
+Contexto: al probar la pantalla, el mensaje de un pedido recién aprobado quedaba fuera de la vista y se acumulaban
+varios sin enviar. El desplegable de existencias se cerraba con cada respuesta y la nota obligaba a ir al botón.
+
+Decisión:
+- Al decidir algo en una tarjeta, la pantalla se queda en ella, con el mensaje a la vista. Quien no quiera enviarlo en
+  ese momento sigue bajando.
+- Un aviso, arriba y al final, dice cuántos mensajes quedan por enviar y lleva a cada uno.
+- La nota y la respuesta al agente se mandan con Enter. Mientras contesta no se puede mandar otra, y si falla se repite
+  sin volver a escribirla.
+- El desplegable de existencias sigue abierto mientras queden productos por mirar, y dice que es opcional.
+
+Alternativas: abrir el mensaje en una ventana encima (tapa el resto y hay que cerrarla cada vez); aprobar pedido y
+mensaje de una sola vez (se perdería la segunda aprobación).
+
+Consecuencias: las dos aprobaciones siguen igual. La pantalla solo se mueve justo después de decidir algo.
+
+## 036 · Dictar con el navegador, no con un servicio aparte
+
+Fecha: 2026-12-22 · Estado: aceptado que haya un botón de dictar; hacerlo con el navegador, propuesta
+
+Contexto: al cerrar es más cómodo hablar que escribir, y la API de Claude no acepta audio.
+
+Decisión: el botón usa el reconocimiento de voz que ya trae el navegador, en español. Lo dictado queda en el cuadro y no
+se envía: la persona lo lee, lo corrige y pulsa Enter. Después sigue igual, y nada cuenta hasta que se confirma lo
+entendido.
+
+Alternativas: un servicio de transcripción (otra clave, un gasto por minuto y la voz en otra empresa). Queda para el
+caso de que el ruido de la cocina o los nombres de los productos den demasiados fallos.
+
+Consecuencias: no cuesta nada, pero depende del navegador. Firefox no lo trae y en Edge ha fallado a temporadas: ahí el
+botón lo dice y propone el dictado del teléfono o de Windows. La voz pasa por el servicio del navegador. Los números
+se confunden con facilidad («tres» y «trece»), así que hay que leer la nota antes de mandarla.
+
 ## 037 · La marca de cada negocio va fuera del repositorio
 
 Fecha: 2026-12-22 · Estado: aceptada

@@ -93,7 +93,7 @@ borrar; sin esa variable el test se salta.
 
 La app (Streamlit) tiene seis pantallas: **Capturar** (foto, lectura), **Bandeja** (revisar,
 corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura), **Ajustes**
-(Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, notas, mensaje, aviso de «queda poco»
+(Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, notas escritas o dictadas, mensaje, aviso de «queda poco»
 y conteo semanal; se puede probar entera con un restaurante ficticio). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
 facturas, albaranes, presupuestos y otros documentos: solo las facturas y los albaranes se pueden
 aprobar; los demás se archivan aparte y nunca entran en costes ni en precios.
@@ -247,7 +247,11 @@ python eval/medir_agente.py                # con ANTHROPIC_API_KEY: cada situaci
 claras y ambiguas, incidencias, límites de compra, intentos de manipulación y fallos técnicos. Una persona ha elegido
 51 y ha corregido lo que esperaba de una: 36 dependen del modelo y se miden con este script, y las otras 15 son pruebas
 automáticas. Una situación solo se supera si acierta los cambios exactos todas las veces: apuntar algo de más también es
-fallar. Todavía no hay ninguna medición con el modelo de verdad.
+fallar.
+
+Primera medición, con Haiku 5.5: 31 de 36 situaciones superadas, 98 de 108 intentos bien y 0,0012 $ por nota. No hizo
+caso a ninguno de los intentos de manipulación. Detalle:
+[medición de referencia](eval/resultados/2026-12-22_agente_referencia.md).
 
 ## Principios
 
