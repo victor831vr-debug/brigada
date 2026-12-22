@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from comanda import migrar
 from comanda.db.conexion import CadenaInvalida, conectar, separar, simbolos_en_contrasena
 
 OK, AVISO, ERROR = "ok", "aviso", "error"
@@ -161,6 +162,10 @@ def _limpiar(mensaje: str, url: str) -> str:
     return " ".join(mensaje.split())[:300]
 
 
+def _falta(que: str, migracion: str) -> str:
+    return f"{que} ({migracion}). Ejecuta «python -m comanda.migrar»."
+
+
 def comprobar_base(url: str) -> list[Resultado]:
     out: list[Resultado] = []
     try:
@@ -196,38 +201,39 @@ def comprobar_base(url: str) -> list[Resultado]:
             return out
         tiene_intentos = conn.execute("select to_regclass('public.lectura_intento') as t").fetchone()["t"]
         if not tiene_intentos:
-            out.append(_r(ERROR, "Falta la tabla de intentos de lectura (métricas y presupuestos). En Supabase, SQL "
-                                 "Editor: ejecuta comanda/db/migraciones/003_metricas_y_tipos.sql."))
+            out.append(_r(ERROR, _falta("Falta la tabla de intentos de lectura (métricas y presupuestos)",
+                                        "003_metricas_y_tipos.sql")))
             return out
         tiene_lectura = conn.execute(
             "select 1 from information_schema.columns where table_schema = 'public' "
             "and table_name = 'lectura_intento' and column_name = 'lectura'").fetchone()
         if not tiene_lectura:
-            out.append(_r(ERROR, "Falta la columna lectura_intento.lectura (acierto por campo). En Supabase, SQL "
-                                 "Editor: ejecuta comanda/db/migraciones/004_lectura_por_intento.sql."))
+            out.append(_r(ERROR, _falta("Falta la columna lectura_intento.lectura (acierto por campo)",
+                                        "004_lectura_por_intento.sql")))
             return out
         if not conn.execute("select to_regclass('public.documento_pagina') as t").fetchone()["t"]:
-            out.append(_r(ERROR, "Falta la tabla de páginas (documentos de varias páginas). En Supabase, SQL "
-                                 "Editor: ejecuta comanda/db/migraciones/005_paginas.sql."))
+            out.append(_r(ERROR, _falta("Falta la tabla de páginas (documentos de varias páginas)",
+                                        "005_paginas.sql")))
             return out
         if not conn.execute("select 1 from information_schema.columns where table_schema = 'public' "
                             "and table_name = 'linea' and column_name = 'emparejado_por'").fetchone():
-            out.append(_r(ERROR, "Falta la migración del emparejamiento de productos. En Supabase, SQL Editor: "
-                                 "ejecuta comanda/db/migraciones/006_emparejamiento.sql."))
+            out.append(_r(ERROR, _falta("Falta la migración del emparejamiento de productos",
+                                        "006_emparejamiento.sql")))
             return out
         if not conn.execute("select to_regclass('public.alerta_precio') as t").fetchone()["t"]:
-            out.append(_r(ERROR, "Falta la tabla de alertas de precio. En Supabase, SQL Editor: ejecuta "
-                                 "comanda/db/migraciones/007_alertas_y_ofertas.sql."))
+            out.append(_r(ERROR, _falta("Falta la tabla de alertas de precio", "007_alertas_y_ofertas.sql")))
             return out
         if not conn.execute("select to_regclass('public.existencia_confirmada') as t").fetchone()["t"]:
-            out.append(_r(ERROR, "Faltan las tablas de pedidos. En Supabase, SQL Editor: ejecuta "
-                                 "comanda/db/migraciones/008_pedidos.sql."))
+            out.append(_r(ERROR, _falta("Faltan las tablas de pedidos", "008_pedidos.sql")))
             return out
         if not conn.execute("select to_regclass('public.mensaje') as t").fetchone()["t"]:
-            out.append(_r(ERROR, "Faltan las tablas de mensajes. En Supabase, SQL Editor: ejecuta "
-                                 "comanda/db/migraciones/009_mensajes.sql."))
+            out.append(_r(ERROR, _falta("Faltan las tablas de mensajes", "009_mensajes.sql")))
             return out
         out.append(_r(OK, "El esquema está aplicado."))
+        pendientes = migrar.revisar(conn).pendientes  # cubre las migraciones posteriores a las de arriba
+        if pendientes:
+            out.append(_r(AVISO, "Hay migraciones sin aplicar (" + ", ".join(a.name for a in pendientes) +
+                          "): ejecuta «python -m comanda.migrar»."))
 
         sin_rls = [f["tablename"] for f in conn.execute(
             "select tablename from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()]
@@ -251,8 +257,7 @@ def comprobar_drive(env: dict[str, str], url: str) -> list[Resultado]:
         with conectar(url, connect_timeout=10) as conn:
             hay_tabla = conn.execute("select to_regclass('public.credencial_externa') as t").fetchone()["t"]
             if not hay_tabla:
-                return [_r(AVISO, "Falta la tabla del token de Drive. En Supabase, SQL Editor: ejecuta "
-                                  "comanda/db/migraciones/002_credenciales.sql.")]
+                return [_r(AVISO, _falta("Falta la tabla del token de Drive", "002_credenciales.sql"))]
             token = google_auth.cargar_token(conn)
     except Exception as exc:  # noqa: BLE001
         return [_r(AVISO, f"No se pudo leer el token de Drive ({type(exc).__name__}).")]
