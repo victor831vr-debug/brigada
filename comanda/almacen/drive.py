@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import mimetypes
 import re
+import threading
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +43,15 @@ def servicio_drive(creds) -> Any:
     return build("drive", "v3", credentials=creds, cache_discovery=False)
 
 
+def _de_uno_en_uno(metodo):
+    """El cliente de Google no es seguro entre hilos, y la app comparte uno entre todas las pantallas abiertas."""
+    @wraps(metodo)
+    def envuelto(self, *args, **kwargs):
+        with self._cerrojo:
+            return metodo(self, *args, **kwargs)
+    return envuelto
+
+
 class AlmacenGoogleDrive:
     """Implementa AlmacenFotos. `servicio` es el cliente de la API de Drive v3 (o un doble en los tests)."""
 
@@ -48,6 +59,7 @@ class AlmacenGoogleDrive:
         self.servicio = servicio
         self.raiz = carpeta_raiz
         self._carpetas: dict[str, str] = {}
+        self._cerrojo = threading.Lock()
 
     # -- carpetas -----------------------------------------------------------------------
     def _carpeta(self, ruta: str) -> str:
@@ -73,6 +85,7 @@ class AlmacenGoogleDrive:
         return self.servicio.files().create(body=cuerpo, fields="id").execute()["id"]
 
     # -- operaciones --------------------------------------------------------------------
+    @_de_uno_en_uno
     def guardar(self, ruta_local: Path, carpeta: str, nombre: str) -> str:
         """Sube la foto a `Comanda/<carpeta>` y devuelve el id del archivo en Drive."""
         from googleapiclient.http import MediaFileUpload
@@ -83,6 +96,7 @@ class AlmacenGoogleDrive:
         cuerpo = {"name": _nombre_seguro(nombre), "parents": [self._carpeta(carpeta)]}
         return self.servicio.files().create(body=cuerpo, media_body=media, fields="id").execute()["id"]
 
+    @_de_uno_en_uno
     def archivar(self, file_id: str, carpeta: str, nombre: str) -> None:
         """Mueve el archivo a `Comanda/<carpeta>` y lo renombra (al aprobar el documento)."""
         actual = self.servicio.files().get(fileId=file_id, fields="parents").execute().get("parents", [])
@@ -91,6 +105,7 @@ class AlmacenGoogleDrive:
             fileId=file_id, addParents=destino, removeParents=",".join(p for p in actual if p != destino),
             body={"name": _nombre_seguro(nombre)}, fields="id").execute()
 
+    @_de_uno_en_uno
     def descargar(self, file_id: str, destino: Path) -> Path:
         """Baja el archivo a `destino`. Sirve para ver la foto en un equipo que no la tiene."""
         from googleapiclient.http import MediaIoBaseDownload
