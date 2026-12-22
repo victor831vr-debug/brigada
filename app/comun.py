@@ -8,6 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from comanda import marca
 from comanda.acceso import PuertaPin
 from comanda.almacen import google_auth
 from comanda.almacen.drive import AlmacenGoogleDrive, credenciales, servicio_drive
@@ -19,9 +20,13 @@ RAIZ_FOTOS = Path(os.environ.get("COMANDA_FOTOS", "fotos"))
 
 
 def configurar(titulo: str) -> None:
-    st.set_page_config(page_title=f"Comanda · {titulo}", page_icon="🧾", layout="centered")
+    aspecto = marca.activa()
+    st.set_page_config(page_title=f"{aspecto.nombre} · {titulo}", page_icon=str(aspecto.favicon), layout="centered")
+    st.logo(str(aspecto.logo_menu), size="large", icon_image=str(aspecto.icono))
+    if aspecto.css:
+        st.html(f"<style>{aspecto.css}</style>")
     st.session_state["_pasada"] = _pasada() + 1
-    _acceso()
+    _acceso(aspecto)
     if st.session_state.get("_lector_demo", None) is None:
         st.session_state["_lector_demo"] = lector().nombre == "demo"
     if st.session_state["_lector_demo"]:
@@ -29,14 +34,14 @@ def configurar(titulo: str) -> None:
                    "elegidos por la huella de la foto. Con `ANTHROPIC_API_KEY` se activa la lectura real.")
 
 
-def _acceso() -> None:
+def _acceso(aspecto: marca.Marca) -> None:
     pin = os.environ.get("COMANDA_PIN")
     if not pin:
         st.error("Falta definir `COMANDA_PIN`. Mira el README, sección «Probar desde el móvil».")
         st.stop()
     if st.session_state.get("_autenticado"):
         return
-    st.title("Comanda")
+    st.image(str(aspecto.logo_acceso), width=300)
     with st.form("acceso", border=False):       # con formulario, cada envío cuenta una vez
         intento = st.text_input("PIN", type="password")
         enviado = st.form_submit_button("Entrar", type="primary")

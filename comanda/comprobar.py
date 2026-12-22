@@ -364,7 +364,7 @@ def main(env: dict[str, str] | None = None, argv: list[str] | None = None, repo:
             hay_error |= r.nivel == ERROR
     print()
     print("Hay algo que corregir antes de arrancar la app." if hay_error
-          else "Todo en orden: ya puedes arrancar con «streamlit run app/Capturar.py».")
+          else "Todo en orden: ya puedes arrancar con «python -m comanda.web».")
 
     if args.guardar:
         try:

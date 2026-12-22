@@ -597,3 +597,22 @@ Decisión:
 Alternativas: que el modelo suponga lo que pesa un plátano (no se podría comprobar ni repetir).
 
 Consecuencias: el peso es aproximado. En productos que se gastan poco no importa; en los demás lo corrige el conteo.
+
+## 037 · La marca de cada negocio va fuera del repositorio
+
+Fecha: 2026-12-22 · Estado: aceptada
+
+Contexto: la aplicación la usa un negocio con su propio nombre y estilo, y el repositorio y la demo son públicos con una
+marca ficticia.
+
+Decisión:
+- Nombre, logos, icono y tema se cargan de una carpeta. El repositorio trae la de Comanda (`app/marca`).
+- La marca propia va en `privado/marca`, ignorada por git. `python -m comanda.web` la usa si existe y pone a la vez los
+  logos y el tema, para que no se mezclen.
+- El estilo usa el tema de Streamlit y muy poco CSS. Ninguna pantalla cambia de funcionamiento.
+
+Alternativas: una rama privada con los colores (habría que rehacerla con cada cambio); variables de entorno con cada
+color (muchas y fáciles de dejar a medias).
+
+Consecuencias: la carpeta privada hay que copiarla a mano en cada Codespace nuevo. Los retoques de CSS dependen de
+nombres internos de Streamlit y se pueden perder al actualizarlo.
