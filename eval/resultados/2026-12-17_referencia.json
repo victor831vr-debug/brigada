@@ -1,0 +1,3319 @@
+{
+  "meta": {
+    "fecha": "2026-12-17T18:07:13",
+    "etiqueta": "referencia",
+    "simulado": false,
+    "documentos": 20,
+    "esfuerzo": null,
+    "modelos": [
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5"
+    ]
+  },
+  "resumen": {
+    "claude-haiku-5-5": {
+      "documentos": 20,
+      "acierto_campos_pct": 99.6,
+      "acierto_cabecera_pct": 98.0,
+      "acierto_lineas_pct": 100.0,
+      "documentos_perfectos": 18,
+      "lineas_encontradas_pct": 100.0,
+      "lineas_inventadas": 0,
+      "errores_detectados_por_cuadre": "0 de 2",
+      "fallos_de_llamada": 0,
+      "coste_total_usd": 0.01661,
+      "coste_medio_usd": 0.00083,
+      "segundos_medio": 4.15,
+      "segundos_max": 18.69,
+      "acierto_por_campo_pct": {
+        "albaranes_referenciados": 100.0,
+        "base_imponible": 90.0,
+        "fecha": 100.0,
+        "fecha_vencimiento": 100.0,
+        "linea.albaran_numero": 100.0,
+        "linea.cantidad": 100.0,
+        "linea.descripcion": 100.0,
+        "linea.descuento_pct": 100.0,
+        "linea.importe": 100.0,
+        "linea.iva_pct": 100.0,
+        "linea.precio_unitario": 100.0,
+        "linea.unidad": 100.0,
+        "numero": 100.0,
+        "proveedor_cif": 100.0,
+        "proveedor_nombre": 100.0,
+        "tipo": 100.0,
+        "total": 90.0,
+        "total_iva": 100.0
+      },
+      "acierto_por_variante_pct": {
+        "baja_resolucion": 100.0,
+        "limpia": 99.3,
+        "perspectiva": 100.0,
+        "rotada": 98.4,
+        "ruido_jpeg": 100.0,
+        "sello": 100.0,
+        "sombra": 100.0
+      }
+    },
+    "claude-sonnet-5-5": {
+      "documentos": 20,
+      "acierto_campos_pct": 99.8,
+      "acierto_cabecera_pct": 99.0,
+      "acierto_lineas_pct": 100.0,
+      "documentos_perfectos": 18,
+      "lineas_encontradas_pct": 100.0,
+      "lineas_inventadas": 0,
+      "errores_detectados_por_cuadre": "0 de 2",
+      "fallos_de_llamada": 0,
+      "coste_total_usd": 0.30898,
+      "coste_medio_usd": 0.015449,
+      "segundos_medio": 3.93,
+      "segundos_max": 7.9,
+      "acierto_por_campo_pct": {
+        "albaranes_referenciados": 100.0,
+        "base_imponible": 90.0,
+        "fecha": 100.0,
+        "fecha_vencimiento": 100.0,
+        "linea.albaran_numero": 100.0,
+        "linea.cantidad": 100.0,
+        "linea.descripcion": 100.0,
+        "linea.descuento_pct": 100.0,
+        "linea.importe": 100.0,
+        "linea.iva_pct": 100.0,
+        "linea.precio_unitario": 100.0,
+        "linea.unidad": 100.0,
+        "numero": 100.0,
+        "proveedor_cif": 100.0,
+        "proveedor_nombre": 100.0,
+        "tipo": 100.0,
+        "total": 100.0,
+        "total_iva": 100.0
+      },
+      "acierto_por_variante_pct": {
+        "baja_resolucion": 100.0,
+        "limpia": 99.7,
+        "perspectiva": 100.0,
+        "rotada": 100.0,
+        "ruido_jpeg": 100.0,
+        "sello": 99.1,
+        "sombra": 100.0
+      }
+    }
+  },
+  "detalle": {
+    "haiku": [
+      {
+        "id": "doc01",
+        "variante": "limpia",
+        "plantilla": "moderna",
+        "campos_ok": 40,
+        "campos_total": 42,
+        "perfecto": false,
+        "cuadra": true,
+        "fallos": [
+          "base_imponible: esperado 48.68, leído None",
+          "total: esperado None, leído 48.68"
+        ],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 476,
+        "segundos": 18.69,
+        "coste_usd": 0.0007423,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1103",
+          "fecha": "2026-11-03",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": 48.68,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 16.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 19.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 11.7,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc02",
+        "variante": "rotada",
+        "plantilla": "moderna",
+        "campos_ok": 32,
+        "campos_total": 34,
+        "perfecto": false,
+        "cuadra": true,
+        "fallos": [
+          "base_imponible: esperado 48.68, leído None",
+          "total: esperado None, leído 48.68"
+        ],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6464,
+        "tokens_salida": 385,
+        "segundos": 2.26,
+        "coste_usd": 0.0008389000000000001,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1110",
+          "fecha": "2026-11-10",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": 48.68,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 22.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 25.2,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc03",
+        "variante": "sombra",
+        "plantilla": "moderna",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 387,
+        "segundos": 3.06,
+        "coste_usd": 0.0007938999999999999,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1117",
+          "fecha": "2026-11-17",
+          "fecha_vencimiento": null,
+          "base_imponible": 30.46,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 24.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 3.9,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc04",
+        "variante": "sello",
+        "plantilla": "moderna",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 474,
+        "segundos": 4.28,
+        "coste_usd": 0.0007413,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1124",
+          "fecha": "2026-11-24",
+          "fecha_vencimiento": null,
+          "base_imponible": 247.56,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 9.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 135.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 100.8,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc05",
+        "variante": "limpia",
+        "plantilla": "clasica",
+        "campos_ok": 122,
+        "campos_total": 122,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 1459,
+        "segundos": 4.98,
+        "coste_usd": 0.0012338,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Lácteos Monteazul S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "FM-2026/0011",
+          "fecha": "2026-11-30",
+          "fecha_vencimiento": "2026-12-30",
+          "base_imponible": 375.38,
+          "total_iva": 37.19,
+          "total": 412.57,
+          "albaranes_referenciados": [
+            "AL-26-1103",
+            "AL-26-1110",
+            "AL-26-1117",
+            "AL-26-1124"
+          ],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 16.4,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 19.6,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 11.7,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": "AL-26-1110"
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 22.5,
+              "albaran_numero": "AL-26-1110"
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 25.2,
+              "albaran_numero": "AL-26-1110"
+            },
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": "AL-26-1117"
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 24.6,
+              "albaran_numero": "AL-26-1117"
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 3.9,
+              "albaran_numero": "AL-26-1117"
+            },
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": "AL-26-1124"
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 9.8,
+              "albaran_numero": "AL-26-1124"
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 135.0,
+              "albaran_numero": "AL-26-1124"
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 100.8,
+              "albaran_numero": "AL-26-1124"
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc06",
+        "variante": "limpia",
+        "plantilla": "ticket",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 2898,
+        "tokens_salida": 382,
+        "segundos": 3.98,
+        "coste_usd": 0.00048080000000000003,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1043",
+          "fecha": "2026-11-04",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BRIOCHE INDIVIDUAL",
+              "cantidad": 15.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 24.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc07",
+        "variante": "perspectiva",
+        "plantilla": "ticket",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 3196,
+        "tokens_salida": 468,
+        "segundos": 2.3,
+        "coste_usd": 0.0005536,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1077",
+          "fecha": "2026-11-11",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 20.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BRIOCHE INDIVIDUAL",
+              "cantidad": 30.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 30.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PAN DE MOLDE BRIOCHE",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc08",
+        "variante": "ruido_jpeg",
+        "plantilla": "ticket",
+        "campos_ok": 26,
+        "campos_total": 26,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 3040,
+        "tokens_salida": 297,
+        "segundos": 1.63,
+        "coste_usd": 0.0004525,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1112",
+          "fecha": "2026-11-18",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 30.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 10.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc09",
+        "variante": "rotada",
+        "plantilla": "ticket",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 3368,
+        "tokens_salida": 468,
+        "segundos": 2.38,
+        "coste_usd": 0.0005708,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1149",
+          "fecha": "2026-11-25",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BRIOCHE INDIVIDUAL",
+              "cantidad": 20.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 24.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PAN DE MOLDE BRIOCHE",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc10",
+        "variante": "perspectiva",
+        "plantilla": "clasica",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 479,
+        "segundos": 2.33,
+        "coste_usd": 0.0008399,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Obrador Trigo Fino S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "F26-0112",
+          "fecha": "2026-11-30",
+          "fecha_vencimiento": "2026-12-30",
+          "base_imponible": 338.31,
+          "total_iva": 16.81,
+          "total": 355.12,
+          "albaranes_referenciados": [
+            "1043",
+            "1077",
+            "1112",
+            "1149"
+          ],
+          "lineas": [
+            {
+              "descripcion": "Brioche individual",
+              "cantidad": 65.0,
+              "unidad": "ud",
+              "precio_unitario": 0.55,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 35.75,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Croissant mantequilla",
+              "cantidad": 88.0,
+              "unidad": "ud",
+              "precio_unitario": 0.62,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 54.56,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Pan de molde brioche",
+              "cantidad": 16.0,
+              "unidad": "ud",
+              "precio_unitario": 3.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 49.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Hogaza masa madre 800g",
+              "cantidad": 62.0,
+              "unidad": "ud",
+              "precio_unitario": 3.2,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 198.4,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc11",
+        "variante": "limpia",
+        "plantilla": "clasica",
+        "campos_ok": 58,
+        "campos_total": 58,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 657,
+        "segundos": 2.82,
+        "coste_usd": 0.0008328,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1187",
+          "fecha": "2026-11-06",
+          "fecha_vencimiento": "2026-12-06",
+          "base_imponible": 51.75,
+          "total_iva": 2.07,
+          "total": 53.82,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 2.0,
+              "unidad": "kg",
+              "precio_unitario": 4.2,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 8.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "TOMATE RAMA",
+              "cantidad": 1.5,
+              "unidad": "kg",
+              "precio_unitario": 2.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 3.15,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "NARANJA ZUMO CAJA 15KG",
+              "cantidad": 2.0,
+              "unidad": "caja",
+              "precio_unitario": 13.5,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 27.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "FRESA 1ª BANDEJA 500G",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 2.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 4.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ARANDANO TARRINA 125G",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 1.35,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.7,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LIMON",
+              "cantidad": 3.0,
+              "unidad": "kg",
+              "precio_unitario": 1.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 5.7,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc12",
+        "variante": "baja_resolucion",
+        "plantilla": "clasica",
+        "campos_ok": 58,
+        "campos_total": 58,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 2890,
+        "tokens_salida": 650,
+        "segundos": 3.54,
+        "coste_usd": 0.000614,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1243",
+          "fecha": "2026-11-20",
+          "fecha_vencimiento": "2026-12-20",
+          "base_imponible": 54.6,
+          "total_iva": 2.18,
+          "total": 56.78,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 4.2,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 16.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "TOMATE RAMA",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 2.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 8.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PLATANO CANARIAS",
+              "cantidad": 1.0,
+              "unidad": "kg",
+              "precio_unitario": 2.3,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ESPINACA BABY 1KG",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 5.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 22.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CEBOLLA MORADA",
+              "cantidad": 1.5,
+              "unidad": "kg",
+              "precio_unitario": 1.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.1,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PIMIENTO ROJO",
+              "cantidad": 1.0,
+              "unidad": "kg",
+              "precio_unitario": 2.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.6,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc13",
+        "variante": "sombra",
+        "plantilla": "clasica",
+        "campos_ok": 66,
+        "campos_total": 66,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 743,
+        "segundos": 3.02,
+        "coste_usd": 0.0009718999999999999,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1301",
+          "fecha": "2026-12-04",
+          "fecha_vencimiento": "2027-01-03",
+          "base_imponible": 101.3,
+          "total_iva": 4.05,
+          "total": 105.35,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 1.0,
+              "unidad": "kg",
+              "precio_unitario": 4.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 4.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "NARANJA ZUMO CAJA 15KG",
+              "cantidad": 3.0,
+              "unidad": "caja",
+              "precio_unitario": 13.5,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 40.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "FRESA 1ª BANDEJA 500G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 2.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ARANDANO TARRINA 125G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 1.35,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 8.1,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ESPINACA BABY 1KG",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 5.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 11.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PIMIENTO ROJO",
+              "cantidad": 5.0,
+              "unidad": "kg",
+              "precio_unitario": 2.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 13.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LIMON",
+              "cantidad": 5.0,
+              "unidad": "kg",
+              "precio_unitario": 1.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 9.5,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc14",
+        "variante": "rotada",
+        "plantilla": "clasica",
+        "campos_ok": 50,
+        "campos_total": 50,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6948,
+        "tokens_salida": 1097,
+        "segundos": 4.58,
+        "coste_usd": 0.0012433000000000001,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1355",
+          "fecha": "2026-12-11",
+          "fecha_vencimiento": "2027-01-10",
+          "base_imponible": 45.6,
+          "total_iva": 1.82,
+          "total": 47.42,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 3.0,
+              "unidad": "kg",
+              "precio_unitario": 4.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 13.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "TOMATE RAMA",
+              "cantidad": 3.0,
+              "unidad": "kg",
+              "precio_unitario": 2.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 6.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "NARANJA ZUMO CAJA 15KG",
+              "cantidad": 1.0,
+              "unidad": "caja",
+              "precio_unitario": 13.5,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 13.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PLATANO CANARIAS",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 2.3,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 9.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CEBOLLA MORADA",
+              "cantidad": 2.0,
+              "unidad": "kg",
+              "precio_unitario": 1.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.8,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc15",
+        "variante": "limpia",
+        "plantilla": "moderna",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 488,
+        "segundos": 2.41,
+        "coste_usd": 0.0007482999999999999,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "TOSTADERO CAFETAL NORTE S.L.",
+          "proveedor_cif": "B00000404",
+          "numero": "TCN-26-0458",
+          "fecha": "2026-11-12",
+          "fecha_vencimiento": "2027-01-11",
+          "base_imponible": 110.2,
+          "total_iva": 11.02,
+          "total": 121.22,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Café grano mezcla brunch 1kg",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 18.5,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 55.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Café grano descafeinado 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 21.0,
+              "descuento_pct": 10.0,
+              "iva_pct": 10.0,
+              "importe": 18.9,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Té verde sencha 250g",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 7.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 23.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Cacao puro 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 12.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 12.4,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc16",
+        "variante": "ruido_jpeg",
+        "plantilla": "moderna",
+        "campos_ok": 26,
+        "campos_total": 26,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 668,
+        "segundos": 3.49,
+        "coste_usd": 0.0009343999999999999,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "TOSTADERO CAFETAL NORTE S.L.",
+          "proveedor_cif": "B00000404",
+          "numero": "TCN-26-0512",
+          "fecha": "2026-12-10",
+          "fecha_vencimiento": "2027-02-08",
+          "base_imponible": 164.46,
+          "total_iva": 16.45,
+          "total": 180.91,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Café grano mezcla brunch 1kg",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 19.61,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 117.66,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Té verde sencha 250g",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 7.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 46.8,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc17",
+        "variante": "sello",
+        "plantilla": "clasica",
+        "campos_ok": 66,
+        "campos_total": 66,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 756,
+        "segundos": 3.37,
+        "coste_usd": 0.0008822999999999999,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-04417",
+          "fecha": "2026-11-10",
+          "fecha_vencimiento": "2026-12-10",
+          "base_imponible": 377.3,
+          "total_iva": 48.99,
+          "total": 426.29,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 8.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 23.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HARINA TRIGO 5KG",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.75,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 19.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 6.9,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AOVE GARRAFA 5L",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 34.5,
+              "descuento_pct": 3.0,
+              "iva_pct": 4.0,
+              "importe": 100.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "JAMON COCIDO EXTRA",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 11.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 47.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LAVAVAJILLAS PROF. 5L",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 14.3,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 171.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SERVILLETA 30X30 PQ 100",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 2.15,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 8.6,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc18",
+        "variante": "baja_resolucion",
+        "plantilla": "clasica",
+        "campos_ok": 50,
+        "campos_total": 50,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 2890,
+        "tokens_salida": 1105,
+        "segundos": 4.64,
+        "coste_usd": 0.0008415,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-04702",
+          "fecha": "2026-11-24",
+          "fecha_vencimiento": "2026-12-24",
+          "base_imponible": 155.38,
+          "total_iva": 14.67,
+          "total": 170.05,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 5.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 24.8,
+              "descuento_pct": 5.0,
+              "iva_pct": 10.0,
+              "importe": 70.68,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 2.5,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 21.75,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SIROPE ARCE 1L",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 9.95,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 29.85,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "GRANOLA AVENA MIEL 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 6.2,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 18.6,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc19",
+        "variante": "perspectiva",
+        "plantilla": "moderna",
+        "campos_ok": 82,
+        "campos_total": 82,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 1784,
+        "segundos": 6.95,
+        "coste_usd": 0.0014924,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "DISTRIBUCIONES ALMACÉN CENTRAL S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-04981",
+          "fecha": "2026-12-08",
+          "fecha_vencimiento": "2027-01-07",
+          "base_imponible": 230.03,
+          "total_iva": 25.29,
+          "total": 255.32,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 5.0,
+              "unidad": "docena",
+              "precio_unitario": 3.15,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 15.75,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HARINA TRIGO 5KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 4.75,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.25,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "JAMON COCIDO EXTRA",
+              "cantidad": 1.5,
+              "unidad": "kg",
+              "precio_unitario": 11.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 17.85,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 24.8,
+              "descuento_pct": 5.0,
+              "iva_pct": 10.0,
+              "importe": 70.68,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 34.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LAVAVAJILLAS PROF. 5L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 14.3,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 28.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SERVILLETA 30X30 PQ 100",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 2.15,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 8.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 2.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "GRANOLA AVENA MIEL 1KG",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 6.2,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 37.2,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc20",
+        "variante": "sombra",
+        "plantilla": "clasica",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 399,
+        "segundos": 2.21,
+        "coste_usd": 0.0007999,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-05133",
+          "fecha": "2026-12-15",
+          "fecha_vencimiento": "2027-01-14",
+          "base_imponible": 255.84,
+          "total_iva": 12.03,
+          "total": 267.87,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 8.0,
+              "unidad": "docena",
+              "precio_unitario": 3.15,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 25.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AOVE GARRAFA 5L",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 34.5,
+              "descuento_pct": 3.0,
+              "iva_pct": 4.0,
+              "importe": 200.79,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SIROPE ARCE 1L",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 9.95,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 29.85,
+              "albaran_numero": null
+            }
+          ]
+        }
+      }
+    ],
+    "sonnet": [
+      {
+        "id": "doc01",
+        "variante": "limpia",
+        "plantilla": "moderna",
+        "campos_ok": 41,
+        "campos_total": 42,
+        "perfecto": false,
+        "cuadra": true,
+        "fallos": [
+          "base_imponible: esperado 48.68, leído None"
+        ],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 474,
+        "segundos": 3.1,
+        "coste_usd": 0.014826,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1103",
+          "fecha": "2026-11-03",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 16.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 19.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 11.7,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc02",
+        "variante": "rotada",
+        "plantilla": "moderna",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6464,
+        "tokens_salida": 385,
+        "segundos": 3.01,
+        "coste_usd": 0.016778,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1110",
+          "fecha": "2026-11-10",
+          "fecha_vencimiento": null,
+          "base_imponible": 48.68,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 22.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 25.2,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc03",
+        "variante": "sombra",
+        "plantilla": "moderna",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 387,
+        "segundos": 3.61,
+        "coste_usd": 0.015878,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1117",
+          "fecha": "2026-11-17",
+          "fecha_vencimiento": null,
+          "base_imponible": 30.46,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 24.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 3.9,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc04",
+        "variante": "sello",
+        "plantilla": "moderna",
+        "campos_ok": 41,
+        "campos_total": 42,
+        "perfecto": false,
+        "cuadra": true,
+        "fallos": [
+          "base_imponible: esperado 247.56, leído None"
+        ],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 472,
+        "segundos": 3.57,
+        "coste_usd": 0.014806,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "LÁCTEOS MONTEAZUL S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "AL-26-1124",
+          "fecha": "2026-11-24",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 9.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 135.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 100.8,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc05",
+        "variante": "limpia",
+        "plantilla": "clasica",
+        "campos_ok": 122,
+        "campos_total": 122,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 1459,
+        "segundos": 7.9,
+        "coste_usd": 0.024676,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Lácteos Monteazul S.A.",
+          "proveedor_cif": "A00000202",
+          "numero": "FM-2026/0011",
+          "fecha": "2026-11-30",
+          "fecha_vencimiento": "2026-12-30",
+          "base_imponible": 375.38,
+          "total_iva": 37.19,
+          "total": 412.57,
+          "albaranes_referenciados": [
+            "AL-26-1103",
+            "AL-26-1110",
+            "AL-26-1117",
+            "AL-26-1124"
+          ],
+          "lineas": [
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 16.4,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 19.6,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 11.7,
+              "albaran_numero": "AL-26-1103"
+            },
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 0.98,
+              "albaran_numero": "AL-26-1110"
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 22.5,
+              "albaran_numero": "AL-26-1110"
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 25.2,
+              "albaran_numero": "AL-26-1110"
+            },
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": "AL-26-1117"
+            },
+            {
+              "descripcion": "Nata 35% MG 1L",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 4.1,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 24.6,
+              "albaran_numero": "AL-26-1117"
+            },
+            {
+              "descripcion": "Yogur griego 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 3.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 3.9,
+              "albaran_numero": "AL-26-1117"
+            },
+            {
+              "descripcion": "Leche entera brik 1L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 0.98,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 1.96,
+              "albaran_numero": "AL-26-1124"
+            },
+            {
+              "descripcion": "Mantequilla 82% bloque 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 9.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 9.8,
+              "albaran_numero": "AL-26-1124"
+            },
+            {
+              "descripcion": "Queso crema 1,5kg",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 11.25,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 135.0,
+              "albaran_numero": "AL-26-1124"
+            },
+            {
+              "descripcion": "Queso feta 900g",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 8.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 100.8,
+              "albaran_numero": "AL-26-1124"
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc06",
+        "variante": "limpia",
+        "plantilla": "ticket",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 2898,
+        "tokens_salida": 382,
+        "segundos": 2.73,
+        "coste_usd": 0.009616,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1043",
+          "fecha": "2026-11-04",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BRIOCHE INDIVIDUAL",
+              "cantidad": 15.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 24.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc07",
+        "variante": "perspectiva",
+        "plantilla": "ticket",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 3196,
+        "tokens_salida": 468,
+        "segundos": 3.14,
+        "coste_usd": 0.011072,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1077",
+          "fecha": "2026-11-11",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 20.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BRIOCHE INDIVIDUAL",
+              "cantidad": 30.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 30.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PAN DE MOLDE BRIOCHE",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc08",
+        "variante": "ruido_jpeg",
+        "plantilla": "ticket",
+        "campos_ok": 26,
+        "campos_total": 26,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 3040,
+        "tokens_salida": 297,
+        "segundos": 2.92,
+        "coste_usd": 0.00905,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1112",
+          "fecha": "2026-11-18",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 30.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 10.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc09",
+        "variante": "rotada",
+        "plantilla": "ticket",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 3368,
+        "tokens_salida": 468,
+        "segundos": 3.05,
+        "coste_usd": 0.011416,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "OBRADOR TRIGO FINO S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "1149",
+          "fecha": "2026-11-25",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HOGAZA MASA MADRE 800G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BRIOCHE INDIVIDUAL",
+              "cantidad": 20.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CROISSANT MANTEQUILLA",
+              "cantidad": 24.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PAN DE MOLDE BRIOCHE",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc10",
+        "variante": "perspectiva",
+        "plantilla": "clasica",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 479,
+        "segundos": 3.3,
+        "coste_usd": 0.016798,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Obrador Trigo Fino S.L.",
+          "proveedor_cif": "B00000303",
+          "numero": "F26-0112",
+          "fecha": "2026-11-30",
+          "fecha_vencimiento": "2026-12-30",
+          "base_imponible": 338.31,
+          "total_iva": 16.81,
+          "total": 355.12,
+          "albaranes_referenciados": [
+            "1043",
+            "1077",
+            "1112",
+            "1149"
+          ],
+          "lineas": [
+            {
+              "descripcion": "Brioche individual",
+              "cantidad": 65.0,
+              "unidad": "ud",
+              "precio_unitario": 0.55,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 35.75,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Croissant mantequilla",
+              "cantidad": 88.0,
+              "unidad": "ud",
+              "precio_unitario": 0.62,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 54.56,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Pan de molde brioche",
+              "cantidad": 16.0,
+              "unidad": "ud",
+              "precio_unitario": 3.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 49.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Hogaza masa madre 800g",
+              "cantidad": 62.0,
+              "unidad": "ud",
+              "precio_unitario": 3.2,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 198.4,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc11",
+        "variante": "limpia",
+        "plantilla": "clasica",
+        "campos_ok": 58,
+        "campos_total": 58,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 657,
+        "segundos": 4.49,
+        "coste_usd": 0.016656,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1187",
+          "fecha": "2026-11-06",
+          "fecha_vencimiento": "2026-12-06",
+          "base_imponible": 51.75,
+          "total_iva": 2.07,
+          "total": 53.82,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 2.0,
+              "unidad": "kg",
+              "precio_unitario": 4.2,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 8.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "TOMATE RAMA",
+              "cantidad": 1.5,
+              "unidad": "kg",
+              "precio_unitario": 2.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 3.15,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "NARANJA ZUMO CAJA 15KG",
+              "cantidad": 2.0,
+              "unidad": "caja",
+              "precio_unitario": 13.5,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 27.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "FRESA 1ª BANDEJA 500G",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 2.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 4.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ARANDANO TARRINA 125G",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 1.35,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.7,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LIMON",
+              "cantidad": 3.0,
+              "unidad": "kg",
+              "precio_unitario": 1.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 5.7,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc12",
+        "variante": "baja_resolucion",
+        "plantilla": "clasica",
+        "campos_ok": 58,
+        "campos_total": 58,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 2890,
+        "tokens_salida": 650,
+        "segundos": 4.0,
+        "coste_usd": 0.01228,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1243",
+          "fecha": "2026-11-20",
+          "fecha_vencimiento": "2026-12-20",
+          "base_imponible": 54.6,
+          "total_iva": 2.18,
+          "total": 56.78,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 4.2,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 16.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "TOMATE RAMA",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 2.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 8.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PLATANO CANARIAS",
+              "cantidad": 1.0,
+              "unidad": "kg",
+              "precio_unitario": 2.3,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ESPINACA BABY 1KG",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 5.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 22.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CEBOLLA MORADA",
+              "cantidad": 1.5,
+              "unidad": "kg",
+              "precio_unitario": 1.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.1,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PIMIENTO ROJO",
+              "cantidad": 1.0,
+              "unidad": "kg",
+              "precio_unitario": 2.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.6,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc13",
+        "variante": "sombra",
+        "plantilla": "clasica",
+        "campos_ok": 66,
+        "campos_total": 66,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 743,
+        "segundos": 4.76,
+        "coste_usd": 0.019438,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1301",
+          "fecha": "2026-12-04",
+          "fecha_vencimiento": "2027-01-03",
+          "base_imponible": 101.3,
+          "total_iva": 4.05,
+          "total": 105.35,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 1.0,
+              "unidad": "kg",
+              "precio_unitario": 4.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 4.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "NARANJA ZUMO CAJA 15KG",
+              "cantidad": 3.0,
+              "unidad": "caja",
+              "precio_unitario": 13.5,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 40.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "FRESA 1ª BANDEJA 500G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 2.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ARANDANO TARRINA 125G",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 1.35,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 8.1,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "ESPINACA BABY 1KG",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 5.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 11.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PIMIENTO ROJO",
+              "cantidad": 5.0,
+              "unidad": "kg",
+              "precio_unitario": 2.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 13.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LIMON",
+              "cantidad": 5.0,
+              "unidad": "kg",
+              "precio_unitario": 1.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 9.5,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc14",
+        "variante": "rotada",
+        "plantilla": "clasica",
+        "campos_ok": 50,
+        "campos_total": 50,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6948,
+        "tokens_salida": 569,
+        "segundos": 3.71,
+        "coste_usd": 0.019586,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Huerta Valle Claro S.L.",
+          "proveedor_cif": "B00000101",
+          "numero": "HV/2026/1355",
+          "fecha": "2026-12-11",
+          "fecha_vencimiento": "2027-01-10",
+          "base_imponible": 45.6,
+          "total_iva": 1.82,
+          "total": 47.42,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AGUACATE HASS CAL.18",
+              "cantidad": 3.0,
+              "unidad": "kg",
+              "precio_unitario": 4.6,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 13.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "TOMATE RAMA",
+              "cantidad": 3.0,
+              "unidad": "kg",
+              "precio_unitario": 2.1,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 6.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "NARANJA ZUMO CAJA 15KG",
+              "cantidad": 1.0,
+              "unidad": "caja",
+              "precio_unitario": 13.5,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 13.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "PLATANO CANARIAS",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 2.3,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 9.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "CEBOLLA MORADA",
+              "cantidad": 2.0,
+              "unidad": "kg",
+              "precio_unitario": 1.4,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 2.8,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc15",
+        "variante": "limpia",
+        "plantilla": "moderna",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 488,
+        "segundos": 4.1,
+        "coste_usd": 0.014966,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "TOSTADERO CAFETAL NORTE S.L.",
+          "proveedor_cif": "B00000404",
+          "numero": "TCN-26-0458",
+          "fecha": "2026-11-12",
+          "fecha_vencimiento": "2027-01-11",
+          "base_imponible": 110.2,
+          "total_iva": 11.02,
+          "total": 121.22,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Café grano mezcla brunch 1kg",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 18.5,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 55.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Café grano descafeinado 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 21.0,
+              "descuento_pct": 10.0,
+              "iva_pct": 10.0,
+              "importe": 18.9,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Té verde sencha 250g",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 7.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 23.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Cacao puro 1kg",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 12.4,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 12.4,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc16",
+        "variante": "ruido_jpeg",
+        "plantilla": "moderna",
+        "campos_ok": 26,
+        "campos_total": 26,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 319,
+        "segundos": 3.56,
+        "coste_usd": 0.015198,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "TOSTADERO CAFETAL NORTE S.L.",
+          "proveedor_cif": "B00000404",
+          "numero": "TCN-26-0512",
+          "fecha": "2026-12-10",
+          "fecha_vencimiento": "2027-02-08",
+          "base_imponible": 164.46,
+          "total_iva": 16.45,
+          "total": 180.91,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Café grano mezcla brunch 1kg",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 19.61,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 117.66,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Té verde sencha 250g",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 7.8,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 46.8,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc17",
+        "variante": "sello",
+        "plantilla": "clasica",
+        "campos_ok": 66,
+        "campos_total": 66,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5043,
+        "tokens_salida": 756,
+        "segundos": 4.56,
+        "coste_usd": 0.017646,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-04417",
+          "fecha": "2026-11-10",
+          "fecha_vencimiento": "2026-12-10",
+          "base_imponible": 377.3,
+          "total_iva": 48.99,
+          "total": 426.29,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 8.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 23.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HARINA TRIGO 5KG",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.75,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 19.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 6.9,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AOVE GARRAFA 5L",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 34.5,
+              "descuento_pct": 3.0,
+              "iva_pct": 4.0,
+              "importe": 100.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "JAMON COCIDO EXTRA",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 11.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 47.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LAVAVAJILLAS PROF. 5L",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 14.3,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 171.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SERVILLETA 30X30 PQ 100",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 2.15,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 8.6,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc18",
+        "variante": "baja_resolucion",
+        "plantilla": "clasica",
+        "campos_ok": 50,
+        "campos_total": 50,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 2890,
+        "tokens_salida": 586,
+        "segundos": 4.46,
+        "coste_usd": 0.01164,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-04702",
+          "fecha": "2026-11-24",
+          "fecha_vencimiento": "2026-12-24",
+          "base_imponible": 155.38,
+          "total_iva": 14.67,
+          "total": 170.05,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 5.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.5,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 24.8,
+              "descuento_pct": 5.0,
+              "iva_pct": 10.0,
+              "importe": 70.68,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 2.5,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 21.75,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SIROPE ARCE 1L",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 9.95,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 29.85,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "GRANOLA AVENA MIEL 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 6.2,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 18.6,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc19",
+        "variante": "perspectiva",
+        "plantilla": "moderna",
+        "campos_ok": 82,
+        "campos_total": 82,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 865,
+        "segundos": 5.39,
+        "coste_usd": 0.020658,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "DISTRIBUCIONES ALMACÉN CENTRAL S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-04981",
+          "fecha": "2026-12-08",
+          "fecha_vencimiento": "2027-01-07",
+          "base_imponible": 230.03,
+          "total_iva": 25.29,
+          "total": 255.32,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 5.0,
+              "unidad": "docena",
+              "precio_unitario": 3.15,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 15.75,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HARINA TRIGO 5KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 4.75,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.25,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "JAMON COCIDO EXTRA",
+              "cantidad": 1.5,
+              "unidad": "kg",
+              "precio_unitario": 11.9,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 17.85,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 24.8,
+              "descuento_pct": 5.0,
+              "iva_pct": 10.0,
+              "importe": 70.68,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 34.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LAVAVAJILLAS PROF. 5L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 14.3,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 28.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SERVILLETA 30X30 PQ 100",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 2.15,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 8.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 2.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "GRANOLA AVENA MIEL 1KG",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 6.2,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 37.2,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "doc20",
+        "variante": "sombra",
+        "plantilla": "clasica",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6004,
+        "tokens_salida": 399,
+        "segundos": 3.23,
+        "coste_usd": 0.015998,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "DAC 2026-05133",
+          "fecha": "2026-12-15",
+          "fecha_vencimiento": "2027-01-14",
+          "base_imponible": 255.84,
+          "total_iva": 12.03,
+          "total": 267.87,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 8.0,
+              "unidad": "docena",
+              "precio_unitario": 3.15,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 25.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AOVE GARRAFA 5L",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": 34.5,
+              "descuento_pct": 3.0,
+              "iva_pct": 4.0,
+              "importe": 200.79,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SIROPE ARCE 1L",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 9.95,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 29.85,
+              "albaran_numero": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
