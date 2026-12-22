@@ -35,6 +35,7 @@ class Estado:
     por_dia: Mapping[str, list[float]]                 # lo pedido otras veces, por día cubierto
     variabilidad: float
     en_camino: Mapping[str, list[tuple[date, int]]] = field(default_factory=dict)   # aprobado y sin recibir
+    ajustes: Mapping[str, float] = field(default_factory=dict)     # los que ha aceptado la persona
 
     def hay(self, producto: str) -> int:
         return self.estimada.almacen.total(producto)
@@ -92,6 +93,7 @@ class Estado:
             antes_de_llegar=sum(self.consumo.del_dia(producto, self.hoy + i * UN_DIA) for i in range(1, antes + 1)),
             variabilidad=self.variabilidad,
             pedidos_por_dia=self.por_dia.get(producto, []),
+            ajuste=self.ajustes.get(producto, 1.0),
         )
 
 

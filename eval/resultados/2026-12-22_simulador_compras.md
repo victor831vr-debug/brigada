@@ -53,6 +53,25 @@ lo ve.
 De las líneas pedidas en el año principal, el 7,4 % pasa del tope
 habitual y pediría una confirmación aparte.
 
+## ¿Conviene aprender de los cambios de la persona?
+
+Una persona simulada cambia cantidades de «reglas». Tras tres cambios seguidos en el mismo sentido se puede
+copiar su costumbre (hasta un 10 % más o menos cada vez) o preguntarle antes si el producto se acabó o se
+tiró, y ajustar solo si encaja.
+
+| Persona | Qué se hace con sus cambios | Coste, año principal | Coste, año de contraste | Líneas cambiadas, año principal | Líneas cambiadas, año de contraste |
+|---|---:|---:|---:|---:|---:|
+| Cuenta el almacén y corrige | No se aprende | 9.355 € | 13.992 € | 48 % | 51 % |
+| Cuenta el almacén y corrige | Se copia la costumbre | 9.817 € | 15.853 € | 30 % | 27 % |
+| Cuenta el almacén y corrige | Se pregunta qué pasó | 9.826 € | 12.999 € | 34 % | 42 % |
+| Añade siempre un 20 % | No se aprende | 13.624 € | 12.989 € | 100 % | 100 % |
+| Añade siempre un 20 % | Se copia la costumbre | 18.598 € | 17.561 € | 100 % | 100 % |
+| Añade siempre un 20 % | Se pregunta qué pasó | 14.040 € | 13.517 € | 100 % | 100 % |
+
+Aprender no abarata el pedido por sí solo. Copiar cualquier costumbre sale caro cuando la persona pide de
+más por si acaso. Preguntar evita casi todo ese daño y, con quien mira el almacén, deja menos líneas que
+cambiar.
+
 ## Cuánto se podría ahorrar como mucho
 
 Diferencia, semana a semana, con quien ya supiera lo que se va a vender. Un agente real quedará por debajo.

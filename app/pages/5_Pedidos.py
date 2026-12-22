@@ -1,6 +1,7 @@
-"""Pedidos: propuesta por proveedor con la primera aprobación, conteo semanal y «queda poco».
+"""Pedidos: propuesta por proveedor, mensaje, conteo semanal y «queda poco».
 
-Aprobar aquí no envía nada. Deja el pedido listo y enseña el borrador del mensaje.
+Son dos aprobaciones: primero las cantidades y después el mensaje. De aquí no sale ningún correo: en la
+demo el mensaje va a un buzón ficticio y, con datos propios, lo envía la persona por su cuenta.
 """
 
 from datetime import datetime, timedelta
@@ -11,10 +12,11 @@ import streamlit as st
 from comun import boton_con_bloqueo, conexion, configurar, liberar
 
 from comanda.compras import repositorio
+from comanda.compras.aprender import MOTIVOS, RESPUESTAS
 from comanda.compras.escenario import DIAS_SEMANA
 from comanda.compras.fuentes import DIAS_DEMO, Conteo, FuenteFicticia
+from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido
 from comanda.compras.propuesta import (
-    borrador,
     cambios_de_proveedor,
     cantidad,
     compra,
@@ -31,6 +33,15 @@ def eur(x: float) -> str:
     return f"{x:,.2f} €".replace(",", "·").replace(".", ",").replace("·", ".")
 
 
+def cuantos(n: int) -> str:
+    return "1 producto" if n == 1 else f"{n} productos"
+
+
+def direccion(mensaje) -> str:
+    """Entre comillas de código para que no salga como un enlace que abriría un correo en blanco."""
+    return f"`{mensaje.destinatario}`" if mensaje.destinatario else "sin correo en su ficha"
+
+
 def hecho(fuente, mensaje: str) -> None:
     """Guarda y vuelve a dibujar. En la base hay que confirmar antes: volver a dibujar corta la transacción."""
     if not fuente.simulada:
@@ -45,7 +56,8 @@ def elegir_fuente():
     origen = st.radio("Datos", opciones, index=1, horizontal=True)
     if origen == opciones[0]:
         return repositorio.FuenteReal(conexion(), datetime.now(ZoneInfo("Europe/Madrid")).date())
-    st.warning("**DATOS FICTICIOS.** Un restaurante simulado. Puedes tocar todo: no se guarda ni se envía nada.")
+    st.warning("**DATOS FICTICIOS.** Un restaurante simulado. Puedes tocar todo: no se guarda nada ni sale ningún "
+               "correo.")
     situacion = st.selectbox("Situación", list(DIAS_DEMO))
     clave = f"_pedidos_demo_{situacion}"
     if clave not in st.session_state:
@@ -75,7 +87,20 @@ def texto_compra(fuente, proveedor: str, linea, n: int) -> str:
                   fuente.unidades[linea.producto])
 
 
-def fila(fuente, estado, propuesta, linea, etiqueta: str) -> int:
+def intentar(fuente, accion, *args) -> bool:
+    """Hace un paso del envío. Si falta una aprobación o algo ha cambiado, lo explica y no guarda nada."""
+    try:
+        accion(*args)
+        return True
+    except EnvioNoPermitido as e:
+        if not fuente.simulada:
+            fuente.conn.rollback()
+        st.error(str(e))
+        return False
+
+
+def fila(fuente, estado, propuesta, linea, etiqueta: str) -> tuple[int, str | None]:
+    """La cantidad que decide la persona y, si la cambia, por qué."""
     ref = fuente.referencia(linea.producto, propuesta.proveedor)
     izquierda, derecha = st.columns([3, 1.3], vertical_alignment="top")
     izquierda.markdown(f"**{linea.producto.capitalize()}** · {linea.motivo}")
@@ -90,7 +115,33 @@ def fila(fuente, estado, propuesta, linea, etiqueta: str) -> int:
         cabe = estado.local.productos[linea.producto].maximo
         if n * linea.formato + linea.calculo.hay > cabe + linea.calculo.gastara:
             izquierda.caption("⚠️ Con esta cantidad no cabe en el almacén.")
-    return n
+    motivo = None
+    if n != linea.formatos:
+        motivo = izquierda.selectbox(
+            f"Por qué cambias {linea.producto}", list(MOTIVOS), index=None, format_func=MOTIVOS.get,
+            placeholder="¿Por qué lo cambias? (opcional)", label_visibility="collapsed",
+            key=f"motivo_{fuente.hoy}_{propuesta.proveedor}_{linea.producto}")
+        if motivo == "existencia":
+            izquierda.caption("Corrige lo que hay en «¿Cuadra lo que creemos que hay?» o en «Queda poco» y el cálculo "
+                              "se rehace.")
+    return n, motivo
+
+
+def pregunta(fuente, s) -> None:
+    """Tres cambios seguidos en el mismo sentido: se pregunta qué pasó antes de aprender nada."""
+    mas, nombre = ("más", RESPUESTAS["se_acabo"]) if s.sube else ("menos", RESPUESTAS["se_tiro"])
+    puntos = abs(round(100 * (s.factor - s.actual)))
+    with st.container(border=True):
+        st.markdown(f"**{s.producto.capitalize()}**: en los {len(s.decisiones)} últimos pedidos has pedido {mas} de lo "
+                    "propuesto. ¿Qué pasó en ese tiempo?")
+        st.caption(f"Si contestas «{nombre}», desde ahora se propondrá un {puntos} % {mas}. En otro caso, todo sigue "
+                   "igual.")
+        for columna, (clave, texto) in zip(st.columns(3), RESPUESTAS.items(), strict=True):
+            if columna.button(texto, key=f"aprender_{s.producto}_{clave}", use_container_width=True):
+                antes = s.actual
+                factor = fuente.responder(s, clave)
+                hecho(fuente, f"{s.producto.capitalize()}: desde ahora se propone un {puntos} % {mas}."
+                      if factor != antes else f"Anotado. {s.producto.capitalize()} se sigue calculando igual.")
 
 
 def tarjeta(fuente, estado, proveedor: str) -> None:
@@ -104,7 +155,7 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
                    f"{dia_largo(propuesta.siguiente.real)}.")
         guardado = fuente.pedido(proveedor, propuesta.entrega.real)
         if guardado:
-            tarjeta_decidida(fuente, nombre, propuesta, guardado)
+            tarjeta_decidida(fuente, nombre, guardado)
             return
 
         for c in cambios_de_proveedor(estado, propuesta, fuente.ofertas):
@@ -116,14 +167,21 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
                 st.session_state.setdefault("_pedidos_abiertos", set()).add(c.proveedor)
                 st.rerun()
 
-        cantidades = {x.producto: fila(fuente, estado, propuesta, x, "Pedir") for x in propuesta.lineas}
+        sugerencias = fuente.sugerencias()
+        for x in (*propuesta.lineas, *propuesta.sin_pedir):
+            if x.producto in sugerencias:
+                pregunta(fuente, sugerencias[x.producto])
+
+        decidido = {x.producto: fila(fuente, estado, propuesta, x, "Pedir") for x in propuesta.lineas}
         if propuesta.sin_pedir:
             nombres = ", ".join(x.producto for x in propuesta.sin_pedir)
             st.markdown(f"**No se pide:** {nombres}.")
             with st.expander("Ver por qué, o añadir algo"):
                 for x in propuesta.sin_pedir:
-                    cantidades[x.producto] = fila(fuente, estado, propuesta, x, "Añadir")
+                    decidido[x.producto] = fila(fuente, estado, propuesta, x, "Añadir")
 
+        cantidades = {p: n for p, (n, _) in decidido.items()}
+        motivos = {p: m for p, (_, m) in decidido.items() if m}
         lineas = {x.producto: x for x in (*propuesta.lineas, *propuesta.sin_pedir)}
         importe = sum(n * lineas[p].precio_formato for p, n in cantidades.items())
         altas = [p for p, n in cantidades.items() if n * lineas[p].formato > lineas[p].calculo.tope]
@@ -140,31 +198,66 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
             if boton_con_bloqueo("Aprobar pedido", clave, type="primary", use_container_width=True,
                                  disabled=importe <= 0 or not all(confirmadas)):
                 try:
-                    fuente.aprobar(estado, propuesta, cantidades)
+                    fuente.aprobar(estado, propuesta, cantidades, motivos)
                 finally:
                     liberar(clave)
-                hecho(fuente, f"Pedido de {nombre} aprobado. No se ha enviado nada.")
+                hecho(fuente, f"Pedido de {nombre} aprobado. Falta el mensaje: no se ha enviado nada.")
         if b.button("No pedir esta vez", key=f"descartar_{fuente.hoy}_{proveedor}", use_container_width=True):
             fuente.descartar(propuesta, "no se pide esta vez")
             hecho(fuente, f"{nombre}: no se pide esta vez.")
 
 
-def tarjeta_decidida(fuente, nombre: str, propuesta, guardado) -> None:
+def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
+    if guardado.estado == "enviado":
+        st.success(f"Pedido y mensaje aprobados. {'En el buzón ficticio' if fuente.simulada else 'Enviado por ti'}: "
+                   f"{cuantos(len(guardado.lineas))}, {eur(guardado.importe)} sin IVA.")
+        st.caption("Si hay que cambiar algo, habla con el proveedor: un segundo mensaje podría duplicar el pedido.")
+        return
     if guardado.estado == "descartado":
         st.info("Has decidido no pedir para esta entrega.")
     else:
-        st.success(f"Pedido aprobado: {len(guardado.lineas)} productos, {eur(guardado.importe)} sin IVA.")
-        filas = []
-        for p, n in guardado.lineas.items():
-            ref = fuente.referencia(p, propuesta.proveedor)
-            filas.append((ref.nombre, n, ref.unidad_compra))
-        st.markdown("Borrador del mensaje:")
-        st.code(borrador(nombre, propuesta.entrega.real, filas), language=None, wrap_lines=True)
-        st.caption("Todavía no se envía desde aquí: la segunda aprobación y el envío llegan en la próxima entrega.")
-    if st.button("Cambiar", key=f"anular_{guardado.id}_{propuesta.proveedor}",
-                 help="Quita la aprobación y vuelve a proponer."):
-        fuente.anular(guardado.id)
+        st.success(f"1 de 2 · Pedido aprobado: {cuantos(len(guardado.lineas))}, {eur(guardado.importe)} sin IVA.")
+        segunda_aprobacion(fuente, nombre, guardado)
+    if st.button("Cambiar", key=f"anular_{guardado.id}_{guardado.proveedor}",
+                 help="Quita las aprobaciones y vuelve a proponer.") and intentar(fuente, fuente.anular, guardado.id):
         hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.")
+
+
+def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
+    clave = f"mensaje_{guardado.id}_{guardado.proveedor}"
+    aprobado = guardado.estado == "mensaje_aprobado"
+    if aprobado:
+        mensaje = guardado.mensaje
+        st.success("2 de 2 · Mensaje aprobado. Todavía no se ha enviado.")
+    else:
+        nota = st.text_input("Nota para el proveedor (opcional)", max_chars=NOTA_MAXIMA, key=f"nota_{clave}")
+        mensaje = fuente.redactar(guardado, nota)
+    st.markdown(f"**Para:** {direccion(mensaje)}  \n**Asunto:** {mensaje.asunto}")
+    st.code(mensaje.cuerpo, language=None, wrap_lines=True)
+
+    if fuente.simulada:
+        if boton_con_bloqueo("Enviar (simulado)", clave, type="primary"):
+            try:
+                bien = intentar(fuente, fuente.aprobar_mensaje, guardado.id, mensaje) \
+                    and intentar(fuente, fuente.marcar_enviado, guardado.id)
+            finally:
+                liberar(clave)
+            if bien:
+                hecho(fuente, f"Mensaje a {nombre} en el buzón ficticio. No ha salido ningún correo.")
+    elif not aprobado:
+        st.caption("Aprobarlo no lo envía. Después lo copias y lo mandas tú, por correo o por WhatsApp.")
+        if boton_con_bloqueo("Aprobar mensaje", clave, type="primary"):
+            try:
+                bien = intentar(fuente, fuente.aprobar_mensaje, guardado.id, mensaje)
+            finally:
+                liberar(clave)
+            if bien:
+                hecho(fuente, f"Mensaje a {nombre} aprobado. Cópialo y envíalo tú: desde aquí no sale nada.")
+    else:
+        st.caption("Cópialo con el botón de la esquina, envíalo tú y vuelve para anotarlo.")
+        if st.button("Ya lo he enviado", key=f"enviado_{clave}", type="primary") \
+                and intentar(fuente, fuente.marcar_enviado, guardado.id):
+            hecho(fuente, f"Anotado: el pedido a {nombre} está enviado.")
 
 
 def pestana_pedidos(fuente) -> None:
@@ -221,6 +314,23 @@ def pestana_pedidos(fuente) -> None:
                 if b.button("Preparar ya", key=f"abrir_{p}", use_container_width=True):
                     abiertos.add(p)
                     st.rerun()
+
+
+# --------------------------------------------------------------------------- enviados
+
+def pestana_enviados(fuente) -> None:
+    if fuente.simulada:
+        st.write("**Buzón ficticio.** Aquí acaban los mensajes de la demo. No ha salido ningún correo de verdad.")
+    else:
+        st.write("Los mensajes que has aprobado y has dicho que enviaste. La aplicación no puede comprobarlo.")
+    enviados = fuente.enviados()
+    if not enviados:
+        st.info("Todavía no hay ninguno.")
+    for i, e in enumerate(enviados):
+        cuando = e.cuando.astimezone(ZoneInfo("Europe/Madrid"))
+        with st.expander(f"{e.proveedor} · {e.mensaje.asunto}", expanded=i == 0):
+            st.caption(f"Para {direccion(e.mensaje)} · {cuando:%d/%m/%Y %H:%M}")
+            st.text(e.mensaje.cuerpo)
 
 
 # --------------------------------------------------------------------------- queda poco
@@ -349,15 +459,27 @@ def pestana_fichas(fuente) -> None:
                 valores["vida_util_dias"] = int(valores["vida_util_dias"])
             repositorio.guardar_ficha_producto(conn, int(r["id"]), **valores)
         hecho(fuente, f"Guardado: {len(cambiadas)} productos.")
+    for p, factor in sorted(fuente.estado.ajustes.items()):
+        if factor != 1:
+            a, b = st.columns([3, 1.3], vertical_alignment="center")
+            a.write(f"**{p.capitalize()}** se propone con un {100 * (factor - 1):+.0f} %, por el ajuste que aceptaste.")
+            if b.button("Quitar ajuste", key=f"quitar_ajuste_{p}", use_container_width=True):
+                fuente.quitar_ajuste(p)
+                hecho(fuente, f"{p.capitalize()} vuelve al cálculo normal.")
 
     st.subheader("Proveedores")
     for r in repositorio.fichas_proveedor(conn):
         with st.expander(r["nombre"] + ("" if r["dias_reparto"] else " · faltan sus días de reparto")):
             dias = st.multiselect("Días de reparto", DIAS_SEMANA, default=r["dias_reparto"], key=f"dias_{r['id']}")
             minimo = st.number_input("Pedido mínimo (€)", min_value=0.0, value=r["pedido_minimo"], key=f"min_{r['id']}")
+            correo = st.text_input("Correo para pedidos", value=r["email_pedidos"] or "", key=f"correo_{r['id']}")
             if st.button("Guardar", key=f"guardar_prov_{r['id']}"):
-                repositorio.guardar_ficha_proveedor(conn, r["id"], dias, minimo)
-                hecho(fuente, f"{r['nombre']}: guardado.")
+                try:
+                    repositorio.guardar_ficha_proveedor(conn, r["id"], dias, minimo, correo)
+                except ValueError as e:
+                    st.error(str(e))
+                else:
+                    hecho(fuente, f"{r['nombre']}: guardado.")
 
     st.subheader("Festivos y días especiales")
     for r in repositorio.dias_especiales(conn, fuente.hoy):
@@ -388,13 +510,15 @@ fuente = elegir_fuente()
 hueco = st.container()
 if aviso := st.session_state.pop("_pedidos_aviso", None):
     hueco.success(aviso)
-pedidos, poco, conteo, fichas = st.tabs(["Pedidos", "Queda poco", "Conteo semanal", "Fichas"])
+pedidos, poco, conteo, enviados, fichas = st.tabs(["Pedidos", "Queda poco", "Conteo semanal", "Enviados", "Fichas"])
 with pedidos:
     pestana_pedidos(fuente)
 with poco:
     pestana_queda_poco(fuente)
 with conteo:
     pestana_conteo(fuente)
+with enviados:
+    pestana_enviados(fuente)
 with fichas:
     pestana_fichas(fuente)
 if not fuente.simulada:

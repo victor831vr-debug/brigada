@@ -10,7 +10,6 @@ from comanda.compras.escenario import Calendario, Local, ProductoCompra
 from comanda.compras.estado import Movimiento, reconstruir
 from comanda.compras.fuentes import DIAS_DEMO, FuenteFicticia
 from comanda.compras.propuesta import (
-    borrador,
     cambios_de_proveedor,
     compra,
     por_confirmar,
@@ -200,10 +199,8 @@ def test_otro_proveedor_solo_si_ahorra_y_llega_a_tiempo(local, precio, sale):
     assert cambios_de_proveedor(vacio, proponer(vacio, "Huerta", {"aguacate": "kg"}), {"aguacate": [otro]}) == []
 
 
-def test_textos_de_compra_y_borrador():
+def test_textos_de_compra():
     assert compra(18, "kg", 1000, "kg") == "18 kg"
     assert compra(5, "caja", 15_000, "kg") == "5 cajas de 15 kg"
     assert compra(36, "ud", 125, "kg") == "36 ud de 125 g"
     assert compra(1, "docena", 12_000, "ud") == "1 docena"
-    texto = borrador("Huerta", date(2026, 3, 6), [("AGUACATE HASS", 18, "kg")])
-    assert "viernes 6 de marzo" in texto and "- 18 kg · AGUACATE HASS" in texto

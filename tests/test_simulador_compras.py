@@ -106,6 +106,14 @@ def test_el_conteo_semanal_abarata_el_pedido(resultados):
     assert max(e.dias_sin_confirmar for e in resultados["reglas"].errores) == 7
 
 
+def test_preguntar_que_paso_evita_copiar_a_quien_pide_de_mas():
+    coste = {}
+    for aprender in ("siempre", "preguntando"):
+        parametros = {**cargar_parametros(), "correcciones": {"persona": "de más", "aprender": aprender}}
+        coste[aprender] = costes(simular(cargar_escenario(parametros), "reglas")).total.sum()
+    assert coste["preguntando"] < 0.9 * coste["siempre"]
+
+
 def test_los_pedidos_llegan_al_minimo_del_proveedor(escenario, resultados):
     for r in resultados.values():
         for d in r.diario:

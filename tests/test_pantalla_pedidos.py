@@ -35,15 +35,51 @@ def test_una_linea_por_encima_de_lo_habitual_bloquea_hasta_confirmarla(app):
     assert not boton(app, "Aprobar pedido").disabled
 
 
-def test_aprobar_ensena_el_borrador_y_cambiar_quita_la_aprobacion(app):
+def test_aprobar_ensena_el_mensaje_y_cambiar_quita_la_aprobacion(app):
     n = len([b for b in app.button if b.label == "Aprobar pedido"])
     boton(app, "Aprobar pedido", n - 1).click().run()                  # el obrador, sin líneas altas
     assert not app.exception
     assert "Hogaza masa madre" in app.code[0].value
-    assert any("No se ha enviado nada" in s.value for s in app.success)
+    assert any("no se ha enviado nada" in s.value for s in app.success)
     boton(app, "Cambiar").click().run()
     assert not app.code
     assert len([b for b in app.button if b.label == "Aprobar pedido"]) == n
+
+
+def test_enviar_deja_el_mensaje_en_el_buzon_ficticio_y_ya_no_se_puede_cambiar(app):
+    n = len([b for b in app.button if b.label == "Aprobar pedido"])
+    assert not [b for b in app.button if b.label.startswith("Enviar")]
+    boton(app, "Aprobar pedido", n - 1).click().run()
+    next(t for t in app.text_input if t.label.startswith("Nota")).set_value("Por la puerta de atrás.").run()
+    visto = app.code[0].value
+    assert "Por la puerta de atrás." in visto
+    boton(app, "Enviar (simulado)").click().run()
+    assert not app.exception
+    assert [t.value for t in app.text] == [visto]
+    assert any("No ha salido ningún correo" in s.value for s in app.success)
+    assert not [b for b in app.button if b.label in ("Enviar (simulado)", "Cambiar")]
+
+
+def test_contestar_que_se_acabo_sube_la_propuesta_y_otra_respuesta_no(app):
+    def tomate():
+        return next(n for n in app.number_input if n.label == "Pedir tomate (kg)")
+
+    antes = tomate().value
+    boton(app, "Nada, o las dos").click().run()
+    assert not app.exception and tomate().value == antes
+    assert not [b for b in app.button if b.label == "Se acabó"]
+    boton(app, "Empezar de nuevo").click().run()
+    boton(app, "Se acabó").click().run()
+    assert not app.exception
+    assert any("se propone un 10 % más" in s.value for s in app.success)
+    assert tomate().value > antes
+
+
+def test_al_cambiar_una_cantidad_se_puede_decir_por_que(app):
+    tomate = next(n for n in app.number_input if n.label.startswith("Pedir tomate"))
+    assert not [s for s in app.selectbox if s.label == "Por qué cambias tomate"]
+    tomate.set_value(tomate.value + 3).run()
+    assert next(s for s in app.selectbox if s.label == "Por qué cambias tomate").value is None
 
 
 def test_queda_poco_abre_el_pedido_de_ese_proveedor(app):

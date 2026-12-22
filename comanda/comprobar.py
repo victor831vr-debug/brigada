@@ -223,6 +223,10 @@ def comprobar_base(url: str) -> list[Resultado]:
             out.append(_r(ERROR, "Faltan las tablas de pedidos. En Supabase, SQL Editor: ejecuta "
                                  "comanda/db/migraciones/008_pedidos.sql."))
             return out
+        if not conn.execute("select to_regclass('public.mensaje') as t").fetchone()["t"]:
+            out.append(_r(ERROR, "Faltan las tablas de mensajes. En Supabase, SQL Editor: ejecuta "
+                                 "comanda/db/migraciones/009_mensajes.sql."))
+            return out
         out.append(_r(OK, "El esquema está aplicado."))
 
         sin_rls = [f["tablename"] for f in conn.execute(

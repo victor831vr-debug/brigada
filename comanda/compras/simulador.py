@@ -24,6 +24,7 @@ from comanda.compras.formas import (
     Encargado,
     EncargadoCuidadoso,
     Reglas,
+    ReglasConPersona,
     Repetir,
     Situacion,
     niveles_fijos,
@@ -52,6 +53,7 @@ class Resultado:
     errores: list[ErrorEstimacion] = field(default_factory=list)
     calculos: list[Calculo] = field(default_factory=list)   # solo de la forma «reglas»
     estado: Estado | None = None               # solo si la simulación se paró antes de acabar
+    lineas_cambiadas: float = 0.0              # parte de las líneas que cambió la persona, si la hay
     completados: int = 0                       # pedidos ampliados para llegar al mínimo del proveedor
 
     @property
@@ -142,7 +144,11 @@ def _crear_forma(escenario: Escenario, forma: str, previas: list[Dia]):
     if forma == "encargado cuidadoso":
         return EncargadoCuidadoso(visto, p["margen_cuidadoso"])
     if forma == "reglas":
-        return Reglas(p["variabilidad_diaria"])
+        corrige = p["correcciones"]
+        if corrige["persona"] == "nadie":
+            return Reglas(p["variabilidad_diaria"])
+        return ReglasConPersona(p["variabilidad_diaria"], corrige["persona"], corrige["aprender"],
+                                EncargadoCuidadoso(visto, p["margen_cuidadoso"]))
     if forma == "demanda conocida":
         return DemandaConocida()
     raise ValueError(f"forma de pedir desconocida: {forma}")
@@ -247,4 +253,6 @@ def simular(escenario: Escenario, forma: str, hasta: date | None = None) -> Resu
                     resultado.completados += 1
     resultado.valor_final = almacen.valor()
     resultado.calculos = getattr(quien, "calculos", [])
+    if isinstance(quien, ReglasConPersona):
+        resultado.lineas_cambiadas = quien.cambiadas / quien.lineas
     return resultado
