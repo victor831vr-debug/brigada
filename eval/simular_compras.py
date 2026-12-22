@@ -36,6 +36,8 @@ CONFIRMAR = {
     "conteo semanal y «queda poco»": {"conteo_semanal": True, "queda_poco": True},
 }
 PROPUESTA = list(CONFIRMAR)[-1]
+PERSONAS = {"mira": "Cuenta el almacén y corrige", "de más": "Añade siempre un 20 %"}
+APRENDER = {"nunca": "No se aprende", "siempre": "Se copia la costumbre", "preguntando": "Se pregunta qué pasó"}
 AGENTE = "reglas"
 TECHO = "demanda conocida"
 
@@ -47,9 +49,11 @@ class Medida:
     margen: float | None = None
 
 
-def medir_forma(inicio_serie: date, forma: str, margen: float | None, confirmar: str = PROPUESTA) -> Medida:
+def medir_forma(inicio_serie: date, forma: str, margen: float | None, confirmar: str = PROPUESTA,
+                correcciones: tuple[str, str] = ("nadie", "nunca")) -> Medida:
     parametros = {**cargar_parametros(), "inicio_serie_publica": inicio_serie}
     parametros["confirmaciones"] |= CONFIRMAR[confirmar]
+    parametros["correcciones"] = dict(zip(("persona", "aprender"), correcciones, strict=True))
     if margen is not None:
         parametros[CON_MARGEN[forma]] = margen
     r = simular(cargar_escenario(parametros), forma)
@@ -79,6 +83,19 @@ def medir_confirmaciones() -> dict[str, dict[str, Medida]]:
     salida: dict[str, dict[str, Medida]] = {ano: {} for ano in ANOS}
     for (ano, c), m in zip(casos, medidas, strict=True):
         salida[ano][c] = m
+    return salida
+
+
+def medir_aprendizaje() -> dict[tuple[str, str], dict[str, Medida]]:
+    """Las reglas con una persona que cambia cantidades, según lo que se aprenda de ella."""
+    casos = [(x, y, ano) for x in PERSONAS for y in APRENDER for ano in ANOS]
+    n = len(casos)
+    with ProcessPoolExecutor() as procesos:
+        medidas = list(procesos.map(medir_forma, [ANOS[a] for *_, a in casos], [AGENTE] * n, [None] * n,
+                                    [PROPUESTA] * n, [(x, y) for x, y, _ in casos]))
+    salida: dict[tuple[str, str], dict[str, Medida]] = {}
+    for (x, y, ano), m in zip(casos, medidas, strict=True):
+        salida.setdefault((x, y), {})[ano] = m
     return salida
 
 
@@ -120,6 +137,14 @@ def tabla_confirmaciones(anos: dict[str, dict[str, Medida]]) -> list[str]:
     return tabla(["Qué confirma la persona", *(f"Coste, año {a}" for a in ANOS)], filas)
 
 
+def tabla_aprendizaje(medidas: dict[tuple[str, str], dict[str, Medida]]) -> list[str]:
+    filas = [[PERSONAS[x], APRENDER[y], *(eur(anos[a].costes.total.sum()) for a in ANOS),
+              *(num(100 * anos[a].resultado.lineas_cambiadas, 0) + " %" for a in ANOS)]
+             for (x, y), anos in medidas.items()]
+    return tabla(["Persona", "Qué se hace con sus cambios", *(f"Coste, año {a}" for a in ANOS),
+                  *(f"Líneas cambiadas, año {a}" for a in ANOS)], filas)
+
+
 def tabla_margen(medidas: dict[str, Medida]) -> list[str]:
     partes = (0.25, 0.5, 1.0)
     filas = []
@@ -141,7 +166,8 @@ def lineas_sobre_tope(m: Medida) -> float:
     return sum("pasa_del_tope" in c.avisos for c in pedidas) / len(pedidas)
 
 
-def informe(anos: dict[str, dict[str, Medida]], confirmaciones: dict[str, dict[str, Medida]]) -> str:
+def informe(anos: dict[str, dict[str, Medida]], confirmaciones: dict[str, dict[str, Medida]],
+            aprendizaje: dict[tuple[str, str], dict[str, Medida]]) -> str:
     p = anos["principal"]
     parametros = p[TECHO].resultado.escenario.parametros
     semilla = parametros["semilla"]
@@ -183,6 +209,17 @@ def informe(anos: dict[str, dict[str, Medida]], confirmaciones: dict[str, dict[s
         "",
         f"De las líneas pedidas en el año principal, el {num(100 * lineas_sobre_tope(p[AGENTE]))} % pasa del tope",
         "habitual y pediría una confirmación aparte.",
+        "",
+        "## ¿Conviene aprender de los cambios de la persona?",
+        "",
+        "Una persona simulada cambia cantidades de «reglas». Tras tres cambios seguidos en el mismo sentido se puede",
+        "copiar su costumbre (hasta un 10 % más o menos cada vez) o preguntarle antes si el producto se acabó o se",
+        "tiró, y ajustar solo si encaja.",
+        "",
+        *tabla_aprendizaje(aprendizaje),
+        "Aprender no abarata el pedido por sí solo. Copiar cualquier costumbre sale caro cuando la persona pide de",
+        "más por si acaso. Preguntar evita casi todo ese daño y, con quien mira el almacén, deja menos líneas que",
+        "cambiar.",
         "",
         "## Cuánto se podría ahorrar como mucho",
         "",
@@ -229,7 +266,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sin-guardar", action="store_true")
     args = ap.parse_args()
-    texto = informe(medir(), medir_confirmaciones())
+    texto = informe(medir(), medir_confirmaciones(), medir_aprendizaje())
     print(texto)
     if not args.sin_guardar:
         ruta = RAIZ / "eval" / "resultados" / f"{date.today():%Y-%m-%d}_simulador_compras.md"

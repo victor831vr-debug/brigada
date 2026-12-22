@@ -39,6 +39,7 @@ class Datos:
     antes_de_llegar: int = 0         # lo que se gastará desde ahora hasta que llegue la entrega
     variabilidad: float = 0.3        # cuánto se desvía un día de lo previsto
     pedidos_por_dia: Sequence[float] = ()   # cantidad por día cubierto de los pedidos anteriores
+    ajuste: float = 1.0              # el que aceptó la persona: 1,1 = llegar a un 10 % más
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,8 @@ class Calculo:
     cobertura: float                 # qué parte de los casos cubre el colchón
     faltaran: int                    # lo que quedará sin cubrir aunque se pida
     tope: int | None                 # máximo sin confirmar aparte
+    al_llegar: int = 0               # lo que quedará de lo que hay cuando llegue la entrega
+    por_ajuste: int = 0              # lo que suma o resta el ajuste aceptado
     avisos: tuple[str, ...] = field(default=())
 
 
@@ -86,12 +89,15 @@ def calcular(d: Datos) -> Calculo:
     extra = colchon(nivel, d.variabilidad, consumos, d.gasto_diario,
                     min(d.dias_sin_confirmar, d.vida_util))     # lo que ya habría caducado no despista
 
+    por_ajuste = round((d.ajuste - 1) * (sum(consumos) + extra))
+    margen = max(extra + por_ajuste, -consumos[-1])
+
     hay = sum(c for _, c in d.lotes) + d.en_camino
     lotes = _gastar_antes(d.lotes, d.antes_de_llegar)
     if d.en_camino:
         lotes.append([d.vida_util, d.en_camino])
     al_llegar = sum(c for _, c in lotes)
-    falta, util = _repartir(lotes, consumos, extra)
+    falta, util = _repartir(lotes, consumos, margen)
 
     formatos = ceil(falta / d.formato)
     caben = max(0, d.maximo - al_llegar) // d.formato
@@ -108,7 +114,7 @@ def calcular(d: Datos) -> Calculo:
     if cantidad > limite:
         avisos.append("pasa_del_tope")
     return Calculo(formatos, cantidad, round(formatos * d.precio_formato, 2), hay, al_llegar - util,
-                   sum(d.consumos), extra, nivel, faltaran, limite, tuple(avisos))
+                   sum(d.consumos), extra, nivel, faltaran, limite, al_llegar, por_ajuste, tuple(avisos))
 
 
 def _gastar_antes(lotes: Sequence[tuple[int, int]], cantidad: int) -> list[list[int]]:

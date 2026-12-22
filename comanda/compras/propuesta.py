@@ -105,6 +105,8 @@ def motivo(c: Calculo, unidad: str, entrega: Entrega, siguiente: Entrega, dura: 
     tramo = f"el {dia_corto(entrega.real)}" if ultimo == entrega.real else \
         f"del {dia_corto(entrega.real)} al {dia_corto(ultimo)}"
     frases = [f"Hay {q(c.hay)}. Se gastarán {q(c.gastara)} {tramo}, más {q(c.colchon)} de colchón."]
+    if c.por_ajuste:
+        frases.append(f"Con el ajuste que aceptaste, {q(abs(c.por_ajuste))} {'más' if c.por_ajuste > 0 else 'menos'}.")
     if c.caduca >= 0.1 * c.hay and c.caduca > 0:
         frases.append(f"De lo que hay, {q(c.caduca)} no llegarán a usarse a tiempo.")
     if "no_cabe" in c.avisos:
@@ -180,10 +182,3 @@ def por_confirmar(estado: Estado, propuestas: Sequence[Propuesta], maximo: int =
             if diferencia or viejo:
                 dudosos.append((-diferencia, not viejo, linea.producto))
     return [p for _, _, p in sorted(dudosos)[:maximo]]
-
-
-def borrador(proveedor: str, entrega: date, lineas: Sequence[tuple[str, int, str]]) -> str:
-    """Texto de plantilla para el proveedor: (nombre en sus documentos, cantidad, unidad de compra)."""
-    filas = "\n".join(f"- {n} {unidad} · {nombre}" for nombre, n, unidad in lineas)
-    return (f"Hola, {proveedor}:\n\nPara la entrega del {dia_largo(entrega)} necesitamos:\n\n{filas}\n\n"
-            "¿Nos confirmáis que os llega bien?\n\nGracias.")

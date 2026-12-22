@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from psycopg.types.json import Jsonb
 
+from comanda.compras.aprender import Decision, Sugerencia, sugerir
 from comanda.compras.escenario import DIAS_SEMANA, UN_DIA, Calendario, Local, ProductoCompra, cargar_parametros
 from comanda.compras.estado import Estado, Movimiento, reconstruir
-from comanda.compras.fuentes import Conteo, PedidoGuardado, Referencia
+from comanda.compras.fuentes import Conteo, PedidoGuardado, Referencia, decisiones
+from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, redactar
 from comanda.compras.propuesta import Propuesta
 
 SEMANAS_DE_HISTORIA = 26
 DIAS_PARA_APRENDER = 28
+ESTADOS = {"aprobado": "aprobado", "correo_aprobado": "mensaje_aprobado", "enviado": "enviado",
+           "recibido": "enviado", "cancelado": "descartado"}
 COBERTURA_SIN_MARGEN = 9.0      # sin margen conocido, faltar cuesta 9 veces el producto: se cubre el 90 %
 
 
@@ -85,6 +90,13 @@ class FuenteReal:
         local = Local(productos, proveedores, _calendario(self.conn, p["pesos"]), coste, horizonte)
         self.estado = reconstruir(local, movimientos, self.hoy, p["variabilidad_diaria"],
                                   _en_camino(self.conn, self.hoy))
+        self._contestadas = {}
+        for r in self.conn.execute(
+                "select distinct on (a.producto_id) p.nombre, a.factor::float, a.hasta_decision "
+                "from ajuste_producto a join producto p on p.id = a.producto_id "
+                "order by a.producto_id, a.id desc").fetchall():
+            self.estado.ajustes[r["nombre"]] = r["factor"]
+            self._contestadas[r["nombre"]] = r["hasta_decision"]
 
     def referencia(self, producto: str, proveedor: str) -> Referencia:
         return self._referencias[producto, proveedor]
@@ -100,13 +112,20 @@ class FuenteReal:
             (self._prov_ids[proveedor], entrega)).fetchone()
         if r is None or (r["estado"] == "cancelado" and r["decision"] != "rechazado"):
             return None
-        lineas = {x["nombre"]: int(x["cantidad"]) for x in self.conn.execute(
-            "select p.nombre, l.cantidad from pedido_linea l join producto p on p.id = l.producto_id "
-            "where l.pedido_id = %s order by l.id", (r["id"],)).fetchall()}
-        estado = "descartado" if r["estado"] == "cancelado" else "aprobado"
-        return PedidoGuardado(r["id"], estado, lineas, float(r["importe_estimado"] or 0))
+        lineas = self.conn.execute(
+            "select p.nombre, pp.nombre_en_documento as alias, l.cantidad, l.unidad_compra from pedido_linea l "
+            "join producto p on p.id = l.producto_id "
+            "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
+            "where l.pedido_id = %s order by l.id", (r["id"],)).fetchall()
+        m = self.conn.execute("select destinatario, asunto, cuerpo, nota from mensaje "
+                              "where pedido_id = %s and estado <> 'anulado'", (r["id"],)).fetchone()
+        return PedidoGuardado(
+            r["id"], proveedor, entrega, ESTADOS[r["estado"]], {x["nombre"]: int(x["cantidad"]) for x in lineas},
+            float(r["importe_estimado"] or 0),
+            tuple((x["alias"], int(x["cantidad"]), x["unidad_compra"]) for x in lineas), Mensaje(**m) if m else None)
 
-    def aprobar(self, estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int]) -> int:
+    def aprobar(self, estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int],
+                motivos: Mapping[str, str] | None = None) -> int:
         """Guarda el pedido como aprobado, con lo que se propuso y lo que decidió la persona.
 
         Si ya hay uno vivo para esa entrega lo devuelve sin tocarlo: pulsar dos veces no lo duplica.
@@ -132,8 +151,15 @@ class FuenteReal:
                 (fila["id"], self._ids[p], n, self.referencia(p, propuesta.proveedor).unidad_compra,
                  productos[p].precio_formato, self._alias[p, propuesta.proveedor], todas[p].formatos,
                  todas[p].motivo))
+        for d in decisiones(estado, propuesta, formatos, motivos or {}):
+            self.conn.execute(
+                "insert into pedido_decision (pedido_id, producto_id, propuesta, decidida, formato, al_llegar, motivo) "
+                "values (%s, %s, %s, %s, %s, %s, %s)",
+                (fila["id"], self._ids[d.producto], d.propuesta, d.decidida, d.formato / 1000, d.al_llegar / 1000,
+                 d.motivo))
         propuesto = {x.producto: x.formatos for x in propuesta.lineas}
-        self._decidir(fila["id"], "aprobado" if lineas == propuesto else "editado", propuesta, {"lineas": lineas})
+        self._decidir(fila["id"], "aprobado" if lineas == propuesto else "editado", propuesta,
+                      {"lineas": lineas, "huella": self._huella(fila["id"])})
         self.recargar()
         return fila["id"]
 
@@ -145,12 +171,102 @@ class FuenteReal:
         self._decidir(fila["id"], "rechazado", propuesta, {"motivo": motivo.strip()})
 
     def anular(self, pedido_id: int) -> None:
-        """Quita la aprobación (o el descarte) para volver a proponer. Lo decidido antes queda anotado."""
-        self.conn.execute("update pedido set estado = 'cancelado' where id = %s and estado in "
-                          "('propuesto', 'aprobado', 'cancelado')", (pedido_id,))
+        """Quita las aprobaciones (o el descarte) para volver a proponer. Lo decidido antes queda anotado."""
+        if self._estado(pedido_id) in ("enviado", "recibido"):
+            raise EnvioNoPermitido("Ya se ha enviado: no se puede quitar la aprobación.")
+        self.conn.execute("update pedido set estado = 'cancelado' where id = %s", (pedido_id,))
+        self.conn.execute(
+            "update aprobacion set decision = decision || '{\"anulada\": true}'::jsonb where tipo = 'correo' "
+            "and entidad_id in (select id from mensaje where pedido_id = %s)", (pedido_id,))
+        self.conn.execute("update mensaje set estado = 'anulado' where pedido_id = %s and estado = 'aprobado'",
+                          (pedido_id,))
         self.conn.execute(
             "update aprobacion set estado = 'editado', decision = coalesce(decision, '{}'::jsonb) || "
             "'{\"anulada\": true}'::jsonb where tipo = 'pedido' and entidad_id = %s", (pedido_id,))
+        self.recargar()
+
+    def _estado(self, pedido_id: int) -> str:
+        """El estado del pedido, bloqueado hasta acabar: dos pulsaciones a la vez van en fila."""
+        r = self.conn.execute("select estado from pedido where id = %s for update", (pedido_id,)).fetchone()
+        if r is None:
+            raise EnvioNoPermitido("Ese pedido no existe.")
+        return r["estado"]
+
+    def _huella(self, pedido_id: int) -> str:
+        return self.conn.execute("select huella_pedido(%s) as h", (pedido_id,)).fetchone()["h"]
+
+    def redactar(self, pedido: PedidoGuardado, nota: str = "") -> Mensaje:
+        correo = self.conn.execute("select email_pedidos from proveedor where nombre = %s",
+                                   (pedido.proveedor,)).fetchone()["email_pedidos"]
+        return redactar(pedido.proveedor, correo, pedido.entrega, pedido.filas, nota)
+
+    def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None:
+        """La segunda aprobación. Solo vale para el texto exacto que la persona tenía delante."""
+        estado = self._estado(pedido_id)
+        if estado in ("correo_aprobado", "enviado"):
+            return
+        if estado != "aprobado":
+            raise EnvioNoPermitido("Falta aprobar el pedido.")
+        r = self.conn.execute(
+            "select pr.nombre, pe.fecha_entrega_prevista as entrega, a.decision ->> 'huella' as huella from pedido pe "
+            "join proveedor pr on pr.id = pe.proveedor_id "
+            "join aprobacion a on a.tipo = 'pedido' and a.entidad_id = pe.id where pe.id = %s", (pedido_id,)).fetchone()
+        huella = self._huella(pedido_id)
+        if r["huella"] != huella:
+            raise EnvioNoPermitido("El pedido ha cambiado después de aprobarlo. Pulsa «Cambiar» y apruébalo otra vez.")
+        if visto != self.redactar(self.pedido(r["nombre"], r["entrega"]), visto.nota):
+            raise EnvioNoPermitido("El mensaje ha cambiado desde que lo viste. Vuelve a leerlo.")
+        mensaje_id = self.conn.execute(
+            "insert into mensaje (pedido_id, destinatario, asunto, cuerpo, nota, canal) "
+            "values (%s, %s, %s, %s, %s, 'manual') returning id",
+            (pedido_id, visto.destinatario, visto.asunto, visto.cuerpo, visto.nota)).fetchone()["id"]
+        contenido = {"destinatario": visto.destinatario, "asunto": visto.asunto, "cuerpo": visto.cuerpo}
+        self.conn.execute(
+            "insert into aprobacion (tipo, entidad_id, estado, propuesta, decision, decidido_en) "
+            "values ('correo', %s, 'aprobado', %s, %s, now())",
+            (mensaje_id, Jsonb(contenido), Jsonb({**contenido, "huella": huella})))
+        self.conn.execute("update pedido set estado = 'correo_aprobado' where id = %s", (pedido_id,))
+
+    def marcar_enviado(self, pedido_id: int) -> None:
+        """Anota que la persona lo ha enviado por su cuenta. La base comprueba otra vez las dos aprobaciones."""
+        estado = self._estado(pedido_id)
+        if estado == "enviado":
+            return
+        if estado != "correo_aprobado":
+            raise EnvioNoPermitido("Falta aprobar el mensaje.")
+        self.conn.execute("update mensaje set estado = 'enviado', enviado_en = now() "
+                          "where pedido_id = %s and estado = 'aprobado'", (pedido_id,))
+        self.conn.execute("update pedido set estado = 'enviado' where id = %s", (pedido_id,))
+
+    def enviados(self, maximo: int = 30) -> list[Enviado]:
+        return [Enviado(r["nombre"], r["entrega"], Mensaje(r["destinatario"], r["asunto"], r["cuerpo"], r["nota"]),
+                        r["canal"], r["enviado_en"]) for r in self.conn.execute(
+            "select m.*, pr.nombre, pe.fecha_entrega_prevista as entrega from mensaje m "
+            "join pedido pe on pe.id = m.pedido_id join proveedor pr on pr.id = pe.proveedor_id "
+            "where m.estado = 'enviado' order by m.enviado_en desc limit %s", (maximo,)).fetchall()]
+
+    def sugerencias(self) -> dict[str, Sugerencia]:
+        por_producto: dict[str, list[Decision]] = {}
+        for r in self.conn.execute(
+                "select d.*, p.nombre from pedido_decision d join producto p on p.id = d.producto_id "
+                "join pedido pe on pe.id = d.pedido_id where pe.estado <> 'cancelado' order by d.id").fetchall():
+            if r["nombre"] in self.estado.local.productos and r["id"] > self._contestadas.get(r["nombre"], 0):
+                por_producto.setdefault(r["nombre"], []).append(
+                    Decision(r["nombre"], r["propuesta"], r["decidida"], round(r["formato"] * 1000),
+                             round(r["al_llegar"] * 1000), r["motivo"], r["id"]))
+        return {p: s for p, ds in por_producto.items() if (s := sugerir(ds, self.estado.ajustes.get(p, 1.0)))}
+
+    def responder(self, sugerencia: Sugerencia, respuesta: str) -> float:
+        factor = sugerencia.tras(respuesta)
+        self._guardar_ajuste(sugerencia.producto, factor, respuesta, sugerencia.decisiones[-1].id)
+        return factor
+
+    def quitar_ajuste(self, producto: str) -> None:
+        self._guardar_ajuste(producto, 1.0, "quitado", self._contestadas.get(producto, 0))
+
+    def _guardar_ajuste(self, producto: str, factor: float, respuesta: str, hasta: int) -> None:
+        self.conn.execute("insert into ajuste_producto (producto_id, factor, respuesta, hasta_decision) "
+                          "values (%s, %s, %s, %s)", (self._ids[producto], factor, respuesta, hasta))
         self.recargar()
 
     def _decidir(self, pedido_id: int, estado: str, propuesta: Propuesta, decision: dict) -> None:
@@ -246,15 +362,19 @@ def guardar_ficha_producto(conn, producto_id: int, *, vida_util_dias: int | None
 
 
 def fichas_proveedor(conn) -> list[dict]:
-    return conn.execute("select id, nombre, dias_reparto, pedido_minimo::float from proveedor "
+    return conn.execute("select id, nombre, dias_reparto, pedido_minimo::float, email_pedidos from proveedor "
                         "order by nombre").fetchall()
 
 
-def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str], pedido_minimo: float) -> None:
+def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str], pedido_minimo: float,
+                            email_pedidos: str | None) -> None:
     if raros := set(dias_reparto) - set(DIAS_SEMANA):
         raise ValueError(f"Día de reparto desconocido: {', '.join(sorted(raros))}")
-    conn.execute("update proveedor set dias_reparto = %s, pedido_minimo = %s where id = %s",
-                 ([d for d in DIAS_SEMANA if d in dias_reparto], pedido_minimo, proveedor_id))
+    correo = (email_pedidos or "").strip() or None
+    if correo and not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", correo):
+        raise ValueError(f"«{correo}» no parece un correo. Escribe solo uno.")
+    conn.execute("update proveedor set dias_reparto = %s, pedido_minimo = %s, email_pedidos = %s where id = %s",
+                 ([d for d in DIAS_SEMANA if d in dias_reparto], pedido_minimo, correo, proveedor_id))
 
 
 def dias_especiales(conn, desde: date) -> list[dict]:

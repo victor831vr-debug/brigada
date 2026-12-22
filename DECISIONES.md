@@ -333,3 +333,47 @@ Alternativas: descontar las ventas del TPV y registrar mermas (es el control de 
 Consecuencias: en el simulador, el conteo semanal baja el coste entre un 19 % y un 25 % frente a las preguntas
 de cada noche. Sin ninguna corrección, el resultado depende del año: en uno de los dos medidos, el cálculo sale
 peor que el encargado de nivel fijo. El aviso de «queda poco» añade entre un 2 % y un 5 %.
+
+## 022 · El mensaje al proveedor y la segunda aprobación
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: aprobar cantidades y escribir a un proveedor son dos decisiones distintas. Un error en la segunda
+llega a otra empresa y no se puede deshacer.
+
+Decisión:
+- El mensaje es una plantilla. Las líneas salen del pedido aprobado y la dirección, de la ficha del proveedor. La
+  persona solo puede añadir una nota.
+- La segunda aprobación vale para el texto exacto que se vio. Si cambia una línea, la dirección o el texto, hay
+  que aprobar otra vez. Pulsar «Cambiar» anula las dos.
+- La base de datos vuelve a comprobar las dos aprobaciones antes de marcar algo como enviado, y no deja cambiar
+  lo enviado. Un fallo de la pantalla no basta para saltárselas.
+- No hay código que envíe correos. En la demo el mensaje va a un buzón ficticio. Con datos propios lo envía la
+  persona y después lo anota.
+
+Alternativas: un cuadro de texto libre (el mensaje podría decir otra cosa que lo aprobado); conectar el correo ya
+(pide otro permiso de Google y no hace falta para la demo).
+
+Consecuencias: con datos propios, la aplicación no puede saber si el mensaje salió de verdad.
+
+## 023 · Qué se aprende cuando la persona cambia una cantidad
+
+Fecha: 2026-12-22 · Estado: aceptada la idea; los detalles, propuesta
+
+Contexto: quien corrige una propuesta sabe algo que el cálculo no sabe, o tiene una costumbre. Hay que
+distinguir las dos cosas.
+
+Decisión:
+- Cada línea aprobada guarda lo propuesto, lo decidido y un motivo opcional.
+- Tras tres pedidos seguidos cambiados en el mismo sentido, y al menos un 5 %, se pregunta qué pasó: si se acabó,
+  si se tiró, o ninguna o las dos.
+- Solo hay ajuste si encaja: pedir más porque se acabó, o pedir menos porque se tiró. Mueve un 10 % como mucho cada
+  vez y nunca pasa de un 30 % en total. Se puede quitar en Fichas.
+- «Solo esta vez» y «No hay lo que pone aquí» no enseñan nada.
+- No se entrena ningún modelo.
+
+Alternativas: copiar la costumbre sin preguntar. En el simulador, con una persona que añade siempre un 20 %, el
+coste sube un 37 % en un año y un 35 % en el otro. Preguntando sube un 3 % y un 4 %.
+
+Consecuencias: aprender no abarata el pedido por sí solo. Con una persona que mira el almacén, el coste sube un 5 %
+un año y baja un 7 % el otro, y las líneas que cambia bajan del 48 % al 34 % y del 51 % al 42 %.

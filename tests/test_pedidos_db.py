@@ -1,6 +1,7 @@
 """Pedidos y existencias contra un Postgres real. Se salta sin COMANDA_TEST_DATABASE_URL (borra la base)."""
 
 import os
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pytest
 from psycopg.rows import dict_row
 
 from comanda.compras import repositorio as repo
+from comanda.compras.mensaje import EnvioNoPermitido
 from comanda.compras.propuesta import proponer
 from comanda.db.semilla import generar_sql
 
@@ -56,8 +58,13 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
         c.execute("alter table producto drop vida_util_dias, drop maximo_almacen, drop consumo_semana, "
                   "drop coste_de_faltar")
         c.execute("alter table pedido_linea drop producto_proveedor_id, drop cantidad_propuesta, drop motivo")
+        c.execute("drop table mensaje, pedido_decision, ajuste_producto; "
+                  "drop trigger pedido_enviado_con_mensaje on pedido; "
+                  "drop function exigir_dos_aprobaciones, exigir_mensaje_enviado, huella_pedido")
         for _ in range(2):
-            c.execute((DB / "migraciones" / "008_pedidos.sql").read_text(encoding="utf-8"))
+            for m in ("008_pedidos.sql", "009_mensajes.sql"):
+                c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
+        assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes
 
 
@@ -132,8 +139,150 @@ def test_festivos_y_fichas(conn, fuente):
     repo.borrar_dia_especial(conn, lunes)
     assert repo.dias_especiales(conn, date(2000, 1, 1)) == []
     huerta = next(r for r in repo.fichas_proveedor(conn) if r["nombre"] == HUERTA)
-    repo.guardar_ficha_proveedor(conn, huerta["id"], ["viernes", "lunes"], 40)
+    repo.guardar_ficha_proveedor(conn, huerta["id"], ["viernes", "lunes"], 40, "pedidos@huerta.example")
     fuente.recargar()
     assert fuente.estado.local.proveedores[HUERTA].dias_reparto == ("lunes", "viernes")
     with pytest.raises(ValueError):
-        repo.guardar_ficha_proveedor(conn, huerta["id"], ["lunez"], 0)
+        repo.guardar_ficha_proveedor(conn, huerta["id"], ["lunez"], 0, None)
+    for malo in ("sin arroba", "a@b.example, c@d.example", "a@b.example\nBcc: c@d.example"):
+        with pytest.raises(ValueError):
+            repo.guardar_ficha_proveedor(conn, huerta["id"], ["lunes"], 0, malo)
+
+
+# --- Las dos aprobaciones ----------------------------------------------------------------------
+
+def _aprobado(f):
+    p = _propuesta(f)
+    pid = f.aprobar(f.estado, p, {"aguacate": p.lineas[0].formatos})
+    return pid, f.pedido(HUERTA, p.entrega.real)
+
+
+def _con_mensaje(f):
+    pid, pedido = _aprobado(f)
+    f.aprobar_mensaje(pid, f.redactar(pedido, "Por la puerta de atrás."))
+    return pid, f.pedido(HUERTA, pedido.entrega)
+
+
+def test_con_las_dos_aprobaciones_se_marca_enviado_una_sola_vez(conn, fuente):
+    pid, pedido = _con_mensaje(fuente)
+    assert pedido.estado == "mensaje_aprobado" and "Por la puerta de atrás." in pedido.mensaje.cuerpo
+    assert fuente.enviados() == []
+    for _ in range(2):
+        fuente.marcar_enviado(pid)
+    assert [(e.proveedor, e.mensaje, e.canal) for e in fuente.enviados()] == [(HUERTA, pedido.mensaje, "manual")]
+    assert fuente.pedido(HUERTA, pedido.entrega).estado == "enviado"
+    fuente.aprobar_mensaje(pid, pedido.mensaje)
+    assert conn.execute("select count(*) as n from mensaje").fetchone()["n"] == 1
+    with pytest.raises(EnvioNoPermitido):
+        fuente.anular(pid)
+
+
+def test_sin_la_segunda_aprobacion_no_se_envia(fuente):
+    pid, _ = _aprobado(fuente)
+    with pytest.raises(EnvioNoPermitido):
+        fuente.marcar_enviado(pid)
+
+
+def test_sin_la_primera_no_se_aprueba_el_mensaje(fuente):
+    pid, pedido = _aprobado(fuente)
+    visto = fuente.redactar(pedido)
+    fuente.anular(pid)
+    with pytest.raises(EnvioNoPermitido):
+        fuente.aprobar_mensaje(pid, visto)
+
+
+def test_cambiar_despues_del_mensaje_anula_las_dos(conn, fuente):
+    pid, pedido = _con_mensaje(fuente)
+    fuente.anular(pid)
+    with pytest.raises(EnvioNoPermitido):
+        fuente.marcar_enviado(pid)
+    assert conn.execute("select estado from mensaje").fetchone()["estado"] == "anulado"
+    otro, nuevo = _con_mensaje(fuente)
+    assert otro != pid and nuevo.estado == "mensaje_aprobado"
+
+
+def test_solo_vale_el_texto_que_se_vio(conn, fuente):
+    pid, pedido = _aprobado(fuente)
+    visto = fuente.redactar(pedido)
+    with pytest.raises(EnvioNoPermitido):
+        fuente.aprobar_mensaje(pid, replace(visto, cuerpo=visto.cuerpo.replace("kg", "cajas")))
+    conn.execute("update proveedor set email_pedidos = 'otro@sitio.example' where nombre = %s", (HUERTA,))
+    with pytest.raises(EnvioNoPermitido):
+        fuente.aprobar_mensaje(pid, visto)
+
+
+def test_si_cambia_una_linea_despues_de_aprobar_hay_que_aprobar_otra_vez(conn, fuente):
+    pid, pedido = _aprobado(fuente)
+    conn.execute("update pedido_linea set cantidad = cantidad * 10")
+    with pytest.raises(EnvioNoPermitido):
+        fuente.aprobar_mensaje(pid, fuente.redactar(fuente.pedido(HUERTA, pedido.entrega)))
+
+
+@pytest.mark.parametrize("trampa", [
+    "update pedido set estado = 'enviado'",
+    "update mensaje set cuerpo = 'otra cosa', estado = 'enviado'",
+    "update mensaje set destinatario = 'otro@sitio.example', estado = 'enviado'",
+    "update pedido_linea set cantidad = 99; update mensaje set estado = 'enviado'",
+    "delete from aprobacion where tipo = 'pedido'; update mensaje set estado = 'enviado'",
+    "delete from aprobacion where tipo = 'correo'; update mensaje set estado = 'enviado'",
+    "update aprobacion set decision = null; update mensaje set estado = 'enviado'",
+])
+def test_la_base_tampoco_deja_saltarse_una_aprobacion(conn, fuente, trampa):
+    _con_mensaje(fuente)
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute(trampa)
+
+
+def test_lo_enviado_no_se_cambia(conn, fuente):
+    pid, _ = _con_mensaje(fuente)
+    fuente.marcar_enviado(pid)
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute("update mensaje set cuerpo = 'otra cosa'")
+
+
+# --- Aprender de los cambios -------------------------------------------------------------------
+
+def _tres_semanas_pidiendo_mas(conn, fuente, motivo=None):
+    propuestos = []
+    for _ in range(3):
+        fuente.confirmar({"aguacate": 3000}, "correccion")
+        p = _propuesta(fuente)
+        propuestos.append(p.lineas[0].formatos)
+        fuente.aprobar(fuente.estado, p, {"aguacate": p.lineas[0].formatos + 4}, {"aguacate": motivo} if motivo else {})
+        fuente.hoy += timedelta(days=7)
+        fuente.recargar()
+    fuente.confirmar({"aguacate": 3000}, "correccion")
+    return propuestos
+
+
+def test_cada_cambio_guarda_lo_propuesto_lo_decidido_y_el_motivo(conn, fuente):
+    p = _propuesta(fuente)
+    fuente.aprobar(fuente.estado, p, {"aguacate": p.lineas[0].formatos + 2}, {"aguacate": "puntual"})
+    d = conn.execute("select * from pedido_decision").fetchone()
+    assert (d["decidida"] - d["propuesta"], d["motivo"]) == (2, "puntual")
+
+
+def test_tres_cambios_seguidos_preguntan_y_la_respuesta_decide(conn, fuente):
+    _tres_semanas_pidiendo_mas(conn, fuente)
+    antes = _propuesta(fuente).lineas[0]
+    s = fuente.sugerencias()["aguacate"]
+    assert s.sube and fuente.estado.ajustes == {}
+    assert fuente.responder(s, "se_acabo") == s.factor > 1
+    assert fuente.sugerencias() == {}
+    despues = _propuesta(fuente).lineas[0]
+    assert despues.calculo.por_ajuste > 0 and "ajuste que aceptaste" in despues.motivo
+    assert despues.formatos >= antes.formatos
+    fuente.quitar_ajuste("aguacate")
+    assert fuente.sugerencias() == {} and _propuesta(fuente).lineas[0].formatos == antes.formatos
+
+
+def test_si_no_se_acabo_no_se_aprende_nada_ni_se_repite_la_pregunta(conn, fuente):
+    _tres_semanas_pidiendo_mas(conn, fuente)
+    assert fuente.responder(fuente.sugerencias()["aguacate"], "otra") == 1.0
+    fuente.recargar()
+    assert fuente.sugerencias() == {} and fuente.estado.ajustes == {"aguacate": 1.0}
+
+
+def test_los_cambios_puntuales_no_ensenan(conn, fuente):
+    _tres_semanas_pidiendo_mas(conn, fuente, "puntual")
+    assert fuente.sugerencias() == {}

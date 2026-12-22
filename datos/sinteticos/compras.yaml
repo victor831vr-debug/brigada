@@ -36,6 +36,11 @@ confirmaciones:
   queda_poco: true                # avisar cuando queda menos de un día y la estimación no lo sabe
   probabilidad_queda_poco: 0.7
 
+# Persona simulada que cambia las cantidades de «reglas». Solo se usa para medir si conviene aprender de ella.
+correcciones:
+  persona: nadie                  # nadie | mira | de más
+  aprender: nunca                 # nunca | siempre | preguntando
+
 # Cuánto se desvía un día de lo previsto. Fija el colchón del cálculo del pedido.
 variabilidad_diaria: 0.3
 

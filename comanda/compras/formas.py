@@ -8,11 +8,13 @@ tendría.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from math import ceil
 
+from comanda.compras.aprender import Decision, sugerir
 from comanda.compras.calculo import Calculo, calcular
 from comanda.compras.escenario import DIAS_SEMANA, UN_DIA, Entrega, Escenario
 from comanda.compras.estado import Estado
@@ -148,14 +150,63 @@ class Reglas:
         self.variabilidad = variabilidad
         self.calculos: list[Calculo] = []
 
+    def calcular(self, s: Situacion, ajustes: Mapping[str, float]) -> dict[str, Calculo]:
+        estado = Estado(s.escenario, s.hoy, s.estimada, s.consumo, s.por_dia, self.variabilidad, ajustes=ajustes)
+        hechos = {p: calcular(estado.datos(p, s.entrega, s.siguiente)) for p in s.productos}
+        self.calculos += hechos.values()
+        return hechos
+
     def pedir(self, s: Situacion) -> dict[str, int]:
-        estado = Estado(s.escenario, s.hoy, s.estimada, s.consumo, s.por_dia, self.variabilidad)
+        return {p: c.formatos for p, c in self.calcular(s, {}).items()}
+
+
+class ReglasConPersona(Reglas):
+    """El cálculo propone y una persona cambia cantidades. Sirve para medir qué pasa al aprender de ella.
+
+    Quien mira el almacén es la persona, no el cálculo: por eso esta forma tiene ese permiso.
+    - «mira»: cuenta lo que hay y cambia lo que se aparta más de un 20 % de lo que pediría un encargado cuidadoso.
+    - «de más»: añade siempre un 20 %, por si acaso.
+    Aprender: «nunca», «siempre» (cualquier costumbre se copia) o «preguntando» (solo si se acabó o se tiró).
+    """
+
+    nombre = "reglas con persona"
+    permisos = frozenset({"existencia_real"})
+
+    def __init__(self, variabilidad: float, persona: str, aprender: str, cuidadoso: EncargadoCuidadoso):
+        super().__init__(variabilidad)
+        self.persona, self.aprender, self.cuidadoso = persona, aprender, cuidadoso
+        self.ajustes: dict[str, float] = {}
+        self.decisiones: dict[str, list[tuple[date, Decision]]] = defaultdict(list)
+        self.lineas = self.cambiadas = 0
+
+    def pedir(self, s: Situacion) -> dict[str, int]:
+        cuidadoso = self.cuidadoso.pedir(s)
         pedido = {}
-        for p in s.productos:
-            c = calcular(estado.datos(p, s.entrega, s.siguiente))
-            self.calculos.append(c)
+        for p, c in self.calcular(s, self.ajustes).items():
+            formato = s.escenario.productos[p].formato
             pedido[p] = c.formatos
+            if self.persona == "de más":
+                pedido[p] = ceil(1.2 * c.formatos)
+            elif abs(cuidadoso[p] - c.formatos) * formato > 0.2 * (c.al_llegar + c.cantidad):
+                pedido[p] = cuidadoso[p]
+            if c.formatos or pedido[p]:
+                self.lineas += 1
+                self.cambiadas += pedido[p] != c.formatos
+                self.decisiones[p].append((s.hoy, Decision(p, c.formatos, pedido[p], formato, c.al_llegar)))
+            if self.aprender != "nunca":
+                self._aprender(p, s.diario)
         return pedido
+
+    def _aprender(self, p: str, diario: list[Dia]) -> None:
+        sugerencia = sugerir([d for _, d in self.decisiones[p]], self.ajustes.get(p, 1.0))
+        if sugerencia is None:
+            return
+        desde = self.decisiones[p][-len(sugerencia.decisiones)][0]
+        periodo = [d for d in diario if d.fecha >= desde]
+        se_acabo, se_tiro = any(p in d.agotados for d in periodo), any(p in d.tirado for d in periodo)
+        respuesta = "otra" if se_acabo == se_tiro else "se_acabo" if se_acabo else "se_tiro"
+        self.ajustes[p] = sugerencia.factor if self.aprender == "siempre" else sugerencia.tras(respuesta)
+        self.decisiones[p] = []
 
 
 class DemandaConocida:
