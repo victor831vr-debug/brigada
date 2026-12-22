@@ -274,7 +274,6 @@ def comprobar_drive(env: dict[str, str], url: str) -> list[Resultado]:
 
 # --------------------------------------------------------------------------- informe saneado
 
-RAMA_DIAGNOSTICO = "diagnostico"
 RUTA_INFORME = Path("diagnostico") / "ultima.txt"
 
 
@@ -310,7 +309,7 @@ def valores_secretos(env: dict[str, str]) -> set[str]:
     return secretos
 
 
-def informe_publico(secciones: list[tuple[str, list[Resultado]]], env: dict[str, str], hay_error: bool,
+def informe_saneado(secciones: list[tuple[str, list[Resultado]]], env: dict[str, str], hay_error: bool,
                     version: str = "") -> str:
     """Texto del informe, sin ningún dato de la configuración. Falla si detecta un secreto."""
     ahora = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -329,38 +328,11 @@ def informe_publico(secciones: list[tuple[str, list[Resultado]]], env: dict[str,
     return texto
 
 
-def _git(args: list[str], cwd: Path, entrada: str | None = None, env: dict[str, str] | None = None) -> str:
-    r = subprocess.run(["git", *args], cwd=cwd, input=entrada, capture_output=True, text=True, env=env,
-                       check=False)
+def _git(args: list[str], cwd: Path) -> str:
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
     if r.returncode != 0:
         raise RuntimeError(f"git {args[0]} falló: {r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ''}")
     return r.stdout.strip()
-
-
-def subir_informe(texto: str, repo: Path, remoto: str = "origin") -> str:
-    """Sube el informe a la rama `diagnostico` sin tocar la rama actual, el índice ni el árbol de trabajo.
-
-    Construye el commit con comandos de bajo nivel de git: la rama solo contiene diagnostico/ultima.txt
-    y cada ejecución añade un commit encima del anterior.
-    """
-    ident = {**os.environ, "GIT_AUTHOR_NAME": "comanda-diagnostico", "GIT_COMMITTER_NAME": "comanda-diagnostico",
-             "GIT_AUTHOR_EMAIL": "diagnostico@users.noreply.github.com",
-             "GIT_COMMITTER_EMAIL": "diagnostico@users.noreply.github.com"}
-    padre = None
-    try:
-        _git(["fetch", "--quiet", remoto, RAMA_DIAGNOSTICO], repo)
-        padre = _git(["rev-parse", "FETCH_HEAD"], repo)
-    except RuntimeError:
-        pass  # la rama aún no existe
-    blob = _git(["hash-object", "-w", "--stdin"], repo, entrada=texto)
-    interior = _git(["mktree"], repo, entrada=f"100644 blob {blob}\t{RUTA_INFORME.name}\n")
-    raiz = _git(["mktree"], repo, entrada=f"040000 tree {interior}\t{RUTA_INFORME.parent.name}\n")
-    args = ["commit-tree", raiz, "-m", "Diagnóstico de configuración"]
-    if padre:
-        args += ["-p", padre]
-    commit = _git(args, repo, env=ident)
-    _git(["push", "--quiet", remoto, f"{commit}:refs/heads/{RAMA_DIAGNOSTICO}"], repo)
-    return commit
 
 
 # --------------------------------------------------------------------------- principal
@@ -368,8 +340,7 @@ def subir_informe(texto: str, repo: Path, remoto: str = "origin") -> str:
 def main(env: dict[str, str] | None = None, argv: list[str] | None = None, repo: Path | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m comanda.comprobar", description=__doc__.split("\n\n")[0])
     parser.add_argument("--guardar", action="store_true",
-                        help=f"guarda un informe sin datos sensibles en {RUTA_INFORME} y lo sube a la rama "
-                             f"«{RAMA_DIAGNOSTICO}»")
+                        help=f"guarda un informe sin datos sensibles en {RUTA_INFORME}. Se queda en este equipo")
     args = parser.parse_args(argv if argv is not None else sys.argv[1:])
     env = dict(os.environ if env is None else env)
     repo = repo or Path(__file__).resolve().parents[1]
@@ -400,17 +371,12 @@ def main(env: dict[str, str] | None = None, argv: list[str] | None = None, repo:
             version = _git(["rev-parse", "--short", "HEAD"], repo)
         except (RuntimeError, OSError):
             version = ""
-        texto = informe_publico(secciones, env, hay_error, version)
+        texto = informe_saneado(secciones, env, hay_error, version)
         destino = repo / RUTA_INFORME
         destino.parent.mkdir(exist_ok=True)
         destino.write_text(texto, encoding="utf-8")
-        print(f"\nInforme sin datos sensibles guardado en {RUTA_INFORME}.")
-        try:
-            subir_informe(texto, repo)
-            print(f"Subido a la rama «{RAMA_DIAGNOSTICO}». Ya se puede leer desde el proyecto.")
-        except (RuntimeError, OSError) as exc:
-            print(f"No se pudo subir a la rama «{RAMA_DIAGNOSTICO}» ({exc}).")
-            print(f"Pega aquí el resultado de:  cat {RUTA_INFORME}   (no lleva ningún dato sensible).")
+        print(f"\nInforme sin datos sensibles guardado en {RUTA_INFORME}. No se sube a ningún sitio.")
+        print(f"Para compartirlo, copia el resultado de:  cat {RUTA_INFORME}")
     return 1 if hay_error else 0
 
 

@@ -102,6 +102,13 @@ def _registrar_intento(conn, doc_id: int, lectura: Lectura, modelo_clave: str) -
          Jsonb(lectura.documento.model_dump()) if lectura.documento else None))
 
 
+def gastado_hoy(conn) -> float:
+    """Dólares gastados hoy en leer documentos, según la hora de Madrid."""
+    return conn.execute(
+        "select coalesce(sum(coste_usd), 0)::float as g from lectura_intento where (creado_en at time zone "
+        "'Europe/Madrid')::date = (now() at time zone 'Europe/Madrid')::date").fetchone()["g"]
+
+
 def intentos(conn, doc_id: int) -> list[dict]:
     return conn.execute(
         "select modelo, clave, es_relectura, segundos, tokens_entrada, tokens_salida, coste_usd, resultado, error, "

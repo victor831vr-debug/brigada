@@ -1,7 +1,7 @@
 {
   "name": "Comanda",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
-  "postCreateCommand": "pip install -e '.[dev]'",
+  "postCreateCommand": "pip install --require-hashes -r requirements.txt && pip install --no-deps -e .",
   "customizations": {
     "vscode": {
       "extensions": [

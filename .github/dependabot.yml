@@ -1,0 +1,22 @@
+# Una propuesta de cambio al mes con las versiones nuevas, y otra en cuanto haya un arreglo de seguridad.
+# Ninguna se fusiona sola.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7          # una versión recién publicada espera, por si la retiran
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      acciones:
+        patterns: ["*"]

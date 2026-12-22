@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-import hmac
 import os
-import time
 from pathlib import Path
 
 import streamlit as st
 
+from comanda.acceso import PuertaPin
 from comanda.almacen import google_auth
 from comanda.almacen.drive import AlmacenGoogleDrive, credenciales, servicio_drive
 from comanda.almacen.fotos import AlmacenFotos, AlmacenLocal
@@ -38,14 +37,23 @@ def _acceso() -> None:
     if st.session_state.get("_autenticado"):
         return
     st.title("Comanda")
-    intento = st.text_input("PIN", type="password")
-    if intento:
-        if hmac.compare_digest(intento.encode(), pin.encode()):
+    with st.form("acceso", border=False):       # con formulario, cada envío cuenta una vez
+        intento = st.text_input("PIN", type="password")
+        enviado = st.form_submit_button("Entrar", type="primary")
+    puerta = _puerta()
+    if enviado and intento:
+        if puerta.probar(intento, pin):
             st.session_state["_autenticado"] = True
             st.rerun()
-        time.sleep(1)  # frena el tanteo
-        st.error("PIN incorrecto.")
+        st.error("PIN incorrecto." if not puerta.espera() else
+                 f"Demasiados intentos. Prueba otra vez dentro de {puerta.espera()} segundos.")
     st.stop()
+
+
+@st.cache_resource
+def _puerta() -> PuertaPin:
+    """Una para todo el proceso: abrir otra pestaña no da más intentos."""
+    return PuertaPin()
 
 
 @st.cache_resource
