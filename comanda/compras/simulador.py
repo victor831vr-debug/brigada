@@ -16,7 +16,7 @@ from math import ceil
 import numpy as np
 
 from comanda.compras.calculo import Calculo
-from comanda.compras.escenario import UN_DIA, Escenario
+from comanda.compras.escenario import UN_DIA, Entrega, Escenario
 from comanda.compras.estado import Estado
 from comanda.compras.existencias import Almacen, ConsumoPrevisto, ExistenciaEstimada
 from comanda.compras.formas import (
@@ -57,6 +57,7 @@ class Resultado:
     estado: Estado | None = None               # solo si la simulación se paró antes de acabar
     lineas_cambiadas: float = 0.0              # parte de las líneas que cambió la persona, si la hay
     completados: int = 0                       # pedidos ampliados para llegar al mínimo del proveedor
+    urgentes: int = 0                          # pedidos urgentes por algo que no llegó
 
     @property
     def medido(self) -> list[Dia]:
@@ -163,10 +164,11 @@ Reparto = Callable[[str, date, dict[str, int]], list[tuple[date, dict[str, int]]
 
 
 def simular(escenario: Escenario, forma: str, hasta: date | None = None,
-            reparto: Reparto | None = None) -> Resultado:
+            reparto: Reparto | None = None, urgentes: float = 0.0) -> Resultado:
     """Pasa el año entero, o se para al cerrar el día `hasta` y deja su estado en el resultado.
 
-    Sin `reparto`, cada pedido llega entero el día que toca.
+    Sin `reparto`, cada pedido llega entero el día que toca. `urgentes` es la parte de las veces en que un
+    proveedor puede traer al día siguiente lo que se dejó; con 0, nadie se lo pide.
     """
     p = escenario.parametros
     conf = p["confirmaciones"]
@@ -191,6 +193,18 @@ def simular(escenario: Escenario, forma: str, hasta: date | None = None,
     pensados: dict[tuple[str, date], dict[str, int]] = {}
     por_dia: dict[str, list[float]] = defaultdict(list)
     por_llegar: dict[date, list[dict[str, int]]] = defaultdict(list)
+    no_vino: dict[date, list[tuple[str, date, set[str]]]] = defaultdict(list)     # lo que se sabe al cerrar ese día
+    puede = np.random.default_rng([p["semilla"], 5]).random((len(fechas), len(escenario.proveedores)))
+
+    def encargar(proveedor: str, entrega: Entrega, pedido: dict[str, int]) -> None:
+        dia = entrega.real
+        llegadas = reparto(proveedor, dia, pedido) if reparto else [(dia, pedido)]
+        for llega, cosas in llegadas:
+            por_llegar[llega].append(cosas)
+        if any(llega == dia for llega, _ in llegadas):    # si no vino nada, el proveedor avisa de que viene mañana
+            falta = {q for q, n in pedido.items() if n > sum(c.get(q, 0) for d, c in llegadas if d == dia)}
+            if falta:
+                no_vino[dia].append((proveedor, entrega.prevista, falta))
 
     for i, hoy in enumerate(fechas):
         if hoy == escenario.inicio_medido:
@@ -258,12 +272,26 @@ def simular(escenario: Escenario, forma: str, hasta: date | None = None,
                 pensado = quien.pedir(situacion)
                 pedido, completado = ajustar_pedido(escenario, almacen, proveedor, pensado)
                 pensados[proveedor, entrega.prevista] = pensado
-                for llega, cosas in reparto(proveedor, manana, pedido) if reparto else [(manana, pedido)]:
-                    por_llegar[llega].append(cosas)
+                encargar(proveedor, entrega, pedido)
                 for prod, n in pedido.items():
                     por_dia[prod].append(n * productos[prod].formato / len(situacion.dias_a_cubrir))
                 if completado and manana >= escenario.inicio_medido:
                     resultado.completados += 1
+        if manana.weekday() == 6 or escenario.calendario.sin_reparto(manana):
+            continue
+        for proveedor, prevista, falta in no_vino.pop(hoy, []):
+            siguiente = next((e for e in escenario.entregas[proveedor] if e.real > hoy), None)
+            if siguiente is None or siguiente.real == manana \
+                    or puede[i, list(escenario.proveedores).index(proveedor)] >= urgentes:
+                continue
+            urgente = Entrega(prevista, manana)
+            situacion = Situacion(escenario, hoy, proveedor, urgente, siguiente, diario, pensados, estimada, consumo,
+                                  por_dia, almacen, quien.permisos)
+            pedido = {q: min(n, max(0, productos[q].maximo - almacen.total(q)) // productos[q].formato)
+                      for q, n in quien.pedir(situacion).items() if q in falta}
+            if any(pedido.values()):
+                encargar(proveedor, urgente, pedido)
+                resultado.urgentes += manana >= escenario.inicio_medido
     resultado.valor_final = almacen.valor()
     resultado.calculos = getattr(quien, "calculos", [])
     if isinstance(quien, ReglasConPersona):

@@ -23,6 +23,7 @@ from comanda.compras.escenario import ProductoCompra, cargar_escenario, cargar_p
 from comanda.compras.estado import Estado
 from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, Trato, redactar
 from comanda.compras.propuesta import Propuesta
+from comanda.compras.recepcion import HAY_URGENTE, Recepcion
 from comanda.compras.revision import Cifras, Conteo, Revision, cifras, desvios
 from comanda.compras.simulador import simular
 from comanda.sinteticos import maestros, precios
@@ -55,6 +56,8 @@ class PedidoGuardado:
     importe: float = 0.0
     filas: tuple[tuple[str, int, str], ...] = ()    # (nombre del proveedor, formatos, unidad): lo que va en el mensaje
     mensaje: Mensaje | None = None                  # el aprobado
+    repone: date | None = None                      # si es urgente, el día del pedido que no llegó entero
+    llega: date | None = None                       # si el proveedor avisó de que viene otro día
 
 
 class Fuente(Protocol):
@@ -73,6 +76,10 @@ class Fuente(Protocol):
     def aprobar(self, estado: Estado, propuesta: Propuesta, formatos: Mapping[str, int],
                 motivos: Mapping[str, str] | None = None) -> int: ...
     def descartar(self, propuesta: Propuesta, motivo: str) -> None: ...
+    def recepciones(self) -> list[Recepcion]: ...
+    def recibir(self, pedido_id: int, llegaron: Mapping[str, int]) -> None: ...
+    def corregir_recepcion(self, pedido_id: int) -> None: ...
+    def retrasar(self, pedido_id: int, dia: date) -> None: ...
     def anular(self, pedido_id: int) -> None: ...
     def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str | None = None,
                  despedida: str = "") -> Mensaje: ...
@@ -113,8 +120,10 @@ def _escenario():
 
 
 @lru_cache(maxsize=len(DIAS_DEMO))
-def _estado_simulado(hoy: date) -> Estado:
-    return simular(_escenario(), "reglas", hasta=hoy).estado
+def _simulado(hoy: date) -> tuple[Estado, dict[str, int]]:
+    """El estado al cerrar ese día y lo que se recibió en él."""
+    r = simular(_escenario(), "reglas", hasta=hoy)
+    return r.estado, r.diario[-1].recibido
 
 
 def _ofertas_ficticias(productos: Mapping[str, ProductoCompra]) -> dict[str, list[ProductoCompra]]:
@@ -151,11 +160,13 @@ class FuenteFicticia:
     _apuntes: list[Apunte] = field(default_factory=list)
     _conteos: dict[str, dict[date, Conteo]] = field(default_factory=dict)
     _revision: tuple[date | None, int] = (None, 7)                         # la última y cada cuántos días
+    _llegadas: dict[int, dict[str, int]] = field(default_factory=dict)     # por pedido, lo que llegó
+    _descontado: dict[int, dict[str, int]] = field(default_factory=dict)   # por pedido, lo que no vino, en milésimas
     _gastado: float = 0.0
     _ultimo_id: int = 0
 
     def __post_init__(self):
-        origen = _estado_simulado(self.hoy)
+        origen, recibido = _simulado(self.hoy)
         # El restaurante no cambia; la existencia sí, porque se corrige en la pantalla.
         self.estado = replace(origen, ajustes={},
                               estimada=copy.deepcopy(origen.estimada, {id(origen.local): origen.local}))
@@ -176,6 +187,11 @@ class FuenteFicticia:
         self._referencias = {}
         for a in maestros.catalogo():
             self._referencias.setdefault(a.producto, Referencia(a.nombre_en_documento, a.unidad_compra))
+        # El café llegaba hoy: sirve para enseñar qué pasa si no llega entero.
+        cafe = {p: c // origen.local.productos[p].formato for p, c in recibido.items()
+                if origen.local.productos[p].proveedor == "TCN"}
+        if cafe:
+            self._pedidos["TCN", self.hoy] = self._nuevo_pedido(-9, "TCN", self.hoy, cafe, self.estado, "enviado")
 
     def referencia(self, producto: str, proveedor: str) -> Referencia:
         return self._referencias[producto]
@@ -200,15 +216,58 @@ class FuenteFicticia:
             if vivo.lineas != lineas:
                 raise EnvioNoPermitido("Ya hay otro pedido aprobado para esa entrega, con otras cantidades.")
             return vivo.id
-        importe = sum(n * estado.local.productos[p].precio_formato for p, n in lineas.items())
-        refs = {p: self.referencia(p, propuesta.proveedor) for p in lineas}
-        nuevo = PedidoGuardado(self._id(), *clave, "aprobado", lineas, round(importe, 2),
-                               tuple((refs[p].nombre, n, refs[p].unidad_compra) for p, n in lineas.items()))
+        nuevo = replace(self._nuevo_pedido(self._id(), *clave, lineas, estado, "aprobado"),
+                        repone=propuesta.repone[1] if propuesta.repone else None)
         self._pedidos[clave] = nuevo
         self._decisiones[nuevo.id] = [replace(d, id=self._id())
                                       for d in decisiones(estado, propuesta, formatos, motivos or {})]
         self._rehacer_en_camino(estado)
         return nuevo.id
+
+    def _nuevo_pedido(self, i: int, proveedor: str, entrega: date, lineas: Mapping[str, int], estado: Estado,
+                      situacion: str) -> PedidoGuardado:
+        importe = sum(n * estado.local.productos[p].precio_formato for p, n in lineas.items())
+        refs = {p: self.referencia(p, proveedor) for p in lineas}
+        return PedidoGuardado(i, proveedor, entrega, situacion, lineas, round(importe, 2),
+                              tuple((refs[p].nombre, n, refs[p].unidad_compra) for p, n in lineas.items()))
+
+    def recepciones(self) -> list[Recepcion]:
+        return [Recepcion(p.id, p.proveedor, p.llega or p.entrega, p.lineas,
+                          {q: self.referencia(q, p.proveedor).unidad_compra for q in p.lineas},
+                          llegaron=self._llegadas.get(p.id))
+                for p in self._pedidos.values() if p.estado == "enviado" and (p.llega or p.entrega) <= self.hoy]
+
+    def recibir(self, pedido_id: int, llegaron: Mapping[str, int]) -> None:
+        self.corregir_recepcion(pedido_id)
+        self._llegadas[pedido_id] = dict(llegaron)
+        self._descontar(pedido_id, llegaron)
+
+    def corregir_recepcion(self, pedido_id: int) -> None:
+        suyo = self._buscar(pedido_id)
+        if any(p.repone == suyo.entrega and p.proveedor == suyo.proveedor and p.estado != "descartado"
+               for p in self._pedidos.values()):
+            raise EnvioNoPermitido(HAY_URGENTE)
+        self._llegadas.pop(pedido_id, None)
+        for p, c in self._descontado.pop(pedido_id, {}).items():
+            self._sin_apuntes.estimada.almacen.recibir(p, c, self.hoy)
+        self._rehacer()
+
+    def retrasar(self, pedido_id: int, dia: date) -> None:
+        pedido = self._buscar(pedido_id)
+        self.corregir_recepcion(pedido_id)
+        self._descontar(pedido_id, {})
+        self._pedidos[pedido.proveedor, pedido.entrega] = replace(pedido, llega=dia)
+        self._rehacer_en_camino(self.estado)
+
+    def _descontar(self, pedido_id: int, llegaron: Mapping[str, int]) -> None:
+        """El simulador ya contó el pedido entero: aquí se quita lo que no vino, salvo si hoy se ha contado."""
+        estimada, quitado = self._sin_apuntes.estimada, {}
+        for p, n in self._buscar(pedido_id).lineas.items():
+            falta = (n - llegaron.get(p, 0)) * self.estado.local.productos[p].formato
+            if falta > 0 and estimada.dias_sin_confirmar(p, self.hoy):
+                quitado[p] = falta - estimada.almacen.gastar(p, falta)
+        self._descontado[pedido_id] = quitado
+        self._rehacer()
 
     def _id(self) -> int:
         self._ultimo_id += 1
@@ -236,7 +295,7 @@ class FuenteFicticia:
                  despedida: str = "") -> Mensaje:
         apuntado = self.estado.notas.get((pedido.proveedor, pedido.entrega), "")
         return self._redactar(pedido.proveedor, pedido.entrega, pedido.filas, saludo=saludo, nota=nota,
-                              despedida=despedida, apuntado=apuntado)
+                              despedida=despedida, apuntado=apuntado, repone=pedido.repone)
 
     def _redactar(self, codigo: str, entrega: date, filas: Sequence[tuple[str, int, str]], **textos) -> Mensaje:
         proveedor = self.estado.local.proveedores[codigo]
@@ -286,8 +345,9 @@ class FuenteFicticia:
 
     def sugerencias(self) -> dict[str, Sugerencia]:
         salida = {}
+        urgentes = {p.id for p in self._pedidos.values() if p.repone}
         for p in self.estado.local.productos:
-            suyas = [d for ds in self._decisiones.values() for d in ds
+            suyas = [d for i, ds in self._decisiones.items() if i not in urgentes for d in ds
                      if d.producto == p and (p not in self._contestadas or d.id > self._contestadas[p])]
             s = sugerir(suyas, self.estado.ajustes.get(p, 1.0))
             if s:
@@ -305,7 +365,7 @@ class FuenteFicticia:
         en_camino: dict[str, list[tuple[date, int]]] = {}
         for (_, entrega), pedido in self._pedidos.items():
             for p, n in pedido.lineas.items():
-                en_camino.setdefault(p, []).append((entrega, n * estado.local.productos[p].formato))
+                en_camino.setdefault(p, []).append((pedido.llega or entrega, n * estado.local.productos[p].formato))
         self._sin_apuntes.en_camino = en_camino
         self._rehacer()
 

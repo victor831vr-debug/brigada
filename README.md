@@ -93,8 +93,9 @@ borrar; sin esa variable el test se salta.
 
 La app (Streamlit) tiene seis pantallas: **Capturar** (foto, lectura), **Bandeja** (revisar,
 corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura), **Ajustes**
-(Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, notas escritas o dictadas, mensaje, aviso de «queda poco»
-y conteo semanal; se puede probar entera con un restaurante ficticio). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
+(Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, notas escritas o dictadas,
+mensaje, si llegó todo y pedido urgente cuando no, aviso de «queda poco» y conteo semanal; se puede probar entera con un
+restaurante ficticio). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
 facturas, albaranes, presupuestos y otros documentos: solo las facturas y los albaranes se pueden
 aprobar; los demás se archivan aparte y nunca entran en costes ni en precios.
 
@@ -181,7 +182,8 @@ comanda/
   almacen/              dónde se guardan las fotos: local (fotos.py) y Google Drive (drive.py, google_auth.py)
   captura/              foto -> lectura -> bandeja: validación, base de datos, servicio y métricas
   compras/              agente de compras: cálculo del pedido, existencia estimada, propuesta, mensaje y simulador;
-                        agente.py lee las notas con Claude y apuntes.py las aplica al cálculo
+                        agente.py lee las notas con Claude y apuntes.py las aplica al cálculo;
+                        recepcion.py calcula el pedido urgente cuando algo no llega
   comprobar.py          `python -m comanda.comprobar`: revisa la configuración
 app/                    pantallas de Streamlit: Capturar y Bandeja; marca/ es su aspecto
 docs/                   guías de puesta en marcha (Supabase, Google Drive)
@@ -235,6 +237,13 @@ python eval/probar_ahorro.py       # tarda unos minutos
 ```
 
 Resultado: [años nuevos y casos difíciles](eval/resultados/2026-12-22_ahorro_anos_nuevos.md).
+
+Otra prueba mide qué pasa cuando un proveedor no trae todo y si compensa pedirlo aparte
+([resultados](eval/resultados/2026-12-22_pedidos_urgentes.md)):
+
+```bash
+python eval/probar_urgentes.py
+```
 
 ## Cómo se mide el agente con las notas
 

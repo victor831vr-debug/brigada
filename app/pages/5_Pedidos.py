@@ -37,6 +37,7 @@ from comanda.compras.propuesta import (
     por_confirmar,
     proponer,
 )
+from comanda.compras.recepcion import proponer_urgente, puede_venir
 from comanda.compras.revision import FRECUENCIAS, Conteo
 from comanda.textos import literal
 
@@ -143,15 +144,21 @@ def intentar(fuente, accion, *args) -> bool:
         return False
 
 
+def clave_tarjeta(proveedor: str, urgente: bool) -> str:
+    """Un proveedor puede tener a la vez la tarjeta de su reparto y la de un pedido urgente."""
+    return f"{proveedor}_urgente" if urgente else proveedor
+
+
 def fila(fuente, estado, propuesta, linea, etiqueta: str) -> tuple[int, str | None]:
     """La cantidad que decide la persona y, si la cambia, por qué."""
+    clave = clave_tarjeta(propuesta.proveedor, bool(propuesta.repone))
     ref = fuente.referencia(linea.producto, propuesta.proveedor)
     izquierda, derecha = st.columns([3, 1.3], vertical_alignment="top")
     izquierda.markdown(f"**{linea.producto.capitalize()}** · {linea.motivo}")
     n = derecha.number_input(
         f"{etiqueta} {linea.producto} ({ref.unidad_compra})", min_value=0, step=1, value=linea.formatos,
         # La clave lleva la propuesta: si una corrección la cambia, vuelve a salir la cantidad nueva.
-        key=f"n_{fuente.hoy}_{propuesta.proveedor}_{linea.producto}_{linea.formatos}", label_visibility="collapsed")
+        key=f"n_{fuente.hoy}_{clave}_{linea.producto}_{linea.formatos}", label_visibility="collapsed")
     derecha.caption(f"{texto_compra(fuente, propuesta.proveedor, linea, n)} · {eur(n * linea.precio_formato)}")
     if ref.dias_del_precio is not None and ref.dias_del_precio > 30:
         izquierda.caption(f"⚠️ Precio de hace {ref.dias_del_precio} días.")
@@ -164,7 +171,7 @@ def fila(fuente, estado, propuesta, linea, etiqueta: str) -> tuple[int, str | No
         motivo = izquierda.selectbox(
             f"Por qué cambias {linea.producto}", list(MOTIVOS), index=None, format_func=MOTIVOS.get,
             placeholder="¿Por qué lo cambias? (opcional)", label_visibility="collapsed",
-            key=f"motivo_{fuente.hoy}_{propuesta.proveedor}_{linea.producto}")
+            key=f"motivo_{fuente.hoy}_{clave}_{linea.producto}")
         if motivo == "existencia":
             izquierda.caption("Corrige lo que hay en «¿Cuadra lo que creemos que hay?» o en «Queda poco» y el cálculo "
                               "se rehace.")
@@ -301,14 +308,18 @@ def apuntado(fuente) -> None:
 
 # --------------------------------------------------------------------------- tarjetas
 
-def tarjeta(fuente, estado, proveedor: str) -> None:
-    propuesta = proponer(estado, proveedor, fuente.unidades)
+def tarjeta(fuente, estado, proveedor: str, urgente=None) -> None:
+    """La del próximo reparto o, si se da, la de un pedido `urgente` por lo que no llegó."""
+    propuesta = urgente or proponer(estado, proveedor, fuente.unidades)
     if propuesta is None:
         return
-    nombre = fuente.nombre_proveedor(proveedor)
-    with st.container(border=True, key=f"tarjeta_{proveedor_en_clave(proveedor)}"):
-        dejar_a_la_vista(proveedor)
-        st.subheader(nombre, anchor=f"pedido-{proveedor_en_clave(proveedor)}")
+    nombre, cual = fuente.nombre_proveedor(proveedor), clave_tarjeta(proveedor, bool(urgente))
+    with st.container(border=True, key=f"tarjeta_{proveedor_en_clave(cual)}"):
+        dejar_a_la_vista(cual)
+        st.subheader(f"Urgente · {nombre}" if urgente else nombre, anchor=f"pedido-{proveedor_en_clave(cual)}")
+        if urgente:
+            st.caption(f"Es lo que no llegó del pedido del {dia_largo(urgente.repone[1])}. Tendría que hacer un viaje "
+                       "aparte: puede que no pueda o que lo cobre.")
         st.caption(f"Llega el {dia_largo(propuesta.entrega.real)}. El siguiente reparto es el "
                    f"{dia_largo(propuesta.siguiente.real)}.")
         guardado = fuente.pedido(proveedor, propuesta.entrega.real)
@@ -320,7 +331,7 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
             a, b = st.columns([3, 1.3])
             a.info(f"**{c.producto.capitalize()}** sale {eur(c.ahorro)} más barato ({c.ahorro_pct:.0f} %) en "
                    f"{fuente.nombre_proveedor(c.proveedor)}, que llega el {dia_corto(c.entrega)}.")
-            if b.button("Pedírselo esta vez", key=f"cambio_{c.producto}_{c.proveedor}"):
+            if b.button("Pedírselo esta vez", key=f"cambio_{cual}_{c.producto}_{c.proveedor}"):
                 st.session_state["_pedidos_cambios"][c.producto] = c.proveedor
                 st.session_state.setdefault("_pedidos_abiertos", set()).add(c.proveedor)
                 st.rerun()
@@ -340,14 +351,14 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
         altas = [p for p, n in cantidades.items() if n * lineas[p].formato > lineas[p].calculo.tope]
         confirmadas = [st.checkbox(f"Confirmo {p}: {texto_compra(fuente, proveedor, lineas[p], n)}. Es más de "
                                    f"lo habitual (hasta {cantidad(lineas[p].calculo.tope, fuente.unidades[p])}).",
-                                   key=f"alta_{fuente.hoy}_{proveedor}_{p}_{n}")
+                                   key=f"alta_{fuente.hoy}_{cual}_{p}_{n}")
                        for p in altas for n in [cantidades[p]]]
         st.markdown(f"**Total: {eur(importe)}** sin IVA")
         if 0 < importe < propuesta.minimo:
             st.warning(f"Faltan {eur(propuesta.minimo - importe)} para el pedido mínimo de {eur(propuesta.minimo)}.")
         a, b = st.columns(2)
         with a:
-            clave = f"aprobar_{fuente.hoy}_{proveedor}"
+            clave = f"aprobar_{fuente.hoy}_{cual}"
             visto = (fuente.simulada, propuesta.entrega.real,
                      [(x.producto, x.formatos, x.formato, x.precio_formato, fuente.referencia(x.producto, proveedor))
                       for x in lineas.values()])
@@ -360,10 +371,14 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
                     liberar(clave)
                 if bien:
                     hecho(fuente, f"Pedido de {nombre} aprobado. Falta el mensaje: no se ha enviado nada.",
-                          ver=proveedor)
-        if b.button("No pedir esta vez", key=f"descartar_{fuente.hoy}_{proveedor}", use_container_width=True) \
+                          ver=cual)
+        if b.button("No pedir esta vez", key=f"descartar_{fuente.hoy}_{cual}", use_container_width=True) \
                 and intentar(fuente, fuente.descartar, propuesta, "no se pide esta vez"):
-            hecho(fuente, f"{nombre}: no se pide esta vez.", ver=proveedor)
+            hecho(fuente, f"{nombre}: no se pide esta vez.", ver=cual)
+
+
+def tarjeta_de(guardado) -> str:
+    return clave_tarjeta(guardado.proveedor, bool(guardado.repone))
 
 
 def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
@@ -379,7 +394,103 @@ def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
         segunda_aprobacion(fuente, nombre, guardado)
     if st.button("Cambiar", key=f"anular_{guardado.id}_{guardado.proveedor}",
                  help="Quita las aprobaciones y vuelve a proponer.") and intentar(fuente, fuente.anular, guardado.id):
-        hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.", ver=guardado.proveedor)
+        hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.", ver=tarjeta_de(guardado))
+
+
+# --------------------------------------------------------------------------- lo que tenía que llegar
+
+def llegadas(fuente, estado) -> list:
+    """Pregunta por los pedidos que tocaban y devuelve los urgentes que hacen falta por lo que no llegó."""
+    urgentes = []
+    for r in fuente.recepciones():
+        if r.proveedor not in estado.local.proveedores:      # se le han quitado los días de reparto
+            continue
+        if r.llegaron is None:
+            preguntar_si_llego(fuente, estado, r)
+            continue
+        with st.container(border=True):
+            a, b = st.columns([3, 1.3], vertical_alignment="center")
+            nombre = fuente.nombre_proveedor(r.proveedor)
+            if not r.faltan:
+                a.markdown(f"**{literal(nombre)}**: llegó todo.")
+            else:
+                urgente = proponer_urgente(estado, r, fuente.unidades)
+                decidido = urgente and fuente.pedido(r.proveedor, urgente.entrega.real)
+                a.markdown(f"**{literal(nombre)}**: no llegó entero ({literal(', '.join(sorted(r.faltan)))}). "
+                           + que_hacer(estado, r, urgente, decidido))
+                if urgente and (urgente.lineas or decidido):
+                    urgentes.append(urgente)
+                    otros_que_lo_traen(fuente, estado, r, urgente)
+            if b.button("Corregir", key=f"corregir_{r.pedido_id}", use_container_width=True) \
+                    and intentar(fuente, fuente.corregir_recepcion, r.pedido_id):
+                hecho(fuente)
+    return urgentes
+
+
+def que_hacer(estado, r, urgente, decidido) -> str:
+    siguiente = next(iter(estado.proximas(r.proveedor, 1)), None)
+    productos = estado.local.productos
+    a_otro = sorted(p for p in r.faltan if p in productos and productos[p].proveedor != r.proveedor)
+    if a_otro and not (urgente and (urgente.lineas or decidido)):
+        return f"Se pide a otro proveedor: {literal(', '.join(a_otro))}."
+    if urgente and (urgente.lineas or decidido):
+        return "Abajo tienes un pedido urgente para que lo apruebes."
+    if siguiente is None:
+        return "No tiene ningún reparto próximo: habla con el proveedor."
+    if urgente is None:
+        return f"Vuelve el {dia_largo(siguiente.real)}: su próximo pedido ya cuenta con lo que falta."
+    return f"Con lo que hay se llega al {dia_largo(siguiente.real)}, así que no hace falta un pedido urgente."
+
+
+def otros_que_lo_traen(fuente, estado, r, urgente) -> None:
+    """Otro proveedor conocido que viene antes que el siguiente reparto de este."""
+    for x in urgente.lineas:
+        for otro in fuente.ofertas.get(x.producto, ()):
+            viene = next(iter(estado.proximas(otro.proveedor, 1)), None)
+            if otro.proveedor == r.proveedor or viene is None or viene.real >= urgente.siguiente.real:
+                continue
+            if st.button(f"Pedir {x.producto} a {fuente.nombre_proveedor(otro.proveedor)}, que viene el "
+                         f"{dia_corto(viene.real)}", key=f"otro_{r.pedido_id}_{x.producto}_{otro.proveedor}"):
+                st.session_state["_pedidos_cambios"][x.producto] = otro.proveedor
+                st.session_state.setdefault("_pedidos_abiertos", set()).add(otro.proveedor)
+                hecho(fuente, f"{x.producto.capitalize()} pasa al pedido de "
+                              f"{fuente.nombre_proveedor(otro.proveedor)}.", ver=otro.proveedor)
+
+
+TODO, ALGO, NADA = "Sí, todo", "Faltó algo", "No llegó nada"
+
+
+def preguntar_si_llego(fuente, estado, r) -> None:
+    documento = r.segun_documento
+    with st.container(border=True):
+        cuando = "hoy" if r.dia == fuente.hoy else f"el {dia_largo(r.dia)}"
+        st.markdown(f"**¿Llegó todo lo de {literal(fuente.nombre_proveedor(r.proveedor))}?** Tocaba {cuando}: "
+                    + literal(", ".join(f"{p} ({n} {r.unidades[p]})" for p, n in r.pedidas.items())) + ".")
+        if documento is None:
+            st.caption("Mientras no contestes, el cálculo cuenta con que llegó todo.")
+        else:
+            falta = ", ".join(p for p, n in r.pedidas.items() if documento[p] < n)
+            st.caption(literal(f"En el albarán falta: {falta}. Compruébalo."))
+        que = st.radio("¿Llegó todo?", [TODO, ALGO, NADA], index=0 if documento is None else 1, horizontal=True,
+                       label_visibility="collapsed", key=f"llego_{r.pedido_id}")
+        llegaron, viene = dict(r.pedidas) if que == TODO else {}, None
+        if que == ALGO:
+            st.caption("Pon lo que llegó de cada producto.")
+            columnas = st.columns(2)
+            for i, (p, n) in enumerate(r.pedidas.items()):
+                llegaron[p] = columnas[i % 2].number_input(
+                    f"{p.capitalize()} ({r.unidades[p]}), de {n}", min_value=0, max_value=n, step=1,
+                    value=n if documento is None else documento[p], key=f"llegaron_{r.pedido_id}_{p}")
+        elif que == NADA and (dia := puede_venir(estado, r.proveedor)):
+            otro_dia = f"Lo traen el {dia_largo(dia)}"
+            if st.radio("¿Y cuándo viene?", ["No lo sé", otro_dia], key=f"viene_{r.pedido_id}") == otro_dia:
+                viene = dia
+        if st.button("Guardar", key=f"guardar_llegada_{r.pedido_id}", type="primary"):
+            if viene:
+                fuente.retrasar(r.pedido_id, viene)
+                hecho(fuente, f"Anotado: viene el {dia_largo(viene)}. El cálculo ya cuenta con ello.")
+            fuente.recibir(r.pedido_id, llegaron)
+            hecho(fuente, "Anotado: llegó todo." if llegaron == dict(r.pedidas) else "Anotado lo que no llegó.")
 
 
 SIN_ENVIAR = ("aprobado", "mensaje_aprobado")
@@ -452,7 +563,7 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
                 liberar(clave)
             if bien:
                 hecho(fuente, f"Mensaje a {nombre} en el buzón ficticio. No ha salido ningún correo.",
-                      ver=guardado.proveedor)
+                      ver=tarjeta_de(guardado))
     elif not aprobado:
         st.caption("Aprobarlo no lo envía. Después lo copias y lo mandas tú, por correo o por WhatsApp.")
         if boton_con_bloqueo("Aprobar mensaje", clave, **pulsado, type="primary"):
@@ -462,20 +573,20 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
                 liberar(clave)
             if bien:
                 hecho(fuente, f"Mensaje a {nombre} aprobado. Cópialo y envíalo tú: desde aquí no sale nada.",
-                      ver=guardado.proveedor)
+                      ver=tarjeta_de(guardado))
     else:
         st.caption("Cópialo con el botón de la esquina, envíalo tú y vuelve para anotarlo.")
         if st.button("Ya lo he enviado", key=f"enviado_{clave}", type="primary") \
                 and intentar(fuente, fuente.marcar_enviado, guardado.id):
-            hecho(fuente, f"Anotado: el pedido a {nombre} está enviado.", ver=guardado.proveedor)
+            hecho(fuente, f"Anotado: el pedido a {nombre} está enviado.", ver=tarjeta_de(guardado))
 
 
-def por_enviar(fuente, proveedores, proximas) -> None:
-    """Los pedidos aprobados que esperan su mensaje, con un enlace a cada tarjeta."""
-    faltan = [p for p in proveedores if (g := fuente.pedido(p, proximas[p])) and g.estado in SIN_ENVIAR]
+def por_enviar(fuente, entregas) -> None:
+    """Los pedidos aprobados que esperan su mensaje, con un enlace a cada tarjeta. `entregas`: (proveedor, día)."""
+    faltan = [g for p, d in entregas if (g := fuente.pedido(p, d)) and g.estado in SIN_ENVIAR]
     if faltan:
-        enlaces = " · ".join(f"[{literal(fuente.nombre_proveedor(p))}](#pedido-{proveedor_en_clave(p)})"
-                             for p in faltan)
+        enlaces = " · ".join(f"[{literal(fuente.nombre_proveedor(g.proveedor))}]"
+                             f"(#pedido-{proveedor_en_clave(tarjeta_de(g))})" for g in faltan)
         st.info(f"{'Queda 1 mensaje' if len(faltan) == 1 else f'Quedan {len(faltan)} mensajes'} por enviar: {enlaces}")
 
 
@@ -500,6 +611,7 @@ def pestana_pedidos(fuente) -> None:
     if not fuente.simulada and not repositorio.dias_especiales(fuente.conn, fuente.hoy):
         st.info("No hay ningún festivo apuntado desde hoy. El cálculo tratará todos los días como normales, también "
                 "para los repartos. Apúntalos en **Fichas**.")
+    urgentes = llegadas(fuente, estado)
     aviso_revision(fuente)
     notas(fuente)
     apuntado(fuente)
@@ -526,11 +638,14 @@ def pestana_pedidos(fuente) -> None:
                     hecho(fuente, f"Anotado: {cantidad(round(valor * 1000), unidad)} de {p}.")
     if not toca:
         st.info("Mañana no reparte nadie, así que hoy no toca pedir.")
-    por_enviar(fuente, toca, proximas)
+    entregas = [*((u.proveedor, u.entrega.real) for u in urgentes), *((p, proximas[p]) for p in toca)]
+    por_enviar(fuente, entregas)
+    for u in urgentes:
+        tarjeta(fuente, estado, u.proveedor, u)
     for p in toca:
         tarjeta(fuente, estado, p)
-    if len(toca) > 1:
-        por_enviar(fuente, toca, proximas)
+    if len(entregas) > 1:
+        por_enviar(fuente, entregas)
     resto = {p: d for p, d in proximas.items() if p not in toca}
     if resto:
         with st.expander("Los demás proveedores"):

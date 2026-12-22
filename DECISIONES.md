@@ -653,3 +653,31 @@ color (muchas y fáciles de dejar a medias).
 
 Consecuencias: la carpeta privada hay que copiarla a mano en cada Codespace nuevo. Los retoques de CSS dependen de
 nombres internos de Streamlit y se pueden perder al actualizarlo.
+
+## 038 · Si un pedido no llega entero, se pregunta y se propone uno urgente
+
+Fecha: 2026-12-22 · Estado: aceptado detectarlo y proponer un pedido urgente; cómo se hace, propuesta
+
+Contexto: la existencia estimada daba por bueno lo pedido. Si un proveedor dejaba algo sin traer, no se notaba hasta que
+faltaba en la cocina.
+
+Decisión:
+- El día en que toca un pedido, y los dos siguientes, Pedidos pregunta si llegó todo. Mientras nadie conteste, cuenta
+  como recibido entero. Si el albarán aprobado lo trae todo, no se pregunta; si trae menos, la pantalla dice qué falta.
+- Manda el albarán, salvo que la persona haya dicho que llegó menos: un albarán también puede traer lo que nunca se
+  descargó. Un pedido, su albarán y la factura del mes no se suman.
+- Lo que falta se propone al mismo proveedor para el primer día laborable, y solo si con lo que hay no se llega a su
+  próximo reparto. La cantidad es la del cálculo de siempre, contando hasta ese reparto. Si otro proveedor conocido
+  viene antes, se ofrece también.
+- El pedido urgente lleva las dos aprobaciones, como cualquiera. El mensaje dice de qué pedido falta y pide que avisen
+  si no pueden. La tarjeta advierte de que un viaje aparte puede tener coste.
+- No se aprende de los cambios en un pedido urgente: no dicen cuánto se necesita un día normal.
+
+Alternativas: esperar al siguiente reparto (en el simulador, con una de cada diez líneas sin llegar, el coste pasa de
+12.300 € a 110.342 € al año, y con urgentes se queda en 26.312 €); enviar el pedido urgente sin preguntar (rompería la
+regla de las dos aprobaciones); subir el colchón de todo por si falla (se tira más, también las semanas en que llega
+bien).
+
+Consecuencias: salen unos tres pedidos urgentes por semana en ese caso, que es duro a propósito. Son datos simulados:
+cuántas veces falla cada proveedor y cuánto cobra por el viaje se sabrá con pedidos de verdad. Si solo puede venir la
+mitad de las veces, el coste se queda en 65.804 €.

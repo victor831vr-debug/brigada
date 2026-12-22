@@ -77,22 +77,26 @@ class Enviado:
 
 def redactar(proveedor: str, destinatario: str | None, entrega: date, lineas: Sequence[tuple[str, int, str]],
              trato: Trato | None = None, *, saludo: str = "", nota: str | None = None, despedida: str = "",
-             apuntado: str = "") -> Mensaje:
+             apuntado: str = "", repone: date | None = None) -> Mensaje:
     """`lineas`: (nombre en los documentos del proveedor, formatos, unidad de compra).
 
     Un saludo o una despedida vacíos salen de la ficha y, si tampoco están ahí, del texto general. Sin `nota`
-    va el texto fijo de la ficha y lo `apuntado` para esta entrega; una nota vacía los quita.
+    va el texto fijo de la ficha y lo `apuntado` para esta entrega; una nota vacía los quita. `repone` es el día
+    del pedido que no llegó entero, si este es urgente.
     """
     trato = trato or Trato()
     saludo = limpiar(saludo, SALUDO_MAXIMO, lineas=False) or trato.saludo or trato.general(proveedor)
     despedida = limpiar(despedida, DESPEDIDA_MAXIMA) or trato.despedida or DESPEDIDA
-    nota = limpiar("\n".join(x for x in (trato.texto, apuntado) if x) if nota is None else nota, NOTA_MAXIMA)
+    falta = f"Es lo que no nos llegó del pedido del {dia_largo(repone)}. Si no podéis traerlo ese día, " \
+            "decídnoslo, por favor." if repone else ""
+    nota = limpiar("\n".join(x for x in (falta, trato.texto, apuntado) if x) if nota is None else nota, NOTA_MAXIMA)
+    tipo = "Pedido urgente" if repone else "Pedido"
     # El nombre viene de la factura del proveedor: en una sola línea, para que no pueda añadir otra al pedido.
     filas = "\n".join(f"- {n} {_plural(una_linea(unidad, 30), n)} · {una_linea(nombre)}"
                       for nombre, n, unidad in lineas)
     partes = [saludo, f"Para la entrega del {dia_largo(entrega)} necesitamos:", filas, *([nota] if nota else []),
               despedida]
-    return Mensaje(destinatario or None, f"Pedido para el {dia_largo(entrega)}", "\n\n".join(partes), nota, saludo,
+    return Mensaje(destinatario or None, f"{tipo} para el {dia_largo(entrega)}", "\n\n".join(partes), nota, saludo,
                    despedida)
 
 
