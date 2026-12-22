@@ -166,8 +166,9 @@ docs/                   guías de puesta en marcha (Supabase, Google Drive)
   evaluacion/           métricas campo a campo y un cliente simulado para pruebas
   sinteticos/           generador reproducible de facturas y albaranes
 datos/sinteticos/       proveedores, productos, catálogo, recetas y documentos (SIMULADOS)
-datos/publicos/yaz/     ventas diarias reales y públicas de un restaurante, con su licencia
+datos/publicos/         ventas diarias reales y públicas (restaurante y panaderías), con su licencia
 eval/simular_compras.py año simulado de compras; resultados en eval/resultados/
+eval/probar_ahorro.py   la misma medida con años nuevos y casos difíciles
 eval/medir_lectura.py   comparación de modelos; resultados en eval/resultados/
 tests/
 DECISIONES.md           por qué está hecho así
@@ -201,6 +202,15 @@ También se mide si conviene aprender de quien cambia las cantidades propuestas.
 La demanda varía como las ventas reales publicadas de un restaurante; el local, los precios y las caducidades
 son ficticios. Los euros sirven para comparar formas de pedir, no para predecir los de un negocio. Resultado:
 [simulador de compras, 22 de diciembre de 2026](eval/resultados/2026-12-22_simulador_compras.md).
+
+Como el cálculo se ajustó mirando esos años, se repite la medida sin tocarlo con años nuevos y casos difíciles
+(retrasos, líneas que no vienen, festivos, subidas de precio):
+
+```bash
+python eval/probar_ahorro.py       # tarda unos minutos
+```
+
+Resultado: [años nuevos y casos difíciles](eval/resultados/2026-12-22_ahorro_anos_nuevos.md).
 
 ## Principios
 

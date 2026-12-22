@@ -184,13 +184,19 @@ def variacion_publica(series: list[str]) -> dict[date, float]:
     raros = {f for f, (d, _) in zip(fechas, filas, strict=True)
              if d["is_closed"] != "0" or d["is_holiday"] != "0" or total[f] < 0.4 * mediana[f.weekday()]}
     ventas = {f: sum(float(t[s]) for s in series) for f, (_, t) in zip(fechas, filas, strict=True)}
+    return variacion_de(ventas, raros)
+
+
+def variacion_de(ventas: dict[date, float], raros: set[date]) -> dict[date, float]:
+    """La misma cuenta para cualquier serie diaria seguida. `raros`: días que no cuentan como normales."""
 
     def grupo(f: date) -> int:
         return max(4, f.weekday())
 
-    media = {g: statistics.fmean(ventas[f] for f in fechas if grupo(f) == g and f not in raros) for g in (4, 5, 6)}
+    media = {g: statistics.fmean(v for f, v in ventas.items() if grupo(f) == g and f not in raros)
+             for g in (4, 5, 6)}
     variacion: dict[date, float] = {}
-    for f in fechas:
+    for f in ventas:
         if f in raros:
             variacion[f] = variacion.get(f - timedelta(weeks=1), 1.0)
         else:
@@ -255,12 +261,14 @@ def coste_de_faltar(productos: dict[str, ProductoCompra], platos: dict[str, Plat
     return {p: perdido[p] / usado[p] if usado[p] else 0.0 for p in productos}
 
 
-def cargar_escenario(parametros: dict | None = None, calendario: Calendario | None = None) -> Escenario:
+def cargar_escenario(parametros: dict | None = None, calendario: Calendario | None = None,
+                     variacion: dict[str, dict[date, float]] | None = None) -> Escenario:
+    """`variacion`: cuánto se separa cada plato de su media, por fecha de la serie de origen."""
     p = parametros or cargar_parametros()
     calendario = calendario or cargar_calendario(p["pesos"])
     productos = _cargar_productos()
     platos = _cargar_platos(productos, p["iva_venta_pct"])
-    variacion = {n: variacion_publica(c["serie"]) for n, c in p["platos"].items()}
+    variacion = variacion or {n: variacion_publica(c["serie"]) for n, c in p["platos"].items()}
 
     dias = 7 * (p["semanas_previas"] + p["semanas_medidas"] + 4)
     demanda = {}
