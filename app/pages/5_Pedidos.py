@@ -4,12 +4,14 @@ Son dos aprobaciones: primero las cantidades y después el mensaje. De aquí no 
 demo el mensaje va a un buzón ficticio y, con datos propios, lo envía la persona por su cuenta.
 """
 
+import hashlib
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
 from comun import boton_con_bloqueo, cliente_agente, conexion, configurar, liberar
+from dictado import boton_de_dictar
 
 from comanda.compras import repositorio, situaciones
 from comanda.compras.agente import ERRORES, NOTA_DEL_AGENTE_MAXIMA, entender
@@ -54,13 +56,38 @@ def direccion(mensaje) -> str:
     return f"`{mensaje.destinatario}`" if mensaje.destinatario else "sin correo en su ficha"
 
 
-def hecho(fuente, mensaje: str | None = None) -> None:
-    """Guarda y vuelve a dibujar. En la base hay que confirmar antes: volver a dibujar corta la transacción."""
+def hecho(fuente, mensaje: str | None = None, *, ver: str | None = None) -> None:
+    """Guarda y vuelve a dibujar. En la base hay que confirmar antes: volver a dibujar corta la transacción.
+
+    `ver` es el proveedor cuya tarjeta debe quedar a la vista. Al decidir un pedido su tarjeta encoge, y sin esto
+    la pantalla se quedaría en la del siguiente.
+    """
     if not fuente.simulada:
         fuente.conn.commit()
         fuente.conn.close()
     st.session_state["_pedidos_aviso"] = mensaje
+    st.session_state["_pedidos_ver"] = ver
     st.rerun()
+
+
+def dejar_a_la_vista(proveedor: str) -> None:
+    """Lleva la pantalla a la tarjeta de un proveedor, solo en la pasada siguiente a haber decidido algo en ella."""
+    if st.session_state.get("_pedidos_ver") != proveedor:
+        return
+    del st.session_state["_pedidos_ver"]
+    # Espera un momento a que termine de dibujarse lo que hay encima, que también cambia de alto.
+    st.html(f"""<script>setTimeout(() => {{
+        const tarjeta = document.querySelector(".st-key-tarjeta_{proveedor_en_clave(proveedor)}");
+        if (tarjeta) {{
+            tarjeta.style.scrollMarginTop = "4.5rem";
+            tarjeta.scrollIntoView({{block: "start", behavior: "smooth"}});
+        }}
+    }}, 300);</script>""", unsafe_allow_javascript=True)
+
+
+def proveedor_en_clave(proveedor: str) -> str:
+    """Un identificador que solo lleva letras y números: el nombre viene de una factura y acaba en la página."""
+    return hashlib.sha256(proveedor.encode()).hexdigest()[:12]
 
 
 def elegir_fuente():
@@ -179,14 +206,26 @@ def notas(fuente) -> None:
             guion = st.selectbox("Nota", ejemplos, format_func=lambda s: f"«{s.nota}»", key=f"ejemplo_{fuente.hoy}")
             nota = guion.nota
         else:
-            nota = st.text_area("Nota", max_chars=NOTA_DEL_AGENTE_MAXIMA, height=80, label_visibility="collapsed",
-                                placeholder="Quedan 3 kg de aguacate y mañana no reparte el obrador",
-                                key=f"nota_{clave}_{st.session_state.get(f'{clave}_vez', 0)}")
-        if boton_con_bloqueo("Leer la nota", clave, escrito=nota, disabled=not nota.strip()):
+            nota = escribir(clave, "Quedan 3 kg de aguacate y mañana no reparte el obrador", NOTA_DEL_AGENTE_MAXIMA)
+        if nota if guion is None else boton_con_bloqueo("Leer la nota", clave, escrito=nota):
             preguntar_al_agente(fuente, clave, nota, (), cliente, guion)
         pendiente = st.session_state.get(clave)
         if pendiente and (guion is None or pendiente[1].nota == nota):      # en la demo, la respuesta es de esa nota
             entendido(fuente, clave, *pendiente, cliente, guion)
+
+
+def escribir(clave: str, ejemplo: str, maximo: int) -> str:
+    """Un cuadro que se manda con Enter. Devuelve lo escrito una sola vez, ya con el cuadro bloqueado.
+
+    Mientras el modelo contesta no se puede mandar otra: cada lectura cuesta dinero.
+    """
+    mandado = st.session_state.pop(f"{clave}_mandado", "")
+    escrito = st.chat_input(mandado or ejemplo, key=f"escribir_{clave}", max_chars=maximo, disabled=bool(mandado))
+    if escrito and escrito.strip() and not mandado:
+        st.session_state[f"{clave}_mandado"] = escrito.strip()
+        st.rerun()
+    boton_de_dictar(f"escribir_{clave}", maximo)
+    return mandado
 
 
 def preguntar_al_agente(fuente, clave: str, nota: str, aclaraciones, cliente, guion) -> None:
@@ -208,12 +247,15 @@ def preguntar_al_agente(fuente, clave: str, nota: str, aclaraciones, cliente, gu
 def entendido(fuente, clave: str, nota_id: int, e, cliente, guion) -> None:
     def cerrar(mensaje: str) -> None:
         del st.session_state[clave]
-        st.session_state[f"{clave}_vez"] = st.session_state.get(f"{clave}_vez", 0) + 1     # vacía el cuadro de texto
         hecho(fuente, mensaje)
 
+    if guion is None:
+        st.markdown(f":gray[Tu nota: «{literal(e.nota)}»]")
     if e.error:
         st.warning(f"{ERRORES[e.error]} No se ha cambiado nada y el pedido de abajo sigue calculado. Prueba otra vez o "
                    "corrígelo a mano.")
+        if guion is None and boton_con_bloqueo("Probar otra vez", clave, visto=nota_id):
+            preguntar_al_agente(fuente, clave, e.nota, e.aclaraciones, cliente, guion)
         return
     if e.apuntes:
         despues = con_apuntes(fuente.estado, e.apuntes)
@@ -230,8 +272,7 @@ def entendido(fuente, clave: str, nota_id: int, e, cliente, guion) -> None:
             respuesta = guion.contesta["texto"] if guion.contesta else ""
             contestar = bool(respuesta) and st.button(f"Contestar «{respuesta}»", key=f"contestar_{clave}")
         else:
-            respuesta = st.text_input("Respuesta", max_chars=200, key=f"respuesta_{clave}_{nota_id}")
-            contestar = st.button("Contestar", key=f"contestar_{clave}", disabled=not respuesta.strip())
+            contestar = respuesta = escribir(f"{clave}_{nota_id}", "Contesta y pulsa Enter", 200)
         if contestar:
             preguntar_al_agente(fuente, clave, e.nota, (*e.aclaraciones, (e.pregunta, respuesta)), cliente, guion)
     a, b = st.columns(2)
@@ -265,8 +306,9 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
     if propuesta is None:
         return
     nombre = fuente.nombre_proveedor(proveedor)
-    with st.container(border=True):
-        st.subheader(nombre)
+    with st.container(border=True, key=f"tarjeta_{proveedor_en_clave(proveedor)}"):
+        dejar_a_la_vista(proveedor)
+        st.subheader(nombre, anchor=f"pedido-{proveedor_en_clave(proveedor)}")
         st.caption(f"Llega el {dia_largo(propuesta.entrega.real)}. El siguiente reparto es el "
                    f"{dia_largo(propuesta.siguiente.real)}.")
         guardado = fuente.pedido(proveedor, propuesta.entrega.real)
@@ -317,10 +359,11 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
                 finally:
                     liberar(clave)
                 if bien:
-                    hecho(fuente, f"Pedido de {nombre} aprobado. Falta el mensaje: no se ha enviado nada.")
+                    hecho(fuente, f"Pedido de {nombre} aprobado. Falta el mensaje: no se ha enviado nada.",
+                          ver=proveedor)
         if b.button("No pedir esta vez", key=f"descartar_{fuente.hoy}_{proveedor}", use_container_width=True) \
                 and intentar(fuente, fuente.descartar, propuesta, "no se pide esta vez"):
-            hecho(fuente, f"{nombre}: no se pide esta vez.")
+            hecho(fuente, f"{nombre}: no se pide esta vez.", ver=proveedor)
 
 
 def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
@@ -336,9 +379,10 @@ def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
         segunda_aprobacion(fuente, nombre, guardado)
     if st.button("Cambiar", key=f"anular_{guardado.id}_{guardado.proveedor}",
                  help="Quita las aprobaciones y vuelve a proponer.") and intentar(fuente, fuente.anular, guardado.id):
-        hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.")
+        hecho(fuente, f"{nombre}: aprobación quitada. Hay que aprobarlo de nuevo.", ver=guardado.proveedor)
 
 
+SIN_ENVIAR = ("aprobado", "mensaje_aprobado")
 TEXTOS = {"saludo": "el saludo", "nota": "el texto", "despedida": "la despedida"}
 
 
@@ -407,7 +451,8 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
             finally:
                 liberar(clave)
             if bien:
-                hecho(fuente, f"Mensaje a {nombre} en el buzón ficticio. No ha salido ningún correo.")
+                hecho(fuente, f"Mensaje a {nombre} en el buzón ficticio. No ha salido ningún correo.",
+                      ver=guardado.proveedor)
     elif not aprobado:
         st.caption("Aprobarlo no lo envía. Después lo copias y lo mandas tú, por correo o por WhatsApp.")
         if boton_con_bloqueo("Aprobar mensaje", clave, **pulsado, type="primary"):
@@ -416,12 +461,22 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
             finally:
                 liberar(clave)
             if bien:
-                hecho(fuente, f"Mensaje a {nombre} aprobado. Cópialo y envíalo tú: desde aquí no sale nada.")
+                hecho(fuente, f"Mensaje a {nombre} aprobado. Cópialo y envíalo tú: desde aquí no sale nada.",
+                      ver=guardado.proveedor)
     else:
         st.caption("Cópialo con el botón de la esquina, envíalo tú y vuelve para anotarlo.")
         if st.button("Ya lo he enviado", key=f"enviado_{clave}", type="primary") \
                 and intentar(fuente, fuente.marcar_enviado, guardado.id):
-            hecho(fuente, f"Anotado: el pedido a {nombre} está enviado.")
+            hecho(fuente, f"Anotado: el pedido a {nombre} está enviado.", ver=guardado.proveedor)
+
+
+def por_enviar(fuente, proveedores, proximas) -> None:
+    """Los pedidos aprobados que esperan su mensaje, con un enlace a cada tarjeta."""
+    faltan = [p for p in proveedores if (g := fuente.pedido(p, proximas[p])) and g.estado in SIN_ENVIAR]
+    if faltan:
+        enlaces = " · ".join(f"[{literal(fuente.nombre_proveedor(p))}](#pedido-{proveedor_en_clave(p)})"
+                             for p in faltan)
+        st.info(f"{'Queda 1 mensaje' if len(faltan) == 1 else f'Quedan {len(faltan)} mensajes'} por enviar: {enlaces}")
 
 
 def pestana_pedidos(fuente) -> None:
@@ -456,8 +511,10 @@ def pestana_pedidos(fuente) -> None:
                   and (x := proponer(estado, p, fuente.unidades))]
     dudosos = por_confirmar(estado, propuestas)
     if dudosos:
-        with st.expander(f"¿Cuadra lo que creemos que hay? {len(dudosos)} por mirar"):
-            st.caption("Son los que más cambiarían el pedido si la estimación falla. Corrige solo los que no cuadren.")
+        # Con clave propia sigue abierto al contestar, aunque cambie el número del título.
+        with st.expander(f"¿Cuadra lo que creemos que hay? {len(dudosos)} por mirar", key=f"cuadra_{fuente.simulada}"):
+            st.caption("Es opcional. Son los que más cambiarían el pedido si la estimación falla: corrige solo los que "
+                       "no cuadren, el día que quieras.")
             for p in dudosos:
                 unidad, dias = fuente.unidades[p], estado.dias_sin_confirmar(p)
                 a, b = st.columns([3, 1.3], vertical_alignment="bottom")
@@ -469,8 +526,11 @@ def pestana_pedidos(fuente) -> None:
                     hecho(fuente, f"Anotado: {cantidad(round(valor * 1000), unidad)} de {p}.")
     if not toca:
         st.info("Mañana no reparte nadie, así que hoy no toca pedir.")
+    por_enviar(fuente, toca, proximas)
     for p in toca:
         tarjeta(fuente, estado, p)
+    if len(toca) > 1:
+        por_enviar(fuente, toca, proximas)
     resto = {p: d for p, d in proximas.items() if p not in toca}
     if resto:
         with st.expander("Los demás proveedores"):

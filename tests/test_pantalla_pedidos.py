@@ -9,6 +9,8 @@ import psycopg
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from comanda.compras import agente
+from comanda.compras.agente import Entendido
 from comanda.compras.escenario import DIAS_SEMANA
 from comanda.db.semilla import generar_sql
 
@@ -247,3 +249,63 @@ def test_solo_se_aprueba_la_cantidad_y_el_destinatario_que_se_veian(app, monkeyp
         boton(app, "Aprobar mensaje").click().run()
         assert not app.exception
         assert c.execute("select destinatario from mensaje").fetchall() == [("dos@prov.example",)]
+
+
+def test_al_aprobar_se_ve_ese_mensaje_y_se_recuerdan_los_que_quedan_por_enviar(app):
+    def recordatorios():
+        return [i.value for i in app.info if "por enviar" in i.value]
+
+    def llevan_a_una_tarjeta():
+        return [h for h in app.get("html") if "scrollIntoView" in h.proto.body]
+
+    assert not recordatorios() and not llevan_a_una_tarjeta()
+    n = len([b for b in app.button if b.label == "Aprobar pedido"])
+    boton(app, "Aprobar pedido", n - 1).click().run()
+    assert len(llevan_a_una_tarjeta()) == 1
+    assert len(recordatorios()) == 2 and all("Queda 1 mensaje por enviar: [Obrador" in r for r in recordatorios())
+    app.run()
+    assert not llevan_a_una_tarjeta()                    # solo una vez: después la pantalla no se mueve sola
+    boton(app, "Enviar (simulado)").click().run()
+    assert not app.exception and not recordatorios()
+
+
+def test_con_clave_la_nota_y_la_respuesta_se_mandan_con_enter_y_se_leen_una_vez(app, monkeypatch):
+    import comun
+
+    llamadas = []
+
+    def entender(fuente, nota, aclaraciones=(), **_):
+        llamadas.append((nota, tuple(aclaraciones)))
+        return Entendido(nota, tuple(aclaraciones), pregunta="" if aclaraciones else "¿Cuántos litros?",
+                         respuesta="Anotado." if aclaraciones else "")
+
+    monkeypatch.setattr(comun, "cliente_agente", lambda: object())
+    monkeypatch.setattr(agente, "entender", entender)
+    app.run()
+    assert not [b for b in app.button if b.label == "Leer la nota"]
+    app.chat_input[0].set_value("  quedan dos cajas de leche ").run()
+    assert not app.exception and llamadas == [("quedan dos cajas de leche", ())]
+    assert any("Tu nota: «quedan dos cajas de leche»" in m.value for m in app.markdown)
+    app.chat_input[1].set_value("Son 12 litros").run()
+    assert not app.exception
+    assert llamadas[1:] == [("quedan dos cajas de leche", (("¿Cuántos litros?", "Son 12 litros"),))]
+    app.run()
+    assert len(llamadas) == 2
+
+
+def test_si_el_modelo_falla_se_puede_repetir_sin_volver_a_escribir(app, monkeypatch):
+    import comun
+
+    llamadas = []
+
+    def entender(fuente, nota, aclaraciones=(), **_):
+        llamadas.append(nota)
+        return Entendido(nota, error="" if len(llamadas) > 1 else "sin_respuesta", respuesta="Leída.")
+
+    monkeypatch.setattr(comun, "cliente_agente", lambda: object())
+    monkeypatch.setattr(agente, "entender", entender)
+    app.run()
+    app.chat_input[0].set_value("quedan 3 kg de aguacate").run()
+    boton(app, "Probar otra vez").click().run()
+    assert not app.exception and llamadas == ["quedan 3 kg de aguacate"] * 2
+    assert not [b for b in app.button if b.label == "Probar otra vez"]
