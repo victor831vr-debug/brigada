@@ -195,6 +195,8 @@ class FuenteFicticia:
         clave = (propuesta.proveedor, propuesta.entrega.real)
         vivo = self._pedidos.get(clave)
         if vivo and vivo.estado != "descartado":
+            if vivo.lineas != lineas:
+                raise EnvioNoPermitido("Ya hay otro pedido aprobado para esa entrega, con otras cantidades.")
             return vivo.id
         importe = sum(n * estado.local.productos[p].precio_formato for p, n in lineas.items())
         refs = {p: self.referencia(p, propuesta.proveedor) for p in lineas}
@@ -252,6 +254,8 @@ class FuenteFicticia:
     def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None:
         pedido = self._buscar(pedido_id)
         if pedido.estado in ("mensaje_aprobado", "enviado"):
+            if visto != pedido.mensaje:
+                raise EnvioNoPermitido("Ya hay otro mensaje aprobado para este pedido.")
             return
         if pedido.estado != "aprobado":
             raise EnvioNoPermitido("Falta aprobar el pedido.")

@@ -1,12 +1,15 @@
 """Recorrido por la pantalla Pedidos con el restaurante ficticio, y con la base si la hay."""
 
 import os
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from comanda.compras.escenario import DIAS_SEMANA
 from comanda.db.semilla import generar_sql
 
 PANTALLA = Path(__file__).resolve().parents[1] / "app" / "pages" / "5_Pedidos.py"
@@ -199,3 +202,48 @@ def test_con_datos_propios_explica_que_falta_y_guarda_el_conteo(app, monkeypatch
         boton(app, "Guardar conteo").click().run()
         assert not app.exception
         assert c.execute("select cantidad::float, origen from existencia_confirmada").fetchall() == [(2.0, "conteo")]
+
+
+@pytest.mark.skipif(not os.environ.get("COMANDA_TEST_DATABASE_URL"), reason="sin COMANDA_TEST_DATABASE_URL")
+def test_solo_se_aprueba_la_cantidad_y_el_destinatario_que_se_veian(app, monkeypatch):
+    url = os.environ["COMANDA_TEST_DATABASE_URL"]
+    monkeypatch.setenv("DATABASE_URL", url)
+    hoy = datetime.now(ZoneInfo("Europe/Madrid")).date()
+    with psycopg.connect(url, autocommit=True) as c:
+        def hay(cuanto):
+            c.execute("insert into existencia_confirmada (producto_id, fecha, cantidad, origen) "
+                      "select id, %s, %s, 'correccion' from producto where nombre = 'aguacate'", (hoy, cuanto))
+
+        def aprobar():
+            for casilla in app.checkbox:
+                casilla.check()
+            boton(app, "Aprobar pedido").click().run()
+
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute((PANTALLA.parents[2] / "comanda" / "db" / "schema.sql").read_text(encoding="utf-8"))
+        c.execute(generar_sql())
+        c.execute("update producto set vida_util_dias = 10, maximo_almacen = 300, consumo_semana = 150 "
+                  "where nombre = 'aguacate'")
+        c.execute("update linea set cantidad = cantidad * 100 where producto_id = "
+                  "(select id from producto where nombre = 'aguacate')")
+        c.execute("update proveedor set email_pedidos = 'uno@prov.example', dias_reparto = %s",
+                  ([DIAS_SEMANA[(hoy.weekday() + d) % 7] for d in (1, 4)],))
+        hay(0)
+        app.radio[0].set_value("Mis datos").run()
+        antes = next(n for n in app.number_input if n.label.startswith("Pedir aguacate")).value
+        hay(30)                                             # alguien lo corrige desde otro móvil
+        aprobar()
+        assert not app.exception and any("vuelve a pulsar" in w.value for w in app.warning)
+        assert c.execute("select count(*) from pedido").fetchone() == (0,)
+        ahora = next(n for n in app.number_input if n.label.startswith("Pedir aguacate")).value
+        assert 0 < ahora < antes
+        aprobar()
+        assert [int(n) for n, in c.execute("select cantidad from pedido_linea").fetchall()] == [ahora]
+
+        c.execute("update proveedor set email_pedidos = 'dos@prov.example'")
+        boton(app, "Aprobar mensaje").click().run()
+        assert c.execute("select count(*) from mensaje").fetchone() == (0,)
+        assert any("dos@prov.example" in m.value for m in app.markdown)
+        boton(app, "Aprobar mensaje").click().run()
+        assert not app.exception
+        assert c.execute("select destinatario from mensaje").fetchall() == [("dos@prov.example",)]

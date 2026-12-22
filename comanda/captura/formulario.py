@@ -13,6 +13,10 @@ COLUMNAS_LINEA = ["descripcion", "cantidad", "unidad", "precio_unitario", "descu
                   "importe", "albaran_numero"]
 
 
+NOMBRES = {"cantidad": "Cantidad", "precio_unitario": "Precio", "descuento_pct": "Descuento", "iva_pct": "IVA",
+           "importe": "Importe"}
+
+
 def _vacio(v: Any) -> bool:
     return v is None or (isinstance(v, float) and math.isnan(v)) or (isinstance(v, str) and not v.strip())
 
@@ -47,12 +51,20 @@ def lineas_desde_filas(filas: list[dict]) -> tuple[list[LineaLeida], list[Aviso]
             avisos.append(Aviso("error", f"línea {n}", "Falta la descripción."))
         if cantidad is None:
             avisos.append(Aviso("error", f"línea {n}", f"{descripcion or 'Línea'}: falta la cantidad."))
-        out.append(LineaLeida(
+        leida = LineaLeida(
             descripcion=descripcion, cantidad=cantidad or 0.0, unidad=_txt(f.get("unidad")),
             precio_unitario=_num(f.get("precio_unitario")), descuento_pct=_num(f.get("descuento_pct")),
             iva_pct=_num(f.get("iva_pct")), importe=_num(f.get("importe")),
-            albaran_numero=_txt(f.get("albaran_numero"))))
+            albaran_numero=_txt(f.get("albaran_numero")))
+        out.append(leida)
+        avisos += imposibles(f"línea {n}", {NOMBRES[c]: (_num(f.get(c)), getattr(leida, c)) for c in NOMBRES})
     return out, avisos
+
+
+def imposibles(campo: str, cifras: dict[str, tuple[float | None, float | None]]) -> list[Aviso]:
+    """Lo escrito frente a lo que admite el documento: una cifra fuera de rango no se guarda sin decirlo."""
+    return [Aviso("error", campo, f"{nombre}: {escrita:g} no es una cifra posible. Corrígela.")
+            for nombre, (escrita, guardada) in cifras.items() if escrita is not None and escrita != guardada]
 
 
 def fecha_iso(d: date | None) -> str:

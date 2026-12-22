@@ -1,0 +1,123 @@
+"""La Bandeja aprueba el documento que se pulsa, tal como se veía, y ningún otro."""
+
+import os
+from pathlib import Path
+
+import psycopg
+import pytest
+from psycopg.rows import dict_row
+from streamlit.testing.v1 import AppTest
+
+from comanda.captura import repositorio as repo
+from comanda.lector.extraer import Lectura
+from comanda.modelos import DocumentoLeido
+
+URL = os.environ.get("COMANDA_TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="sin COMANDA_TEST_DATABASE_URL")
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+def documento(numero, descripcion="Tomate"):
+    return DocumentoLeido(tipo="F", proveedor_nombre="Prov Uno", proveedor_cif="B1", numero=numero, fecha="2026-12-20",
+                          base_imponible=3, total_iva=0.12, total=3.12, lineas=[
+                              {"descripcion": descripcion, "cantidad": 2, "unidad": "kg", "precio_unitario": 1.5,
+                               "iva_pct": 4, "importe": 3}])
+
+
+def guardar(c, doc, doc_id=None):
+    doc_id = doc_id or repo.crear_captura(c, foto_ruta="/no-esta.jpg", foto_sha256=doc.numero)
+    repo.guardar_lectura(c, doc_id, Lectura(doc, "claude-haiku-5-5", 10, 10, 1.0, 0.001), "haiku")
+    return doc_id
+
+
+@pytest.fixture()
+def base():
+    with psycopg.connect(URL, row_factory=dict_row, autocommit=True) as c:
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute((RAIZ / "comanda" / "db" / "schema.sql").read_text(encoding="utf-8"))
+        repo.crear_proveedor(c, "Prov Uno", "B1")
+        yield c
+
+
+@pytest.fixture()
+def abrir(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", URL)
+    monkeypatch.setenv("COMANDA_PIN", "123456")
+    monkeypatch.setenv("COMANDA_LECTOR", "demo")
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.syspath_prepend(str(RAIZ / "app"))
+
+    def _abrir():
+        a = AppTest.from_file(str(RAIZ / "app" / "pages" / "1_Bandeja.py"), default_timeout=30)
+        a.session_state["_autenticado"] = True
+        a.run()
+        assert not a.exception
+        return a
+    return _abrir
+
+
+def estados(c):
+    return {r["numero"]: r["estado"] for r in c.execute("select numero, estado from documento_compra").fetchall()}
+
+
+def boton(app, trozo):
+    return next(b for b in app.button if trozo in b.label)
+
+
+def test_aprobar_valida_el_documento_que_se_ve(base, abrir):
+    guardar(base, documento("F-1"))
+    guardar(base, documento("F-2", "Aceite"))
+    app = abrir()
+    boton(app, "Aprobar").click().run()
+    assert not app.exception
+    assert estados(base) == {"F-1": "validado", "F-2": "pendiente"}
+
+
+@pytest.mark.parametrize("accion", ["Aprobar", "Rechazar"])
+def test_una_pulsacion_cortada_no_pasa_a_otro_documento(base, abrir, monkeypatch, accion):
+    guardar(base, documento("F-1"))
+    segundo = guardar(base, documento("F-2", "Aceite"))
+    app = abrir()
+    import comun
+
+    real, abiertas = comun.conectar, []
+    monkeypatch.setattr(comun, "conectar", lambda: abiertas.append(1) or real())
+    app.run()
+    por_pasada = len(abiertas)
+    abiertas.clear()
+
+    def se_corta():
+        abiertas.append(1)
+        if len(abiertas) > por_pasada:
+            raise OSError("corte de red simulado")
+        return real()
+
+    monkeypatch.setattr(comun, "conectar", se_corta)       # falla al volver a dibujar, justo después de pulsar
+    boton(app, accion).click().run()
+    assert any("corte de red" in e.value for e in app.error)
+    monkeypatch.setattr(comun, "conectar", real)
+    app.run()
+    app.selectbox[0].select(segundo).run()
+    app.selectbox[0].select(segundo - 1).run()
+    assert not app.exception
+    assert set(estados(base).values()) == {"pendiente"}
+
+
+def test_si_el_documento_cambia_antes_de_pulsar_se_ensena_y_no_se_aprueba(base, abrir):
+    primero = guardar(base, documento("F-1"))
+    app = abrir()
+    base.execute("update linea set importe = 300 where documento_id = %s", (primero,))
+    boton(app, "Aprobar").click().run()
+    assert estados(base) == {"F-1": "pendiente"}
+    assert any("vuelve a pulsar" in w.value for w in app.warning)
+    boton(app, "Aprobar").click().run()
+    assert estados(base) == {"F-1": "validado"}
+
+
+def test_los_textos_de_la_factura_se_ven_como_texto(base, abrir):
+    doc = documento("F-1", "![x](https://malo.example/i.png)\nTomate")
+    doc.lineas[0].importe = 999                             # para que salga un aviso con la descripción
+    guardar(base, doc)
+    app = abrir()
+    assert "x](" in "".join(w.value.replace("\\", "") for w in app.warning)
+    assert not any("![x](" in w.value for w in app.warning)

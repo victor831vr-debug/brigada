@@ -11,6 +11,7 @@ import hashlib
 import random
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 from comanda.modelos import DocumentoLeido
 
@@ -26,6 +27,10 @@ class _Respuesta:
     parsed_output: DocumentoLeido | None
     usage: _Uso
     stop_reason: str = "end_turn"
+
+    @property
+    def content(self) -> list:
+        return [SimpleNamespace(type="text", text=self.parsed_output.model_dump_json())]
 
 
 class _Mensajes:
@@ -50,6 +55,8 @@ class _Mensajes:
         if rng.random() < prob and len(doc.lineas) > 3:
             doc.lineas.pop()
         return _Respuesta(doc, _Uso(1600 + rng.randint(0, 400), 500 + 40 * len(doc.lineas)))
+
+    create = parse
 
 
 class ClienteSimulado:

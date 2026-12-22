@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 from comanda.captura.validacion import campos_corregidos
 from comanda.lector.extraer import Lectura
 from comanda.modelos import DocumentoLeido, LineaLeida
+from comanda.textos import nombre_propio, una_linea
 
 
 class DocumentoYaTratado(Exception):
@@ -64,7 +65,7 @@ def buscar_proveedor(conn, nombre: str | None, cif: str | None) -> int | None:
 def crear_proveedor(conn, nombre: str, cif: str | None) -> int:
     fila = conn.execute(
         "insert into proveedor (nombre, cif, es_simulado) values (%s, %s, false) returning id",
-        (nombre.strip(), (cif or "").strip() or None)).fetchone()
+        (nombre_propio(nombre), una_linea(cif or "", 60) or None)).fetchone()
     return fila["id"]
 
 

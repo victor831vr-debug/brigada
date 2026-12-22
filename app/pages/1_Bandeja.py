@@ -7,7 +7,7 @@ import streamlit as st
 from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar
 
 from comanda.captura import imagen, repositorio, servicio
-from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, lineas_desde_filas
+from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, imposibles, lineas_desde_filas
 from comanda.captura.validacion import (
     TIPOS,
     TIPOS_NO_COMPRA,
@@ -20,6 +20,7 @@ from comanda.captura.validacion import (
 from comanda.modelos import DocumentoLeido
 from comanda.precios import bandeja as emp
 from comanda.precios import repositorio as precios
+from comanda.textos import literal
 
 configurar("Bandeja")
 st.title("Bandeja")
@@ -46,8 +47,8 @@ def mostrar_archivados() -> None:
         st.caption("No cuentan como compra: no entran en costes ni en precios.")
         for a in archivados:
             c1, c2 = st.columns([3, 2])
-            c1.write(f"#{a['id']} · {TIPOS.get(a['tipo'], 'Otro')} · {a['proveedor'] or a['proveedor_leido'] or '?'}"
-                     f" · {a['numero'] or 'sin número'}")
+            c1.write(literal(f"#{a['id']} · {TIPOS.get(a['tipo'], 'Otro')} · "
+                             f"{a['proveedor'] or a['proveedor_leido'] or '?'} · {a['numero'] or 'sin número'}"))
             if c2.button("Devolver a la bandeja", key=f"devolver_{a['id']}"):
                 with conexion() as conn:
                     repositorio.devolver_a_la_bandeja(conn, a["id"])
@@ -100,7 +101,7 @@ with st.expander(f"Foto{'s' if d['paginas'] else ''}", expanded=True):
 
 if ultimo:
     if ultimo.get("error"):
-        st.error(f"La última lectura falló: {ultimo['error']}")
+        st.error(f"La última lectura falló: {literal(ultimo['error'])}")
     else:
         st.caption(f"Leído con {ultimo['modelo']} en {float(ultimo['segundos'])} s · "
                    f"{float(ultimo['coste_usd']):.4f} $")
@@ -178,7 +179,7 @@ nuevos: dict[int, tuple[str, str, str]] = {}
 for n, fila in enumerate(emp.filas_utiles(filas_editadas), start=1):
     if fila.get("producto") == emp.NUEVO_PRODUCTO:
         with st.container(border=True):
-            st.markdown(f"**Producto nuevo (línea {n}): {fila.get('descripcion')}**")
+            st.markdown(f"**Producto nuevo (línea {n}): {literal(str(fila.get('descripcion')))}**")
             c1, c2, c3 = st.columns(3)
             nombre_p = c1.text_input("Nombre", str(fila.get("descripcion") or "").title(), key=f"{k}pn{n}")
             categoria_p = c2.text_input("Categoría", (categorias_db or ["sin categoría"])[0], key=f"{k}pc{n}",
@@ -197,6 +198,8 @@ final = DocumentoLeido(
     fecha=fecha_iso(fecha), fecha_vencimiento=fecha_iso(vencimiento) or None, base_imponible=base,
     total_iva=iva, total=total, albaranes_referenciados=(d["propuesta"] or {}).get("albaranes_referenciados", []),
     lineas=lineas)
+avisos += imposibles("cabecera", {"Base imponible": (base, final.base_imponible), "IVA": (iva, final.total_iva),
+                                  "Total": (total, final.total)})
 avisos += validar(final, proveedor_conocido=bool(nombre_nuevo and nombre_nuevo.strip()))
 with conexion() as conn:
     if tipo in ("F", "A"):
@@ -208,7 +211,8 @@ with conexion() as conn:
         avisos.append(Aviso("aviso", "cabecera", f"Esta misma foto ya estaba en el documento #{rep['id']}.", "V6"))
 
 for a in avisos:
-    {"error": st.error, "aviso": st.warning, "info": st.info}[a.nivel](f"**{a.campo.capitalize()}**: {a.mensaje}")
+    {"error": st.error, "aviso": st.warning, "info": st.info}[a.nivel](
+        f"**{a.campo.capitalize()}**: {literal(a.mensaje)}")
 comprobadas = n_comprobaciones(final)
 if not any(a.nivel in ("error", "aviso") for a in avisos):
     if comprobadas:
@@ -218,13 +222,17 @@ if not any(a.nivel in ("error", "aviso") for a in avisos):
 
 # --- decisiones --------------------------------------------------------------------------
 # Cada botón se desactiva al pulsarlo (y los demás mientras tanto): releer puede tardar hasta medio minuto
-# y una segunda pulsación repetiría la acción.
+# y una segunda pulsación repetiría la acción. La pulsación es de este documento, con lo leído y los avisos que
+# se estaban viendo: si cambian, hay que mirarlo y volver a pulsar.
 ACCIONES = ("aprobar", "archivar", "releer", "rechazar")
-en_curso = any(esta_ocupado(a) for a in ACCIONES)
+CLAVES = {a: f"{a}_{elegido}" for a in ACCIONES}
+visto = (elegido, d["tipo"], tabla.to_dict("records"), [(a.nivel, a.campo, a.mensaje) for a in avisos])
+escrito = (prov_id, cif_nuevo, final.model_dump(), emparejados, nuevos)
+en_curso = any(esta_ocupado(c) for c in CLAVES.values())
 
 
 def otra_en_curso(accion: str) -> bool:
-    return en_curso and not esta_ocupado(accion)
+    return en_curso and not esta_ocupado(CLAVES[accion])
 
 
 def mover_foto_a_drive() -> str:
@@ -240,8 +248,9 @@ def mover_foto_a_drive() -> str:
 
 
 if tipo in TIPOS_NO_COMPRA:
-    if boton_con_bloqueo("📁 Archivar (no cuenta como compra)", "archivar", disabled=otra_en_curso("archivar"),
-                         type="primary", use_container_width=True):
+    if boton_con_bloqueo("📁 Archivar (no cuenta como compra)", CLAVES["archivar"],
+                         disabled=otra_en_curso("archivar"), visto=visto, escrito=escrito, type="primary",
+                         use_container_width=True):
         try:
             with conexion() as conn:
                 repositorio.archivar(conn, elegido, final, prov_id)
@@ -249,11 +258,12 @@ if tipo in TIPOS_NO_COMPRA:
         except repositorio.DocumentoYaTratado:
             mensaje = f"El documento #{elegido} ya se había tratado."
         finally:
-            liberar("archivar")
+            liberar(CLAVES["archivar"])
         st.session_state["_mensaje"] = mensaje
         st.rerun()
-elif boton_con_bloqueo("✅ Aprobar", "aprobar", disabled=hay_errores(avisos) or otra_en_curso("aprobar"),
-                       type="primary", use_container_width=True):
+elif boton_con_bloqueo("✅ Aprobar", CLAVES["aprobar"], visto=visto, escrito=escrito,
+                       disabled=hay_errores(avisos) or otra_en_curso("aprobar"), type="primary",
+                       use_container_width=True):
     mensaje = ""
     try:
         with conexion() as conn:
@@ -268,17 +278,17 @@ elif boton_con_bloqueo("✅ Aprobar", "aprobar", disabled=hay_errores(avisos) or
     except repositorio.DocumentoDuplicado as exc:
         st.session_state["_error"] = str(exc)  # se muestra tras recargar, con el botón ya libre
     finally:
-        liberar("aprobar")
+        liberar(CLAVES["aprobar"])
     if mensaje:
         st.session_state["_mensaje"] = mensaje
     st.rerun()
 
 c1, c2 = st.columns(2)
 with c1:
-    releer_ahora = boton_con_bloqueo("🔁 Releer con Sonnet", "releer", disabled=otra_en_curso("releer"),
+    releer_ahora = boton_con_bloqueo("🔁 Releer con Sonnet", CLAVES["releer"], disabled=otra_en_curso("releer"),
                                      use_container_width=True)
 with c2:
-    rechazar_ahora = boton_con_bloqueo("🗑️ Rechazar", "rechazar", disabled=otra_en_curso("rechazar"),
+    rechazar_ahora = boton_con_bloqueo("🗑️ Rechazar", CLAVES["rechazar"], disabled=otra_en_curso("rechazar"),
                                        use_container_width=True)
 if releer_ahora:
     try:
@@ -287,7 +297,7 @@ if releer_ahora:
         st.session_state["_mensaje"] = ("Relectura terminada." if not res.error
                                         else f"La relectura falló: {res.error}")
     finally:
-        liberar("releer")
+        liberar(CLAVES["releer"])
     st.rerun()
 if rechazar_ahora:
     try:
@@ -297,7 +307,7 @@ if rechazar_ahora:
     except repositorio.DocumentoYaTratado:
         st.session_state["_mensaje"] = f"El documento #{elegido} ya se había tratado."
     finally:
-        liberar("rechazar")
+        liberar(CLAVES["rechazar"])
     st.rerun()
 
 mostrar_archivados()
