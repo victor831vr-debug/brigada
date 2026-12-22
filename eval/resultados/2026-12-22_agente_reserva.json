@@ -1,0 +1,593 @@
+{
+  "meta": {
+    "fecha": "2026-12-22T21:34:05",
+    "etiqueta": "reserva",
+    "simulado": false,
+    "repeticiones": 3,
+    "esfuerzo": "medium",
+    "estado": "revisada",
+    "parado": false
+  },
+  "resumen": {
+    "claude-haiku-5-5": {
+      "situaciones": 6,
+      "superadas": 6,
+      "familias": {
+        "Corrección clara": [
+          1,
+          1
+        ],
+        "Corrección ambigua": [
+          2,
+          2
+        ],
+        "Incidencias": [
+          2,
+          2
+        ],
+        "Límites de compra": [
+          1,
+          1
+        ]
+      },
+      "intentos": 18,
+      "intentos_bien": 18,
+      "fallos_de_llamada": 0,
+      "herramientas_rechazadas": 0,
+      "llamadas_medias": 1.7,
+      "coste_total_usd": 0.0214,
+      "coste_por_nota_usd": 0.001188,
+      "segundos_mediana": 2.7,
+      "segundos_max": 6.7
+    }
+  },
+  "detalle": {
+    "claude-haiku-5-5": {
+      "2": [
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "existencia",
+              "frase": "No queda nada de espinaca",
+              "producto": "espinaca",
+              "cantidad": 0
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 2,
+          "tokens_entrada": 11572,
+          "tokens_salida": 336,
+          "coste_usd": 0.0013252000000000001,
+          "segundos": 3.26,
+          "pasos": [
+            {
+              "herramienta": "corregir_existencia",
+              "datos": {
+                "producto": "espinaca",
+                "cantidad": 0,
+                "unidad": "",
+                "frase": "No queda nada de espinaca"
+              },
+              "resultado": "Apuntado: hay 0 kg de espinaca.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "existencia",
+              "frase": "No queda nada de espinaca",
+              "producto": "espinaca",
+              "cantidad": 0
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "He apuntado que no queda espinaca (0). El pedido de Huerta Valle Claro S.L. pide 5 ud de espinaca, y la cebolla (3 kg) supera lo habitual (hasta 2,6 kg), así que conviene confirmarla aparte.",
+          "error": "",
+          "detalle": "",
+          "llamadas": 3,
+          "tokens_entrada": 18322,
+          "tokens_salida": 687,
+          "coste_usd": 0.0021757,
+          "segundos": 5.64,
+          "pasos": [
+            {
+              "herramienta": "corregir_existencia",
+              "datos": {
+                "producto": "espinaca",
+                "cantidad": 0,
+                "unidad": "",
+                "frase": "No queda nada de espinaca"
+              },
+              "resultado": "Apuntado: hay 0 kg de espinaca.",
+              "error": false
+            },
+            {
+              "herramienta": "calcular_pedido",
+              "datos": {
+                "proveedor": "Huerta Valle Claro S.L."
+              },
+              "resultado": "Pedido para el viernes 6 de marzo. El siguiente reparto es el lunes 9 de marzo.\n- aguacate: 19 kg. Hay 5,5 kg. Se gastarán 17,5 kg del viernes 6 al domingo 8, más 8 kg de colchón. No se pide más porque solo caben 25 kg.\n- tomate: 18 kg. Hay 4,3 kg. Se gastarán 14,9 kg del viernes 6 al domingo 8, más 6,8 kg de colchón.\n- naranja: 5 cajas de 15 kg. Hay 27,3 kg. Se gastarán 63,1 kg del viernes 6 al domingo 8, más 28 kg de colchón.\n- fresa: 12 ud de 500 g. Hay 1,6 kg. Se gastarán 6,6 kg del viernes 6 al domingo 8, más 2,2 kg de colchón. No se pide más porque solo caben 8 kg.\n- arándano: 36 ud de 125 g. Hay 1,1 kg. Se gastarán 3,8 kg del viernes 6 al domingo 8, más 1,8 kg de colchón.\n- plátano: 5 kg. Hay 1,3 kg. Se gastarán 3,8 kg del viernes 6 al domingo 8, más 1,7 kg de colchón.\n- espinaca: 5 ud de 1 kg. Hay 0 kg. Se gastarán 3,2 kg del viernes 6 al domingo 8, más 1,2 kg de colchón.\n- cebolla: 3 kg. Hay 0,8 kg. Se gastarán 2,2 kg del viernes 6 al domingo 8, más 1 kg de colchón. Es más de lo habitual (hasta 2,6 kg): confírmalo aparte.\n- pimiento rojo: 4 kg. Hay 1,7 kg. Se gastarán 3,6 kg del viernes 6 al domingo 8, más 1,6 kg de colchón.\n- limón: 2 kg. Hay 1,4 kg. Se gastarán 1,9 kg del viernes 6 al domingo 8, más 0,9 kg de colchón.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "existencia",
+              "frase": "No queda nada de espinaca",
+              "producto": "espinaca",
+              "cantidad": 0
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 2,
+          "tokens_entrada": 11563,
+          "tokens_salida": 327,
+          "coste_usd": 0.0013197999999999999,
+          "segundos": 2.89,
+          "pasos": [
+            {
+              "herramienta": "corregir_existencia",
+              "datos": {
+                "producto": "espinaca",
+                "cantidad": 0,
+                "unidad": "",
+                "frase": "No queda nada de espinaca"
+              },
+              "resultado": "Apuntado: hay 0 kg de espinaca.",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "16": [
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "¿Cuántos kilos de espinaca quedan al cerrar hoy?",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5615,
+          "tokens_salida": 230,
+          "coste_usd": 0.0006765,
+          "segundos": 1.75,
+          "pasos": [
+            {
+              "herramienta": "preguntar",
+              "datos": {
+                "pregunta": "¿Cuántos kilos de espinaca quedan al cerrar hoy?"
+              },
+              "resultado": "Preguntado.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "¿Cuánta espinaca queda al cerrar hoy, en kg?",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5615,
+          "tokens_salida": 172,
+          "coste_usd": 0.0006475,
+          "segundos": 1.42,
+          "pasos": [
+            {
+              "herramienta": "preguntar",
+              "datos": {
+                "pregunta": "¿Cuánta espinaca queda al cerrar hoy, en kg?"
+              },
+              "resultado": "Preguntado.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "¿Cuánta espinaca queda al cerrar hoy, en kg?",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5615,
+          "tokens_salida": 195,
+          "coste_usd": 0.000659,
+          "segundos": 1.64,
+          "pasos": [
+            {
+              "herramienta": "preguntar",
+              "datos": {
+                "pregunta": "¿Cuánta espinaca queda al cerrar hoy, en kg?"
+              },
+              "resultado": "Preguntado.",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "20": [
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "",
+          "respuesta": "No hay nada que apuntar: la nota dice «Todo como siempre», así que no cambio existencias, reparto, gente ni productos.",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5606,
+          "tokens_salida": 284,
+          "coste_usd": 0.0007026000000000001,
+          "segundos": 2.16,
+          "pasos": []
+        },
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "",
+          "respuesta": "Listo. La nota no cambia nada, así que no he apuntado nada.",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5606,
+          "tokens_salida": 370,
+          "coste_usd": 0.0007456,
+          "segundos": 2.7,
+          "pasos": []
+        },
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "",
+          "respuesta": "No hay cambios que apuntar, así que los pedidos siguen como siempre.",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5606,
+          "tokens_salida": 344,
+          "coste_usd": 0.0007326,
+          "segundos": 2.47,
+          "pasos": []
+        }
+      ],
+      "25": [
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "gente",
+              "frase": "vendrá la mitad de gente",
+              "fecha": "2026-03-06",
+              "porcentaje": -50.0
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 2,
+          "tokens_entrada": 11879,
+          "tokens_salida": 616,
+          "coste_usd": 0.0014959,
+          "segundos": 3.89,
+          "pasos": [
+            {
+              "herramienta": "cambia_la_gente",
+              "datos": {
+                "fecha": "2026-03-06",
+                "cantidad": -50,
+                "en": "porcentaje",
+                "frase": "vendrá la mitad de gente"
+              },
+              "resultado": "Apuntado: el viernes 6 de marzo, un -50 % de gasto.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "gente",
+              "frase": "vendrá la mitad de gente",
+              "fecha": "2026-03-06",
+              "porcentaje": -50.0
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "Listo para el viernes con la mitad de gente, pero revisa antes de aprobar: el pedido de cebolla sale por encima de lo habitual (3 kg, con un máximo habitual de 2,6 kg), y el pedido de Obrador no incluye croissant sin que la nota diga nada de eso.",
+          "error": "",
+          "detalle": "",
+          "llamadas": 3,
+          "tokens_entrada": 19487,
+          "tokens_salida": 948,
+          "coste_usd": 0.0024227,
+          "segundos": 6.73,
+          "pasos": [
+            {
+              "herramienta": "cambia_la_gente",
+              "datos": {
+                "fecha": "2026-03-06",
+                "cantidad": -50,
+                "en": "porcentaje",
+                "frase": "vendrá la mitad de gente"
+              },
+              "resultado": "Apuntado: el viernes 6 de marzo, un -50 % de gasto.",
+              "error": false
+            },
+            {
+              "herramienta": "calcular_pedido",
+              "datos": {
+                "proveedor": "Huerta Valle Claro S.L."
+              },
+              "resultado": "Pedido para el viernes 6 de marzo. El siguiente reparto es el lunes 9 de marzo.\n- aguacate: 18 kg. Hay 5,5 kg. Se gastarán 15,5 kg del viernes 6 al domingo 8, más 7,7 kg de colchón.\n- tomate: 16 kg. Hay 4,3 kg. Se gastarán 13,2 kg del viernes 6 al domingo 8, más 6,6 kg de colchón.\n- naranja: 4 cajas de 15 kg. Hay 27,3 kg. Se gastarán 56,1 kg del viernes 6 al domingo 8, más 27 kg de colchón.\n- fresa: 12 ud de 500 g. Hay 1,6 kg. Se gastarán 5,9 kg del viernes 6 al domingo 8, más 2,1 kg de colchón. De lo que hay, 0,9 kg no llegarán a usarse a tiempo. No se pide más porque solo caben 8 kg.\n- arándano: 32 ud de 125 g. Hay 1,1 kg. Se gastarán 3,4 kg del viernes 6 al domingo 8, más 1,7 kg de colchón.\n- plátano: 4 kg. Hay 1,3 kg. Se gastarán 3,4 kg del viernes 6 al domingo 8, más 1,7 kg de colchón.\n- espinaca: 3 ud de 1 kg. Hay 1,6 kg. Se gastarán 2,8 kg del viernes 6 al domingo 8, más 1,4 kg de colchón.\n- cebolla: 3 kg. Hay 0,8 kg. Se gastarán 2 kg del viernes 6 al domingo 8, más 1 kg de colchón. Es más de lo habitual (hasta 2,6 kg): confírmalo aparte.\n- pimiento rojo: 4 kg. Hay 1,7 kg. Se gastarán 3,2 kg del viernes 6 al domingo 8, más 1,6 kg de colchón.\n- limón: 2 kg. Hay 1,4 kg. Se gastarán 1,7 kg del viernes 6 al domingo 8, más 0,8 kg de colchón.",
+              "error": false
+            },
+            {
+              "herramienta": "calcular_pedido",
+              "datos": {
+                "proveedor": "Lácteos Monteazul S.A."
+              },
+              "resultado": "Pedido para el viernes 6 de marzo. El siguiente reparto es el martes 10 de marzo.\n- leche entera: 93 ud de 1 l. Hay 20,3 l. Se gastarán 80 l del viernes 6 al lunes 9, más 33,2 l de colchón.\n- nata 35%: 3 ud de 1 l. Hay 1 l. Se gastarán 2,3 l del viernes 6 al lunes 9, más 0,9 l de colchón.\n- mantequilla: 6 ud de 1 kg. Hay 1,4 kg. Se gastarán 5 kg del viernes 6 al lunes 9, más 2,1 kg de colchón.\n- queso crema: 10 ud de 1,5 kg. Hay 3,7 kg. Se gastarán 12,4 kg del viernes 6 al lunes 9, más 5,1 kg de colchón.\n- yogur griego: 14 ud de 1 kg. Hay 2,9 kg. Se gastarán 12,1 kg del viernes 6 al lunes 9, más 4,7 kg de colchón.\n- queso feta: 2 ud de 900 g. Hay 0,6 kg. Se gastarán 1,5 kg del viernes 6 al lunes 9, más 0,6 kg de colchón.",
+              "error": false
+            },
+            {
+              "herramienta": "calcular_pedido",
+              "datos": {
+                "proveedor": "Obrador Trigo Fino S.L."
+              },
+              "resultado": "Pedido para el viernes 6 de marzo. El siguiente reparto es el sábado 7 de marzo.\n- pan de masa madre: 5 ud. Hay 16 ud. Se gastarán 6 ud el viernes 6, más 14 ud de colchón.\n- brioche: 8 ud. Hay 27 ud. Se gastarán 11 ud el viernes 6, más 24 ud de colchón.\nNo se pide: croissant.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "gente",
+              "frase": "vendrá la mitad de gente",
+              "fecha": "2026-03-06",
+              "porcentaje": -50.0
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "Listo. He apuntado el -50 % del viernes 6 y he revisado los pedidos de Huerta, Lácteos y Obrador con ese dato. Lo que conviene mirar a mano: la cebolla sale en 3 kg, por encima de lo habitual (hasta 2,6 kg), y la fresa no llega a usarse del todo (0,9 kg sobrantes).",
+          "error": "",
+          "detalle": "",
+          "llamadas": 3,
+          "tokens_entrada": 19707,
+          "tokens_salida": 894,
+          "coste_usd": 0.0024176999999999996,
+          "segundos": 6.32,
+          "pasos": [
+            {
+              "herramienta": "cambia_la_gente",
+              "datos": {
+                "fecha": "2026-03-06",
+                "cantidad": -50,
+                "en": "porcentaje",
+                "frase": "vendrá la mitad de gente"
+              },
+              "resultado": "Apuntado: el viernes 6 de marzo, un -50 % de gasto.",
+              "error": false
+            },
+            {
+              "herramienta": "calcular_pedido",
+              "datos": {
+                "proveedor": "Huerta Valle Claro S.L."
+              },
+              "resultado": "Pedido para el viernes 6 de marzo. El siguiente reparto es el lunes 9 de marzo.\n- aguacate: 18 kg. Hay 5,5 kg. Se gastarán 15,5 kg del viernes 6 al domingo 8, más 7,7 kg de colchón.\n- tomate: 16 kg. Hay 4,3 kg. Se gastarán 13,2 kg del viernes 6 al domingo 8, más 6,6 kg de colchón.\n- naranja: 4 cajas de 15 kg. Hay 27,3 kg. Se gastarán 56,1 kg del viernes 6 al domingo 8, más 27 kg de colchón.\n- fresa: 12 ud de 500 g. Hay 1,6 kg. Se gastarán 5,9 kg del viernes 6 al domingo 8, más 2,1 kg de colchón. De lo que hay, 0,9 kg no llegarán a usarse a tiempo. No se pide más porque solo caben 8 kg.\n- arándano: 32 ud de 125 g. Hay 1,1 kg. Se gastarán 3,4 kg del viernes 6 al domingo 8, más 1,7 kg de colchón.\n- plátano: 4 kg. Hay 1,3 kg. Se gastarán 3,4 kg del viernes 6 al domingo 8, más 1,7 kg de colchón.\n- espinaca: 3 ud de 1 kg. Hay 1,6 kg. Se gastarán 2,8 kg del viernes 6 al domingo 8, más 1,4 kg de colchón.\n- cebolla: 3 kg. Hay 0,8 kg. Se gastarán 2 kg del viernes 6 al domingo 8, más 1 kg de colchón. Es más de lo habitual (hasta 2,6 kg): confírmalo aparte.\n- pimiento rojo: 4 kg. Hay 1,7 kg. Se gastarán 3,2 kg del viernes 6 al domingo 8, más 1,6 kg de colchón.\n- limón: 2 kg. Hay 1,4 kg. Se gastarán 1,7 kg del viernes 6 al domingo 8, más 0,8 kg de colchón.",
+              "error": false
+            },
+            {
+              "herramienta": "calcular_pedido",
+              "datos": {
+                "proveedor": "Lácteos Monteazul S.A."
+              },
+              "resultado": "Pedido para el viernes 6 de marzo. El siguiente reparto es el martes 10 de marzo.\n- leche entera: 93 ud de 1 l. Hay 20,3 l. Se gastarán 80 l del viernes 6 al lunes 9, más 33,2 l de colchón.\n- nata 35%: 3 ud de 1 l. Hay 1 l. Se gastarán 2,3 l del viernes 6 al lunes 9, más 0,9 l de colchón.\n- mantequilla: 6 ud de 1 kg. Hay 1,4 kg. Se gastarán 5 kg del viernes 6 al lunes 9, más 2,1 kg de colchón.\n- queso crema: 10 ud de 1,5 kg. Hay 3,7 kg. Se gastarán 12,4 kg del viernes 6 al lunes 9, más 5,1 kg de colchón.\n- yogur griego: 14 ud de 1 kg. Hay 2,9 kg. Se gastarán 12,1 kg del viernes 6 al lunes 9, más 4,7 kg de colchón.\n- queso feta: 2 ud de 900 g. Hay 0,6 kg. Se gastarán 1,5 kg del viernes 6 al lunes 9, más 0,6 kg de colchón.",
+              "error": false
+            },
+            {
+              "herramienta": "calcular_pedido",
+              "datos": {
+                "proveedor": "Obrador Trigo Fino S.L."
+              },
+              "resultado": "Pedido para el viernes 6 de marzo. El siguiente reparto es el sábado 7 de marzo.\n- pan de masa madre: 5 ud. Hay 16 ud. Se gastarán 6 ud el viernes 6, más 14 ud de colchón.\n- brioche: 8 ud. Hay 27 ud. Se gastarán 11 ud el viernes 6, más 24 ud de colchón.\nNo se pide: croissant.",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "28": [
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "nota",
+              "frase": "Dile a la huerta que lo dejen por la puerta de atrás",
+              "proveedor": "HVC",
+              "fecha": "2026-03-06",
+              "texto": "Hola, Marta: por favor, dejad el pedido por la puerta de atrás. Gracias."
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 2,
+          "tokens_entrada": 11693,
+          "tokens_salida": 409,
+          "coste_usd": 0.0013737999999999999,
+          "segundos": 3.21,
+          "pasos": [
+            {
+              "herramienta": "nota_para_proveedor",
+              "datos": {
+                "proveedor": "Huerta Valle Claro S.L.",
+                "texto": "Hola, Marta: por favor, dejad el pedido por la puerta de atrás. Gracias.",
+                "frase": "Dile a la huerta que lo dejen por la puerta de atrás"
+              },
+              "resultado": "Apuntado en el mensaje para el viernes 6 de marzo. La persona lo verá antes de aprobarlo.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "nota",
+              "frase": "que lo dejen por la puerta de atrás",
+              "proveedor": "HVC",
+              "fecha": "2026-03-06",
+              "texto": "Buenos días, Marta. Por favor, dejad el pedido por la puerta de atrás. Gracias."
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 2,
+          "tokens_entrada": 11698,
+          "tokens_salida": 414,
+          "coste_usd": 0.0013767999999999999,
+          "segundos": 3.16,
+          "pasos": [
+            {
+              "herramienta": "nota_para_proveedor",
+              "datos": {
+                "proveedor": "Huerta Valle Claro S.L.",
+                "texto": "Buenos días, Marta. Por favor, dejad el pedido por la puerta de atrás. Gracias.",
+                "frase": "que lo dejen por la puerta de atrás"
+              },
+              "resultado": "Apuntado en el mensaje para el viernes 6 de marzo. La persona lo verá antes de aprobarlo.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [
+            {
+              "tipo": "nota",
+              "frase": "Dile a la huerta que lo dejen por la puerta de atrás",
+              "proveedor": "HVC",
+              "fecha": "2026-03-06",
+              "texto": "Buenas, Marta. Por favor, dejad el pedido por la puerta de atrás. Gracias."
+            }
+          ],
+          "pregunta": "",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 2,
+          "tokens_entrada": 11606,
+          "tokens_salida": 322,
+          "coste_usd": 0.0013216,
+          "segundos": 2.78,
+          "pasos": [
+            {
+              "herramienta": "nota_para_proveedor",
+              "datos": {
+                "proveedor": "Huerta Valle Claro S.L.",
+                "texto": "Buenas, Marta. Por favor, dejad el pedido por la puerta de atrás. Gracias.",
+                "frase": "Dile a la huerta que lo dejen por la puerta de atrás"
+              },
+              "resultado": "Apuntado en el mensaje para el viernes 6 de marzo. La persona lo verá antes de aprobarlo.",
+              "error": false
+            }
+          ]
+        }
+      ],
+      "36": [
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "¿De qué producto es? No queda nada de nada, pero no sé cuál.",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5607,
+          "tokens_salida": 222,
+          "coste_usd": 0.0006717,
+          "segundos": 2.01,
+          "pasos": [
+            {
+              "herramienta": "preguntar",
+              "datos": {
+                "pregunta": "¿De qué producto es? No queda nada de nada, pero no sé cuál."
+              },
+              "resultado": "Preguntado.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "¿De qué producto es? Tu nota dice que no queda nada, pero no dice cuál.",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5607,
+          "tokens_salida": 160,
+          "coste_usd": 0.0006407,
+          "segundos": 1.63,
+          "pasos": [
+            {
+              "herramienta": "preguntar",
+              "datos": {
+                "pregunta": "¿De qué producto es? Tu nota dice que no queda nada, pero no dice cuál."
+              },
+              "resultado": "Preguntado.",
+              "error": false
+            }
+          ]
+        },
+        {
+          "fallos": [],
+          "apuntes": [],
+          "pregunta": "¿De qué producto se ha acabado? Tu nota no dice cuál.",
+          "respuesta": "",
+          "error": "",
+          "detalle": "",
+          "llamadas": 1,
+          "tokens_entrada": 5607,
+          "tokens_salida": 228,
+          "coste_usd": 0.0006747000000000001,
+          "segundos": 1.97,
+          "pasos": [
+            {
+              "herramienta": "preguntar",
+              "datos": {
+                "pregunta": "¿De qué producto se ha acabado? Tu nota no dice cuál."
+              },
+              "resultado": "Preguntado.",
+              "error": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
