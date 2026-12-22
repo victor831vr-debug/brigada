@@ -261,6 +261,8 @@ def aprobar(conn, doc_id: int, final: DocumentoLeido, proveedor_id: int, decidid
         from comanda.precios import repositorio as precios
 
         precios.guardar_emparejamientos(conn, doc_id, proveedor_id, emparejamientos)
+        if final.tipo in ("F", "A"):
+            precios.generar_alertas(conn, doc_id)
     if ap:
         conn.execute(
             "update aprobacion set estado = %s, decision = %s, decidido_por = %s, decidido_en = now() "

@@ -67,7 +67,7 @@ fallo; la evaluación no usa un modelo de reserva, porque mezclaría resultados.
 
 ## 004 · Las fotos se guardan detrás de una interfaz
 
-Fecha: 2026-12-17 · Estado: propuesta
+Fecha: 2026-12-17 · Estado: aceptada
 
 Contexto: la app de captura debe guardar la foto en Google Drive y a la vez extraer las líneas.
 
@@ -227,6 +227,8 @@ Decisión:
 - Si el precio anterior era una oferta o prueba, la subida se avisa igualmente y se indica. La persona
   puede marcar un precio como oferta o prueba.
 - Una primera compra no genera nada.
+- Las alertas se guardan al aprobar el documento (`alerta_precio`) y se pueden marcar como vistas o
+  descartar con un motivo. Una alerta descartada no se vuelve a crear al regenerar el documento.
 
 Consecuencias: con la serie ficticia de un año, «cualquier subida» da unas 220 alertas, la mayoría de
 fruta y verdura. La evaluación medirá el ruido real con facturas.
@@ -250,3 +252,14 @@ Decisión: no se hace un informe general de modelos, que queda anticuado en sema
 facturas aprobadas, se mide el acierto, el coste y el tiempo de Haiku y Sonnet, más un modelo de OpenAI y
 uno de Google, con la misma función de lectura y los mismos documentos. Se repite para el correo del
 agente de compras cuando exista.
+
+## 018 · Pantalla de precios y datos ficticios
+
+Fecha: 2026-12-22 · Estado: aceptada
+
+Decisión: la pantalla Precios (alertas, evolución por producto y comparativa de proveedores) funciona con
+las compras aprobadas y, mientras no las haya, con una serie ficticia de 12 meses marcada con un aviso
+visible y que nunca se guarda en la base de datos. Cada precio guardado lleva el enlace a la foto original
+en Drive y todas las compras se pueden descargar en CSV para una hoja de cálculo.
+
+Consecuencias: el ahorro estimado en euros queda para el agente de compras, que conoce las cantidades.

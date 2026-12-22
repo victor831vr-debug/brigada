@@ -215,6 +215,10 @@ def comprobar_base(url: str) -> list[Resultado]:
             out.append(_r(ERROR, "Falta la migración del emparejamiento de productos. En Supabase, SQL Editor: "
                                  "ejecuta comanda/db/migraciones/006_emparejamiento.sql."))
             return out
+        if not conn.execute("select to_regclass('public.alerta_precio') as t").fetchone()["t"]:
+            out.append(_r(ERROR, "Falta la tabla de alertas de precio. En Supabase, SQL Editor: ejecuta "
+                                 "comanda/db/migraciones/007_alertas_y_ofertas.sql."))
+            return out
         out.append(_r(OK, "El esquema está aplicado."))
 
         sin_rls = [f["tablename"] for f in conn.execute(

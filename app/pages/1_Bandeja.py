@@ -168,6 +168,8 @@ editada = st.data_editor(
         "producto": st.column_config.SelectboxColumn(
             "Producto", options=[p.nombre for p in productos_db] + [emp.NUEVO_PRODUCTO]),
         "factor": st.column_config.NumberColumn("Factor", format="%.4f", min_value=0.0),
+        "oferta": st.column_config.CheckboxColumn("Oferta", help="Marca un precio de oferta o de prueba: "
+                                                  "las subidas posteriores avisan y lo indican."),
     })
 filas_editadas = editada.to_dict("records")
 

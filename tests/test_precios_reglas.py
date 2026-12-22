@@ -96,10 +96,12 @@ def test_cada_subida_real_y_cada_error_se_detectan():
     alertas = reproducir(compras)
     for e in eventos:
         if e.tipo == "subida" and e.pct >= 8:
-            assert any(a.producto_id == e.producto_id and a.nivel in ("aviso", "critico")
-                       and 0 <= (a.fecha - e.fecha).days <= 14 for a in alertas), e
+            assert any(a.producto_id == e.producto_id and a.proveedor_id == e.proveedor_id
+                       and a.nivel in ("aviso", "critico") and 0 <= (a.fecha - e.fecha).days <= 14
+                       for a in alertas), e
         if e.tipo == "error_factor":
-            assert any(a.producto_id == e.producto_id and a.nivel == "sospechoso" for a in alertas), e
+            assert any(a.producto_id == e.producto_id and a.proveedor_id == e.proveedor_id
+                       and a.nivel == "sospechoso" for a in alertas), e
 
 
 def test_cualquier_subida_avisa_tambien_en_fruta_y_verdura():

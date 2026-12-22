@@ -48,8 +48,8 @@ def guardar_emparejamientos(conn, doc_id: int, proveedor_id: int, emparejamiento
         if not fila:
             continue
         nivel = "persona" if not e.sin_cambios else e.nivel_propuesto
-        conn.execute("update linea set producto_id = %s, emparejado_por = %s where documento_id = %s and orden = %s",
-                     (e.producto_id, nivel, doc_id, orden))
+        conn.execute("update linea set producto_id = %s, emparejado_por = %s, es_oferta = %s "
+                     "where documento_id = %s and orden = %s", (e.producto_id, nivel, e.oferta, doc_id, orden))
         conn.execute(
             "insert into producto_proveedor (producto_id, proveedor_id, nombre_en_documento, unidad_compra, "
             "factor_a_base, confirmaciones) values (%s, %s, %s, %s, %s, 1) "
@@ -61,31 +61,62 @@ def guardar_emparejamientos(conn, doc_id: int, proveedor_id: int, emparejamiento
 
 
 def historial(conn, producto_id: int, proveedor_id: int, excluir_documento: int | None = None) -> list[Observacion]:
-    return [Observacion(producto_id, proveedor_id, r["fecha"], float(r["precio_unidad_base"]), r["documento_id"])
+    return [Observacion(producto_id, proveedor_id, r["fecha"], float(r["precio_unidad_base"]), r["documento_id"],
+                        r["es_oferta"])
             for r in conn.execute(
-                "select fecha, precio_unidad_base, documento_id from precio_compra "
+                "select fecha, precio_unidad_base, documento_id, es_oferta from precio_compra "
                 "where producto_id = %s and proveedor_id = %s and documento_id is distinct from %s",
                 (producto_id, proveedor_id, excluir_documento)).fetchall()]
 
 
 def otros_proveedores(conn, producto_id: int, proveedor_id: int, hasta: date, dias: int = 60) -> list[Observacion]:
     """Última compra de cada otro proveedor del mismo producto en los últimos `dias`."""
-    return [Observacion(producto_id, r["proveedor_id"], r["fecha"], float(r["precio_unidad_base"]), r["documento_id"])
+    return [Observacion(producto_id, r["proveedor_id"], r["fecha"], float(r["precio_unidad_base"]), r["documento_id"],
+                        r["es_oferta"])
             for r in conn.execute(
-                "select distinct on (proveedor_id) proveedor_id, fecha, precio_unidad_base, documento_id "
+                "select distinct on (proveedor_id) proveedor_id, fecha, precio_unidad_base, documento_id, es_oferta "
                 "from precio_compra where producto_id = %s and proveedor_id <> %s and fecha between %s and %s "
                 "order by proveedor_id, fecha desc", (producto_id, proveedor_id, hasta - timedelta(days=dias),
                                                       hasta)).fetchall()]
 
 
 def alertas_previas(conn, doc_id: int, proveedor_id: int, fecha: date,
-                    precios: dict[int, tuple[int, float]], umbrales: Umbrales | None = None) -> dict[int, list[Alerta]]:
-    """Alertas que saltarían al aprobar. `precios`: nº de línea -> (producto_id, € por unidad base)."""
+                    precios: dict[int, tuple], umbrales: Umbrales | None = None) -> dict[int, list[Alerta]]:
+    """Alertas que saltarían al aprobar. `precios`: nº de línea -> (producto_id, € por unidad base[, oferta])."""
     out: dict[int, list[Alerta]] = {}
-    for n, (producto_id, precio) in precios.items():
-        nueva = Observacion(producto_id, proveedor_id, fecha, precio, doc_id)
+    for n, (producto_id, precio, *resto) in precios.items():
+        nueva = Observacion(producto_id, proveedor_id, fecha, precio, doc_id, bool(resto and resto[0]))
         alertas = evaluar(nueva, historial(conn, producto_id, proveedor_id, doc_id),
                           otros_proveedores(conn, producto_id, proveedor_id, fecha), umbrales)
         if alertas:
             out[n] = alertas
     return out
+
+
+def generar_alertas(conn, doc_id: int, umbrales: Umbrales | None = None) -> int:
+    """Calcula y guarda las alertas de un documento ya validado. Sustituye las pendientes que tuviera."""
+    conn.execute("delete from alerta_precio where documento_id = %s and estado = 'pendiente'", (doc_id,))
+    n = 0
+    for r in conn.execute("select * from precio_compra where documento_id = %s order by linea_orden",
+                          (doc_id,)).fetchall():
+        nueva = Observacion(r["producto_id"], r["proveedor_id"], r["fecha"], float(r["precio_unidad_base"]), doc_id,
+                            r["es_oferta"])
+        for a in evaluar(nueva, historial(conn, r["producto_id"], r["proveedor_id"], doc_id),
+                         otros_proveedores(conn, r["producto_id"], r["proveedor_id"], r["fecha"]), umbrales):
+            cur = conn.execute(
+                "insert into alerta_precio (documento_id, linea_orden, producto_id, proveedor_id, fecha, nivel, "
+                "reglas, precio_nuevo, precio_ref, variacion_pct, mensaje, desde_oferta, otro_proveedor_id) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "on conflict (documento_id, linea_orden, reglas) do nothing",
+                (doc_id, r["linea_orden"], a.producto_id, a.proveedor_id, a.fecha, a.nivel, "+".join(a.reglas),
+                 a.precio_nuevo, a.precio_ref, round(a.variacion_pct, 2), a.mensaje, a.desde_oferta,
+                 a.otro_proveedor_id))
+            n += cur.rowcount
+    return n
+
+
+def marcar_alerta(conn, alerta_id: int, estado: str, motivo: str | None = None) -> None:
+    if estado not in ("pendiente", "vista", "descartada"):
+        raise ValueError(f"Estado desconocido: {estado}")
+    conn.execute("update alerta_precio set estado = %s, motivo = %s where id = %s",
+                 (estado, (motivo or "").strip() or None, alerta_id))

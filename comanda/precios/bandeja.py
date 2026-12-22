@@ -16,7 +16,7 @@ from comanda.precios.emparejar import (
 )
 
 NUEVO_PRODUCTO = "➕ Producto nuevo"
-COLUMNAS_EMPAREJADO = ["producto", "factor"]
+COLUMNAS_EMPAREJADO = ["producto", "factor", "oferta"]
 NIVELES = {"alias": "alias guardado", "texto": "mismo texto", "similitud": "parecido", "ninguno": "sin sugerencia"}
 
 
@@ -46,7 +46,7 @@ def preparar_filas(filas: list[dict], proveedor_id: int | None, alias: list[Alia
     out = []
     for f in filas:
         nombre, factor, _ = sugerencia(f, proveedor_id, alias, productos)
-        out.append({**f, "producto": nombre, "factor": factor})
+        out.append({**f, "producto": nombre, "factor": factor, "oferta": bool(f.get("oferta"))})
     return out
 
 
@@ -81,21 +81,21 @@ def emparejamientos(filas: list[dict], proveedor_id: int | None, alias: list[Ali
             continue
         _, _, prop = sugerencia(f, proveedor_id, alias, productos)
         out[n] = Emparejamiento(producto_id, str(f.get("unidad") or "ud"), factor, prop.nivel, prop.producto_id,
-                                prop.factor)
+                                prop.factor, oferta=bool(f.get("oferta")))
     if sin_producto:
         avisos.append(Aviso("info", "cabecera", f"{sin_producto} línea(s) sin producto: no entrarán en el "
                             "seguimiento de precios."))
     return out, avisos
 
 
-def precios_base(filas: list[dict], emp: dict[int, Emparejamiento]) -> dict[int, tuple[int, float]]:
-    """nº de línea -> (producto, €/unidad base) para las líneas emparejadas con precio."""
+def precios_base(filas: list[dict], emp: dict[int, Emparejamiento]) -> dict[int, tuple[int, float, bool]]:
+    """nº de línea -> (producto, €/unidad base, oferta) para las líneas emparejadas con precio."""
     out = {}
     for n, f in enumerate(filas_utiles(filas), start=1):
         if n in emp:
             p = precio_base(_numero(f.get("precio_unitario")), _numero(f.get("descuento_pct")), emp[n].factor)
             if p is not None:
-                out[n] = (emp[n].producto_id, p)
+                out[n] = (emp[n].producto_id, p, emp[n].oferta)
     return out
 
 

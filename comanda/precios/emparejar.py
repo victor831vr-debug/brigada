@@ -137,6 +137,7 @@ class Emparejamiento:
     nivel_propuesto: str = "ninguno"          # lo que había propuesto el sistema
     producto_propuesto_id: int | None = None
     factor_propuesto: float | None = None
+    oferta: bool = False                      # precio de oferta o de prueba
 
     @property
     def sin_cambios(self) -> bool:
