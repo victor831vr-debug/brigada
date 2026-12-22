@@ -18,6 +18,7 @@ class Proveedor:
     nombre: str
     cif: str
     email_pedidos: str
+    contacto: str                 # inventado; vacío si no se conoce
     dias_reparto: tuple[str, ...]
     pedido_minimo: float
     dias_pago: int
@@ -57,6 +58,7 @@ def proveedores() -> dict[str, Proveedor]:
             nombre=r["nombre"],
             cif=r["cif"],
             email_pedidos=r["email_pedidos"],
+            contacto=r["contacto"],
             dias_reparto=tuple(r["dias_reparto"].split("|")),
             pedido_minimo=float(r["pedido_minimo"]),
             dias_pago=int(r["dias_pago"]),

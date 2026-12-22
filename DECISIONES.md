@@ -343,7 +343,7 @@ llega a otra empresa y no se puede deshacer.
 
 Decisión:
 - El mensaje es una plantilla. Las líneas salen del pedido aprobado y la dirección, de la ficha del proveedor. La
-  persona solo puede añadir una nota.
+  persona solo puede añadir una nota (ampliado en la 025).
 - La segunda aprobación vale para el texto exacto que se vio. Si cambia una línea, la dirección o el texto, hay
   que aprobar otra vez. Pulsar «Cambiar» anula las dos.
 - La base de datos vuelve a comprobar las dos aprobaciones antes de marcar algo como enviado, y no deja cambiar
@@ -396,3 +396,23 @@ Alternativas: aplicarlas solas al arrancar la app (nadie ve el SQL antes); dar l
 (acceso directo a datos reales); Alembic o la herramienta de Supabase (más piezas para pocos archivos).
 
 Consecuencias: no hay marcha atrás automática. Deshacer un cambio pide otra migración.
+
+## 025 · Qué puede escribir la persona en el correo
+
+Fecha: 2026-12-22 · Estado: aceptada la idea; los detalles, propuesta
+
+Contexto: cada proveedor tiene una persona al otro lado y una forma de escribirle. La plantilla era igual para todos.
+
+Decisión:
+- Se pueden cambiar el saludo y la despedida, y añadir un texto. La fecha, los productos y las cantidades salen siempre
+  del pedido aprobado y no se pueden tocar ahí.
+- La ficha del proveedor guarda el contacto, el saludo y la despedida. Si están vacíos se usa un texto general.
+- Un cambio vale para ese correo. Solo se recuerda si la persona marca que quiere usarlo siempre.
+- Si en el texto parece haber una cantidad, se avisa de que no cuenta como pedido. No se bloquea.
+- La segunda aprobación sigue valiendo solo para el texto exacto que se vio.
+
+Alternativas: dejar editar el correo entero (podría pedir algo distinto de lo aprobado); recordar cada cambio sin
+preguntar (un «gracias por lo de ayer» saldría en todos los correos).
+
+Consecuencias: el aviso no lo ve todo («dos cajas», en letras, se le escapa). Sacar el contacto de las respuestas del
+proveedor exige leer el buzón y queda para cuando se conecte el correo.

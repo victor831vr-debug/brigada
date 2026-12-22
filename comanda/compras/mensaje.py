@@ -1,18 +1,24 @@
 """El mensaje al proveedor. Las líneas las pone el código a partir del pedido aprobado.
 
-La persona solo puede añadir una nota: así el texto no puede decir otra cosa que lo aprobado. Aquí no
-hay ninguna forma de enviar un correo de verdad.
+La persona escribe alrededor (saludo, texto y despedida), pero no puede tocar la fecha ni las líneas. Aquí
+no hay ninguna forma de enviar un correo de verdad.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
 from comanda.compras.propuesta import dia_largo
 
-NOTA_MAXIMA = 200
+SALUDO_MAXIMO = 100
+NOTA_MAXIMA = 500
+DESPEDIDA_MAXIMA = 300
+DESPEDIDA = "¿Nos confirmáis que os llega bien?\n\nGracias."
+_CANTIDAD = re.compile(r"\d\s*(kg|kilos?|g|gramos?|l|litros?|uds?|unidad(es)?|cajas?|sacos?|botes?|botellas?|"
+                       r"bolsas?|bandejas?|barras?|docenas?|packs?|garrafas?|piezas?)\b", re.IGNORECASE)
 
 
 class EnvioNoPermitido(RuntimeError):
@@ -25,6 +31,26 @@ class Mensaje:
     asunto: str
     cuerpo: str
     nota: str = ""
+    saludo: str = ""
+    despedida: str = ""
+
+
+@dataclass(frozen=True)
+class Trato:
+    """Cómo se escribe a un proveedor, según su ficha. Lo que está vacío usa el texto general."""
+
+    contacto: str = ""
+    saludo: str = ""
+    despedida: str = ""
+
+    def general(self, proveedor: str) -> str:
+        return f"Hola, {self.contacto or proveedor}:"
+
+    def con_textos(self, proveedor: str, saludo: str, despedida: str) -> Trato:
+        """Recuerda los textos. Los generales no se guardan: así siguen al contacto si cambia."""
+        saludo, despedida = limpiar(saludo, SALUDO_MAXIMO, lineas=False), limpiar(despedida, DESPEDIDA_MAXIMA)
+        return Trato(self.contacto, "" if saludo == self.general(proveedor) else saludo,
+                     "" if despedida == DESPEDIDA else despedida)
 
 
 @dataclass(frozen=True)
@@ -37,13 +63,33 @@ class Enviado:
 
 
 def redactar(proveedor: str, destinatario: str | None, entrega: date, lineas: Sequence[tuple[str, int, str]],
-             nota: str = "") -> Mensaje:
-    """Plantilla fija. `lineas`: (nombre en los documentos del proveedor, formatos, unidad de compra)."""
-    nota = " ".join(nota.split())[:NOTA_MAXIMA]
+             trato: Trato | None = None, *, saludo: str = "", nota: str = "", despedida: str = "") -> Mensaje:
+    """`lineas`: (nombre en los documentos del proveedor, formatos, unidad de compra).
+
+    Un saludo o una despedida vacíos salen de la ficha y, si tampoco están ahí, del texto general.
+    """
+    trato = trato or Trato()
+    saludo = limpiar(saludo, SALUDO_MAXIMO, lineas=False) or trato.saludo or trato.general(proveedor)
+    despedida = limpiar(despedida, DESPEDIDA_MAXIMA) or trato.despedida or DESPEDIDA
+    nota = limpiar(nota, NOTA_MAXIMA)
     filas = "\n".join(f"- {n} {_plural(unidad, n)} · {nombre}" for nombre, n, unidad in lineas)
-    partes = [f"Hola, {proveedor}:", f"Para la entrega del {dia_largo(entrega)} necesitamos:", filas,
-              *([nota] if nota else []), "¿Nos confirmáis que os llega bien?", "Gracias."]
-    return Mensaje(destinatario or None, f"Pedido para el {dia_largo(entrega)}", "\n\n".join(partes), nota)
+    partes = [saludo, f"Para la entrega del {dia_largo(entrega)} necesitamos:", filas, *([nota] if nota else []),
+              despedida]
+    return Mensaje(destinatario or None, f"Pedido para el {dia_largo(entrega)}", "\n\n".join(partes), nota, saludo,
+                   despedida)
+
+
+def limpiar(texto: str, maximo: int, *, lineas: bool = True) -> str:
+    """Quita espacios de más y recorta. Con `lineas=False` lo deja en una sola línea."""
+    if not lineas:
+        return " ".join(texto.split())[:maximo].rstrip()
+    junto = "\n".join(" ".join(x.split()) for x in texto.splitlines())
+    return re.sub(r"\n{3,}", "\n\n", junto).strip()[:maximo].rstrip()
+
+
+def parece_una_cantidad(texto: str) -> bool:
+    """Una ayuda para avisar («añade 2 cajas»). No lo ve todo: «dos cajas» se le escapa."""
+    return bool(_CANTIDAD.search(texto))
 
 
 def _plural(unidad: str, n: int) -> str:

@@ -7,7 +7,7 @@ import pytest
 
 from comanda.compras.aprender import Decision, sugerir
 from comanda.compras.fuentes import DIAS_DEMO, FuenteFicticia
-from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido, redactar
+from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido, Trato, parece_una_cantidad, redactar
 from comanda.compras.propuesta import proponer
 
 HUERTA = "HVC"
@@ -55,10 +55,41 @@ def test_solo_se_ajusta_si_lo_que_paso_encaja():
 
 def test_el_mensaje_lleva_las_lineas_aprobadas_y_la_nota():
     m = redactar("Huerta", "a@huerta.example", date(2026, 3, 6), [("AGUACATE HASS", 18, "kg"), ("NARANJA", 2, "caja")],
-                 "  Por la\npuerta de atrás. ")
+                 nota="  Por la   puerta de atrás. ")
     assert m.asunto == "Pedido para el viernes 6 de marzo"
     assert "- 18 kg · AGUACATE HASS\n- 2 cajas · NARANJA\n\nPor la puerta de atrás.\n\n" in m.cuerpo
-    assert len(redactar("H", None, date(2026, 3, 6), [], "x" * 500).nota) == NOTA_MAXIMA
+    assert len(redactar("H", None, date(2026, 3, 6), [], nota="x" * 900).nota) == NOTA_MAXIMA
+
+
+def test_el_saludo_sale_de_lo_escrito_de_la_ficha_o_del_general():
+    def saludo(trato=None, **textos):
+        return redactar("Huerta", None, date(2026, 3, 6), [], trato, **textos).cuerpo.split("\n")[0]
+
+    assert saludo() == "Hola, Huerta:"
+    assert saludo(Trato("Marta")) == "Hola, Marta:"
+    assert saludo(Trato("Marta", "Buenos días, Marta:")) == "Buenos días, Marta:"
+    assert saludo(Trato("Marta", "Buenos días, Marta:"), saludo=" Buenas,\nMarta: ") == "Buenas, Marta:"
+    assert saludo(Trato("Marta"), saludo="  ") == "Hola, Marta:"
+
+
+def test_escribir_alrededor_no_cambia_la_fecha_ni_las_lineas():
+    pedido = ("Huerta", None, date(2026, 3, 6), [("NARANJA", 2, "caja")])
+    fijo = "Para la entrega del viernes 6 de marzo necesitamos:\n\n- 2 cajas · NARANJA"
+    m = redactar(*pedido, saludo="Buenas:", nota="Gracias por lo de ayer.\n\n\n\nUn saludo.", despedida="Adiós.")
+    assert m.cuerpo == f"Buenas:\n\n{fijo}\n\nGracias por lo de ayer.\n\nUn saludo.\n\nAdiós."
+    assert redactar(*pedido, saludo=m.saludo, nota=m.nota, despedida=m.despedida) == m     # repetirlo no cambia nada
+
+
+def test_recordar_no_guarda_los_textos_generales():
+    trato = Trato("Marta").con_textos("Huerta", "Hola, Marta:", "Un abrazo.")
+    assert trato == Trato("Marta", "", "Un abrazo.")
+
+
+@pytest.mark.parametrize(("texto", "avisa"), [
+    ("Añade 2 cajas más", True), ("y 1,5kg de tomate", True), ("Llamad al 600 000 000", False),
+    ("Antes de las 10, por favor", False), ("", False)])
+def test_avisa_si_en_el_texto_parece_haber_una_cantidad(texto, avisa):
+    assert parece_una_cantidad(texto) is avisa
 
 
 @pytest.fixture()
@@ -81,6 +112,16 @@ def test_la_demo_tampoco_envia_sin_las_dos_aprobaciones(demo):
     with pytest.raises(EnvioNoPermitido):
         f.marcar_enviado(pid)
     assert f.enviados() == []
+
+
+def test_la_demo_recuerda_el_saludo_para_la_proxima_vez(demo):
+    f, pid, pedido = demo
+    assert f.redactar(pedido).saludo == "Hola, Marta:"
+    visto = f.redactar(pedido, saludo="Buenos días, Marta:", nota="Solo hoy.")
+    f.aprobar_mensaje(pid, visto)
+    f.recordar_textos(pedido.proveedor, visto)
+    siguiente = f.redactar(pedido)
+    assert siguiente.saludo == "Buenos días, Marta:" and siguiente.nota == ""
 
 
 def test_la_demo_envia_una_sola_vez(demo):

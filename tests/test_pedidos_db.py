@@ -10,7 +10,7 @@ import pytest
 from psycopg.rows import dict_row
 
 from comanda.compras import repositorio as repo
-from comanda.compras.mensaje import EnvioNoPermitido
+from comanda.compras.mensaje import EnvioNoPermitido, Trato
 from comanda.compras.propuesta import proponer
 from comanda.db.semilla import generar_sql
 
@@ -61,8 +61,9 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
         c.execute("drop table mensaje, pedido_decision, ajuste_producto; "
                   "drop trigger pedido_enviado_con_mensaje on pedido; "
                   "drop function exigir_dos_aprobaciones, exigir_mensaje_enviado, huella_pedido")
+        c.execute("alter table proveedor drop contacto, drop saludo, drop despedida")
         for _ in range(2):
-            for m in ("008_pedidos.sql", "009_mensajes.sql"):
+            for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql"):
                 c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
         assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes
@@ -159,7 +160,7 @@ def _aprobado(f):
 
 def _con_mensaje(f):
     pid, pedido = _aprobado(f)
-    f.aprobar_mensaje(pid, f.redactar(pedido, "Por la puerta de atrás."))
+    f.aprobar_mensaje(pid, f.redactar(pedido, nota="Por la puerta de atrás."))
     return pid, f.pedido(HUERTA, pedido.entrega)
 
 
@@ -209,6 +210,26 @@ def test_solo_vale_el_texto_que_se_vio(conn, fuente):
     conn.execute("update proveedor set email_pedidos = 'otro@sitio.example' where nombre = %s", (HUERTA,))
     with pytest.raises(EnvioNoPermitido):
         fuente.aprobar_mensaje(pid, visto)
+
+
+def test_el_saludo_escrito_se_guarda_y_se_puede_recordar(conn, fuente):
+    pid, pedido = _aprobado(fuente)
+    assert fuente.redactar(pedido).saludo == "Hola, Marta:"
+    visto = fuente.redactar(pedido, saludo="Buenos días, Marta:", nota="Gracias.\nHasta luego.", despedida="Un saludo.")
+    fuente.aprobar_mensaje(pid, visto)
+    assert fuente.pedido(HUERTA, pedido.entrega).mensaje == visto
+    assert fuente.redactar(pedido).saludo == "Hola, Marta:"        # solo se recuerda si se pide
+    fuente.recordar_textos(HUERTA, visto)
+    assert (fuente.redactar(pedido).saludo, fuente.redactar(pedido).nota) == ("Buenos días, Marta:", "")
+    fuente.marcar_enviado(pid)
+    assert fuente.enviados()[0].mensaje == visto
+
+
+def test_la_ficha_guarda_el_contacto_en_una_linea(conn, fuente):
+    ficha = next(r for r in repo.fichas_proveedor(conn) if r["nombre"] == HUERTA)
+    repo.guardar_ficha_proveedor(conn, ficha["id"], ["lunes"], 0, None, Trato(" Ana\n María ", "", "Gracias. "))
+    ficha = next(r for r in repo.fichas_proveedor(conn) if r["nombre"] == HUERTA)
+    assert (ficha["contacto"], ficha["saludo"], ficha["despedida"]) == ("Ana María", "", "Gracias.")
 
 
 def test_si_cambia_una_linea_despues_de_aprobar_hay_que_aprobar_otra_vez(conn, fuente):

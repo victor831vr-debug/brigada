@@ -13,6 +13,9 @@ create table proveedor (
     nombre                text not null unique,
     cif                   text,
     email_pedidos         text,
+    contacto              text not null default '',        -- a quién se saluda; vacío: al nombre del proveedor
+    saludo                text not null default '',        -- vacío: «Hola, …»
+    despedida             text not null default '',        -- vacía: la general
     dias_reparto          text[] not null default '{}',   -- p. ej. {lunes,jueves}
     pedido_minimo         numeric(10,2) not null default 0,
     dias_pago             int not null default 30,          -- vencimiento desde fecha de factura
@@ -274,7 +277,9 @@ create table mensaje (
     destinatario          text,                             -- el de la ficha del proveedor en ese momento
     asunto                text not null,
     cuerpo                text not null,
-    nota                  text not null default '',         -- lo único que escribe la persona
+    nota                  text not null default '',         -- el texto que añade la persona
+    saludo                text not null default '',
+    despedida             text not null default '',
     canal                 text not null check (canal in ('simulado', 'manual')),
     estado                text not null default 'aprobado' check (estado in ('aprobado', 'enviado', 'anulado')),
     creado_en             timestamptz not null default now(),

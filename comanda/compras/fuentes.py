@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from comanda.compras.aprender import Decision, Sugerencia, sugerir
 from comanda.compras.escenario import ProductoCompra, cargar_escenario
 from comanda.compras.estado import Estado
-from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, redactar
+from comanda.compras.mensaje import Enviado, EnvioNoPermitido, Mensaje, Trato, redactar
 from comanda.compras.propuesta import Propuesta
 from comanda.compras.simulador import simular
 from comanda.sinteticos import maestros, precios
@@ -78,7 +78,9 @@ class Fuente(Protocol):
                 motivos: Mapping[str, str] | None = None) -> int: ...
     def descartar(self, propuesta: Propuesta, motivo: str) -> None: ...
     def anular(self, pedido_id: int) -> None: ...
-    def redactar(self, pedido: PedidoGuardado, nota: str = "") -> Mensaje: ...
+    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str = "",
+                 despedida: str = "") -> Mensaje: ...
+    def recordar_textos(self, proveedor: str, visto: Mensaje) -> None: ...
     def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None: ...
     def marcar_enviado(self, pedido_id: int) -> None: ...
     def enviados(self) -> list[Enviado]: ...
@@ -134,6 +136,7 @@ class FuenteFicticia:
     _enviados: list[Enviado] = field(default_factory=list)
     _decisiones: dict[int, list[Decision]] = field(default_factory=dict)   # por pedido, de viejo a nuevo
     _contestadas: dict[str, int] = field(default_factory=dict)             # producto -> última decisión ya contestada
+    _tratos: dict[str, Trato] = field(default_factory=dict)
     _ultimo_id: int = 0
 
     def __post_init__(self):
@@ -144,6 +147,7 @@ class FuenteFicticia:
         # Tres pedidos anteriores inventados en los que se pidió más tomate, para que la demo enseñe la pregunta.
         self._decisiones = {-i: [Decision("tomate", 16, n, 1000, 4000, "costumbre", -i)]
                             for i, n in ((3, 18), (2, 19), (1, 18))}
+        self._tratos = {c: Trato(p.contacto) for c, p in origen.local.proveedores.items()}
         self.unidades = {n: p.unidad_base for n, p in maestros.productos().items()}
         self.ofertas = _ofertas_ficticias(origen.local.productos)
         self._referencias = {}
@@ -199,9 +203,14 @@ class FuenteFicticia:
         self._decisiones.pop(pedido_id, None)
         self._rehacer_en_camino(self.estado)
 
-    def redactar(self, pedido: PedidoGuardado, nota: str = "") -> Mensaje:
+    def redactar(self, pedido: PedidoGuardado, *, saludo: str = "", nota: str = "", despedida: str = "") -> Mensaje:
         proveedor = self.estado.local.proveedores[pedido.proveedor]
-        return redactar(proveedor.nombre, proveedor.email_pedidos, pedido.entrega, pedido.filas, nota)
+        return redactar(proveedor.nombre, proveedor.email_pedidos, pedido.entrega, pedido.filas,
+                        self._tratos[pedido.proveedor], saludo=saludo, nota=nota, despedida=despedida)
+
+    def recordar_textos(self, proveedor: str, visto: Mensaje) -> None:
+        self._tratos[proveedor] = self._tratos[proveedor].con_textos(self.nombre_proveedor(proveedor), visto.saludo,
+                                                                     visto.despedida)
 
     def aprobar_mensaje(self, pedido_id: int, visto: Mensaje) -> None:
         pedido = self._buscar(pedido_id)
@@ -209,7 +218,7 @@ class FuenteFicticia:
             return
         if pedido.estado != "aprobado":
             raise EnvioNoPermitido("Falta aprobar el pedido.")
-        if visto != self.redactar(pedido, visto.nota):
+        if visto != self.redactar(pedido, saludo=visto.saludo, nota=visto.nota, despedida=visto.despedida):
             raise EnvioNoPermitido("El mensaje ha cambiado desde que lo viste. Vuelve a leerlo.")
         self._pedidos[pedido.proveedor, pedido.entrega] = replace(pedido, estado="mensaje_aprobado", mensaje=visto)
 

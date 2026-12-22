@@ -37,9 +37,9 @@ def generar_sql() -> str:
 
     for p in provs.values():
         s.append(
-            "insert into proveedor (nombre, cif, email_pedidos, dias_reparto, pedido_minimo, "
+            "insert into proveedor (nombre, cif, email_pedidos, contacto, dias_reparto, pedido_minimo, "
             "dias_pago, factura_mensual) values "
-            f"({q(p.nombre)}, {q(p.cif)}, {q(p.email_pedidos)}, {q(list(p.dias_reparto))}, "
+            f"({q(p.nombre)}, {q(p.cif)}, {q(p.email_pedidos)}, {q(p.contacto)}, {q(list(p.dias_reparto))}, "
             f"{q(p.pedido_minimo)}, {q(p.dias_pago)}, {q(p.factura_mensual)});")
     for p in prods.values():
         s.append(
