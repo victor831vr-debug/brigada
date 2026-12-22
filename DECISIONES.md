@@ -417,7 +417,7 @@ preguntar (un «gracias por lo de ayer» saldría en todos los correos).
 Consecuencias: el aviso no lo ve todo («otra caja más» se le escapa). Sacar el contacto de las respuestas del
 proveedor exige leer el buzón y queda para cuando se conecte el correo.
 
-## 026 · El modelo entiende la nota; el código comprueba, calcula y espera el sí
+## 027 · El modelo entiende la nota; el código comprueba, calcula y espera el sí
 
 Fecha: 2026-12-22 · Estado: propuesta
 
@@ -444,7 +444,7 @@ Consecuencias: el control de cifras evita números sin origen, no uno verdadero 
 sabe cuánta gente viene un día normal, así que «un grupo de 20» obliga a preguntar qué tanto por ciento supone. Cada
 nota se guarda con sus pasos y su coste.
 
-## 027 · Se aprende del correo cuando se repite, y se cuenta cuántos salen sin tocar
+## 028 · Se aprende del correo cuando se repite, y se cuenta cuántos salen sin tocar
 
 Fecha: 2026-12-22 · Estado: aceptada la idea; los detalles, propuesta
 
