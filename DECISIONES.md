@@ -681,3 +681,24 @@ bien).
 Consecuencias: salen unos tres pedidos urgentes por semana en ese caso, que es duro a propósito. Son datos simulados:
 cuántas veces falla cada proveedor y cuánto cobra por el viaje se sabrá con pedidos de verdad. Si solo puede venir la
 mitad de las veces, el coste se queda en 65.804 €.
+
+## 039 · Se corrigen los fallos de la primera medición, y se vuelve a medir también con notas nuevas
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: la primera medición con el modelo acertó 31 de 36 situaciones. Falló al preguntar de más (la unidad de «cebolla
+2», un grupo de 20, la mantequilla que no traen) y al no preguntar por «de huevos quedan 5». Las respuestas repetían lo
+que ya se ve en pantalla.
+
+Decisión:
+- Las instrucciones dicen en general qué hacer en esos casos. No copian las frases de la prueba.
+- Que sean unidades sueltas lo comprueba el código: si la nota no lo dice, hay que preguntar.
+- La respuesta final solo cuenta lo que no se ve en pantalla.
+- Volver a medir las mismas 36 dice si los fallos se han corregido, no cuánto acierta el agente con notas que no conoce.
+  Para eso se miden aparte las seis que quedaron fuera y nunca han pasado por el modelo: 2, 16, 20, 25, 28 y 36.
+
+Alternativas: pasar a un modelo mayor (cuesta más y los fallos eran de instrucciones); ajustar hasta acertarlas todas
+(el resultado dejaría de significar nada).
+
+Consecuencias: seis situaciones son pocas para dar un porcentaje. Las notas de verdad, cuando las haya, serán la prueba
+buena.
