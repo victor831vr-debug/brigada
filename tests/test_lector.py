@@ -19,7 +19,7 @@ def test_fallo_de_llamada_se_registra():
     class Roto:
         class messages:  # noqa: N801
             @staticmethod
-            def parse(**_):
+            def create(**_):
                 raise TimeoutError("sin red")
 
     lec = leer_documento(DIR / "imagenes" / "doc01.jpg", "claude-haiku-5-5", Roto())

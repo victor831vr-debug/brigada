@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 
 from comanda.compras.propuesta import dia_largo
+from comanda.textos import una_linea
 
 SALUDO_MAXIMO = 100
 NOTA_MAXIMA = 500
@@ -47,7 +48,7 @@ class Trato:
     texto: str = ""               # lo que va siempre después del pedido
 
     def general(self, proveedor: str) -> str:
-        return f"Hola, {self.contacto or proveedor}:"
+        return f"Hola, {una_linea(self.contacto or proveedor)}:"
 
     def con_textos(self, proveedor: str, *, saludo: str | None = None, nota: str | None = None,
                    despedida: str | None = None) -> Trato:
@@ -86,7 +87,9 @@ def redactar(proveedor: str, destinatario: str | None, entrega: date, lineas: Se
     saludo = limpiar(saludo, SALUDO_MAXIMO, lineas=False) or trato.saludo or trato.general(proveedor)
     despedida = limpiar(despedida, DESPEDIDA_MAXIMA) or trato.despedida or DESPEDIDA
     nota = limpiar("\n".join(x for x in (trato.texto, apuntado) if x) if nota is None else nota, NOTA_MAXIMA)
-    filas = "\n".join(f"- {n} {_plural(unidad, n)} · {nombre}" for nombre, n, unidad in lineas)
+    # El nombre viene de la factura del proveedor: en una sola línea, para que no pueda añadir otra al pedido.
+    filas = "\n".join(f"- {n} {_plural(una_linea(unidad, 30), n)} · {una_linea(nombre)}"
+                      for nombre, n, unidad in lineas)
     partes = [saludo, f"Para la entrega del {dia_largo(entrega)} necesitamos:", filas, *([nota] if nota else []),
               despedida]
     return Mensaje(destinatario or None, f"Pedido para el {dia_largo(entrega)}", "\n\n".join(partes), nota, saludo,
@@ -96,8 +99,8 @@ def redactar(proveedor: str, destinatario: str | None, entrega: date, lineas: Se
 def limpiar(texto: str, maximo: int, *, lineas: bool = True) -> str:
     """Quita espacios de más y recorta. Con `lineas=False` lo deja en una sola línea."""
     if not lineas:
-        return " ".join(texto.split())[:maximo].rstrip()
-    junto = "\n".join(" ".join(x.split()) for x in texto.splitlines())
+        return una_linea(texto, maximo)
+    junto = "\n".join(una_linea(x, maximo) for x in texto.splitlines())
     return re.sub(r"\n{3,}", "\n\n", junto).strip()[:maximo].rstrip()
 
 

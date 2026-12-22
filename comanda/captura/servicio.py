@@ -11,7 +11,8 @@ from pathlib import Path
 from comanda.almacen.fotos import AlmacenFotos
 from comanda.captura import imagen, repositorio
 from comanda.captura.lectores import Lector
-from comanda.lector.extraer import Lectura
+from comanda.lector.extraer import ERROR_MAXIMO, Lectura
+from comanda.textos import una_linea
 
 
 def _leer_seguro(lector: Lector, reducida: Path, original: Path, modelo: str) -> Lectura:
@@ -19,7 +20,7 @@ def _leer_seguro(lector: Lector, reducida: Path, original: Path, modelo: str) ->
     try:
         return lector.leer(reducida, original, modelo)
     except Exception as exc:  # noqa: BLE001
-        return Lectura(None, modelo, 0, 0, 0.0, 0.0, error=f"{type(exc).__name__}: {exc}")
+        return Lectura(None, modelo, 0, 0, 0.0, 0.0, error=una_linea(f"{type(exc).__name__}: {exc}", ERROR_MAXIMO))
 
 
 def registrar_foto(conn, ruta_foto: Path | list[Path], lector: Lector, almacen_local: AlmacenFotos,
