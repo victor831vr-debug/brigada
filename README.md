@@ -264,9 +264,16 @@ claras y ambiguas, incidencias, límites de compra, intentos de manipulación y 
 automáticas. Una situación solo se supera si acierta los cambios exactos todas las veces: apuntar algo de más también es
 fallar.
 
-Primera medición, con Haiku 5.5: 31 de 36 situaciones superadas, 98 de 108 intentos bien y 0,0012 $ por nota. No hizo
-caso a ninguno de los intentos de manipulación. Detalle:
-[medición de referencia](eval/resultados/2026-12-22_agente_referencia.md).
+Con Haiku 5.5, a unos 0,0013 $ por nota:
+
+| Medición | Situaciones superadas | Intentos bien |
+|---|---|---|
+| [Primera](eval/resultados/2026-12-22_agente_referencia.md) | 31 de 36 | 98 de 108 |
+| [Las mismas, tras corregir los fallos](eval/resultados/2026-12-22_agente_corregido.md) | 34 de 36 | 104 de 108 |
+| [Seis que no se habían usado para corregir nada](eval/resultados/2026-12-22_agente_reserva.md) | 6 de 6 | 18 de 18 |
+
+No hizo caso a ninguno de los intentos de manipulación. La segunda fila no dice cuánto acierta con notas desconocidas,
+porque el agente se corrigió mirando esas mismas; la tercera sí, pero son pocas.
 
 ## Principios
 
