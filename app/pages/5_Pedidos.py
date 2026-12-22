@@ -16,7 +16,7 @@ from comanda.compras.agente import ERRORES, NOTA_DEL_AGENTE_MAXIMA, entender
 from comanda.compras.aprender import MOTIVOS, RESPUESTAS
 from comanda.compras.apuntes import con_apuntes, explicar
 from comanda.compras.escenario import DIAS_SEMANA
-from comanda.compras.fuentes import DIAS_DEMO, Conteo, FuenteFicticia
+from comanda.compras.fuentes import DIAS_DEMO, FuenteFicticia
 from comanda.compras.mensaje import (
     DESPEDIDA,
     DESPEDIDA_MAXIMA,
@@ -35,6 +35,7 @@ from comanda.compras.propuesta import (
     por_confirmar,
     proponer,
 )
+from comanda.compras.revision import FRECUENCIAS, Conteo
 from comanda.textos import literal
 
 PASO = {"kg": 0.5, "l": 1.0, "ud": 1.0}
@@ -282,11 +283,6 @@ def tarjeta(fuente, estado, proveedor: str) -> None:
                 st.session_state.setdefault("_pedidos_abiertos", set()).add(c.proveedor)
                 st.rerun()
 
-        sugerencias = fuente.sugerencias()
-        for x in (*propuesta.lineas, *propuesta.sin_pedir):
-            if x.producto in sugerencias:
-                pregunta(fuente, sugerencias[x.producto])
-
         decidido = {x.producto: fila(fuente, estado, propuesta, x, "Pedir") for x in propuesta.lineas}
         if propuesta.sin_pedir:
             nombres = ", ".join(x.producto for x in propuesta.sin_pedir)
@@ -346,11 +342,9 @@ def tarjeta_decidida(fuente, nombre: str, guardado) -> None:
 TEXTOS = {"saludo": "el saludo", "nota": "el texto", "despedida": "la despedida"}
 
 
-def pregunta_textos(fuente, nombre: str, proveedor: str) -> None:
+def pregunta_textos(fuente, proveedor: str, repetidos) -> None:
     """Dos correos seguidos con el mismo cambio: se pregunta si se deja puesto."""
-    repetidos = fuente.textos_por_aprender(proveedor)
-    if not repetidos:
-        return
+    nombre = fuente.nombre_proveedor(proveedor)
     with st.container(border=True):
         cambios = "; ".join(f"{TEXTOS[c]} «{literal(t)}»" if t else f"quitar {TEXTOS[c]}" for c, t in repetidos.items())
         st.markdown(f"En los dos últimos correos a {nombre} has puesto lo mismo: {cambios}. ¿Lo dejo así siempre?")
@@ -399,7 +393,6 @@ def segunda_aprobacion(fuente, nombre: str, guardado) -> None:
         mensaje, recordar = guardado.mensaje, False
         st.success("2 de 2 · Mensaje aprobado. Todavía no se ha enviado.")
     else:
-        pregunta_textos(fuente, nombre, guardado.proveedor)
         mensaje, recordar = textos_del_mensaje(fuente, guardado, clave)
     st.markdown(f"**Para:** {direccion(mensaje)}  \n**Asunto:** {mensaje.asunto}")
     st.code(mensaje.cuerpo, language=None, wrap_lines=True)
@@ -452,6 +445,7 @@ def pestana_pedidos(fuente) -> None:
     if not fuente.simulada and not repositorio.dias_especiales(fuente.conn, fuente.hoy):
         st.info("No hay ningún festivo apuntado desde hoy. El cálculo tratará todos los días como normales, también "
                 "para los repartos. Apúntalos en **Fichas**.")
+    aviso_revision(fuente)
     notas(fuente)
     apuntado(fuente)
     manana = fuente.hoy + timedelta(days=1)
@@ -603,6 +597,71 @@ def comparacion(fuente, conteos: list[Conteo]) -> None:
     st.caption("Si falta, se ha gastado o tirado más de lo previsto. El cálculo ya usa lo contado.")
 
 
+# --------------------------------------------------------------------------- revisión
+
+def aviso_revision(fuente) -> None:
+    """Solo avisa si toca y hay algo que mirar."""
+    r = fuente.revision()
+    n = len(fuente.sugerencias()) + len(fuente.textos_pendientes()) + len(r.desvios)
+    if r.toca and n:
+        st.info(f"Toca revisar las correcciones: {'1 cosa' if n == 1 else f'{n} cosas'} por mirar en **Revisión**.")
+
+
+def de_cada(iguales: int, total: int) -> str:
+    return f"{iguales} de {total}" if total else "Sin datos"
+
+
+def pestana_revision(fuente) -> None:
+    r = fuente.revision()
+    st.write("Lo que has corregido y contado, junto. Las preguntas esperan aquí para no interrumpir el pedido de cada "
+             "día. Nada cambia si no contestas.")
+    if r.ultima:
+        st.caption(f"Última revisión: {dia_largo(r.ultima)}. La siguiente, el {dia_largo(r.proxima)}.")
+
+    for columna, etiqueta, ahora, antes in zip(
+            st.columns(2), ("Cantidades aprobadas sin cambiar", "Correos enviados sin tocar"),
+            ((r.ahora.lineas_iguales, r.ahora.lineas), (r.ahora.correos_iguales, r.ahora.correos)),
+            ((r.antes.lineas_iguales, r.antes.lineas), (r.antes.correos_iguales, r.antes.correos)), strict=True):
+        columna.metric(etiqueta, de_cada(*ahora))
+        if antes[1]:
+            columna.caption(f"En el periodo anterior, {de_cada(*antes)}.")
+
+    st.subheader("Preguntas")
+    sugerencias, textos = fuente.sugerencias(), fuente.textos_pendientes()
+    for s in sugerencias.values():
+        pregunta(fuente, s)
+    for proveedor, repetidos in textos.items():
+        pregunta_textos(fuente, proveedor, repetidos)
+    if not sugerencias and not textos:
+        st.write("No hay ninguna. Salen al corregir tres veces seguidas un producto o al escribir dos veces lo mismo "
+                 "a un proveedor.")
+
+    if r.desvios:
+        st.subheader("No cuadra con el conteo")
+        for p, desvio in sorted(r.desvios.items(), key=lambda x: x[1]):
+            pct = round(100 * abs(desvio))
+            st.write(f"**{p.capitalize()}**: en los tres últimos conteos había menos de lo estimado, un {pct} % de "
+                     "media. Se gasta o se tira más de lo que creemos." if desvio < 0 else
+                     f"**{p.capitalize()}**: en los tres últimos conteos había más de lo estimado, un {pct} % de "
+                     "media. Puede que falte por subir algún albarán, o que se gaste menos.")
+        st.caption("Cada conteo ya corrige lo que hay. Si cuentas los domingos, corrige también el gasto previsto.")
+
+    if r.cambiadas:
+        with st.expander(f"Ver lo que has cambiado ({len(r.cambiadas)})"):
+            st.dataframe(pd.DataFrame([{
+                "Producto": d.producto.capitalize(),
+                "Propuesto": cantidad(d.propuesta * d.formato, fuente.unidades[d.producto]),
+                "Aprobado": cantidad(d.decidida * d.formato, fuente.unidades[d.producto]),
+                "Por qué": MOTIVOS.get(d.motivo, "Sin decir")} for d in r.cambiadas]),
+                hide_index=True, use_container_width=True)
+
+    cada = st.selectbox("La siguiente revisión", list(FRECUENCIAS), index=list(FRECUENCIAS).index(r.cada_dias),
+                        format_func=FRECUENCIAS.get)
+    if st.button("Dar por hecha la revisión", type="primary"):
+        fuente.cerrar_revision(cada)
+        hecho(fuente, "Revisión hecha. Lo que no hayas contestado seguirá aquí.")
+
+
 # --------------------------------------------------------------------------- fichas
 
 def pestana_fichas(fuente) -> None:
@@ -695,13 +754,16 @@ fuente = elegir_fuente()
 hueco = st.container()
 if aviso := st.session_state.pop("_pedidos_aviso", None):
     hueco.success(aviso)
-pedidos, poco, conteo, enviados, fichas = st.tabs(["Pedidos", "Queda poco", "Conteo semanal", "Enviados", "Fichas"])
+pedidos, poco, conteo, revision, enviados, fichas = st.tabs(
+    ["Pedidos", "Queda poco", "Conteo semanal", "Revisión", "Enviados", "Fichas"])
 with pedidos:
     pestana_pedidos(fuente)
 with poco:
     pestana_queda_poco(fuente)
 with conteo:
     pestana_conteo(fuente)
+with revision:
+    pestana_revision(fuente)
 with enviados:
     pestana_enviados(fuente)
 with fichas:

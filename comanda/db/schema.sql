@@ -540,6 +540,14 @@ select
 from en_factura f
 full join en_albaranes a on a.factura_id = f.factura_id and a.producto_id = f.producto_id;
 
+-- Cuándo se hizo cada revisión de correcciones y cada cuánto se quiere hacer.
+create table revision (
+    id                    serial primary key,
+    fecha                 date not null,
+    cada_dias             int not null check (cada_dias in (7, 30, 60)),    -- cuándo toca la siguiente
+    creado_en             timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------------
 -- Seguridad. En Supabase todo lo que está en `public` se expone por su API REST.
 -- Sin políticas, RLS deja las tablas cerradas a esa API. La app se conecta con el
