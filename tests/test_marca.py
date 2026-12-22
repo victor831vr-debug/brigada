@@ -24,6 +24,15 @@ def test_otra_carpeta_cambia_nombre_logos_y_tema(tmp_path, monkeypatch):
     assert (activa.nombre, activa.css, activa.favicon) == ("Bar de prueba", "", propia / "favicon.png")
 
 
+def test_si_hay_logo_vectorial_se_usa_en_lugar_del_png(tmp_path):
+    propia = tmp_path / "marca"
+    shutil.copytree(marca.PUBLICA, propia)
+    (propia / "logo_acceso.svg").write_text("<svg/>", encoding="utf-8")
+    cargada = marca.cargar(propia)
+    assert cargada.logo_acceso == propia / "logo_acceso.svg"
+    assert cargada.logo_menu == propia / "logo_menu.png"
+
+
 def test_una_marca_incompleta_dice_que_falta(tmp_path):
     shutil.copytree(marca.PUBLICA, tmp_path / "marca")
     (tmp_path / "marca" / "icono.png").unlink()
