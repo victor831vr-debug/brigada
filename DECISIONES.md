@@ -486,3 +486,27 @@ documento mientras alguien lo mira (obliga a gestionar bloqueos olvidados).
 
 Consecuencias: de vez en cuando hay que pulsar dos veces, sobre todo al corregir un número y pulsar sin salir del campo
 si aparece un aviso nuevo. La comparación protege de cambios y cortes, no de aprobar sin leer.
+
+## 031 · Una compra cuenta una sola vez y no cambia después
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: de una misma mercancía suelen llegar dos papeles, el albarán y la factura. Además, los formatos y los precios
+cambian con el tiempo, y de lo comprado salen las alertas, el consumo y los pedidos.
+
+Decisión:
+- Al aprobar una factura se ofrecen los albaranes sueltos del proveedor, con los que parecen suyos ya marcados: los que
+  cita o, si no cita ninguno, los que tienen todas sus líneas en ella. Al revés funciona igual. Enlaza la persona.
+- Con el enlace, lo que ya trae un albarán no vuelve a contar en la factura. Se mira producto a producto: si el albarán
+  no lleva precio, lo pone la factura. Esto afina la decisión 001, que descartaba la factura entera.
+- Cada línea guarda cuántos kg, litros o unidades traía su formato ese día. Cambiarlo hoy no toca las compras antiguas.
+- Un precio sospechoso (regla R4) no se usa para comparar los siguientes. Si se repite tres compras seguidas, pasa a ser
+  el precio normal.
+- Una devolución resta de lo recibido y no cuenta como precio. Un regalo a cero euros tampoco.
+
+Alternativas: enlazar sin preguntar (dos entregas iguales en la misma semana se confundirían); contar solo facturas (el
+almacén se enteraría a fin de mes).
+
+Consecuencias: si nadie marca el albarán, sigue contando dos veces. Una factura que cobra un precio distinto del albarán
+enseña la alerta al revisarla, pero en el historial queda el del albarán. La migración 012 rellena las líneas antiguas
+con el formato guardado hoy, porque el de entonces no se anotaba.

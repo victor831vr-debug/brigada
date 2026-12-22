@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar
 
-from comanda.captura import imagen, repositorio, servicio
+from comanda.captura import enlaces, imagen, repositorio, servicio
 from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, imposibles, lineas_desde_filas
 from comanda.captura.validacion import (
     TIPOS,
@@ -188,8 +188,44 @@ for n, fila in enumerate(emp.filas_utiles(filas_editadas), start=1):
                                   help="kg para lo que se pesa, l para líquidos, ud para lo que se cuenta.")
             nuevos[n] = (nombre_p, categoria_p or "sin categoría", base_p)
 
+# --- albarán y factura ---------------------------------------------------------------------
+def enlace(lineas_doc: list) -> tuple[list[int], int | None, list, list[Aviso]]:
+    """Lo que la persona enlaza: (albaranes de esta factura, factura de este albarán), lo ofrecido y los avisos."""
+    filas = [ln.model_dump() for ln in lineas_doc]
+    clave_ = f"{k}enlace{prov_id}_{fecha}_"
+    with conexion() as conn:
+        otros = (repositorio.albaranes_sueltos if tipo == "F" else repositorio.facturas_posibles)(conn, prov_id, fecha)
+    nombre = {o["id"]: f"{o['numero']} · {o['fecha']:%d/%m/%Y}" for o in otros}
+    if tipo == "F":
+        citados = enlaces.referencias((d["propuesta"] or {}).get("albaranes_referenciados", []), filas)
+        suyos = enlaces.proponer(fecha, citados, filas, otros) if otros else []
+        listos = [o["id"] for o in otros if o["estado"] == "validado"]
+        espera = [Aviso("aviso", "albaranes", f"El albarán {nombre[i]} (documento #{i}) parece de esta factura y sigue "
+                        "pendiente. Cuando lo apruebes, enlázalo con ella para que no cuente dos veces.")
+                  for i in suyos if i not in listos]
+        if not listos:
+            return [], None, otros, espera
+        previos = [i for i in suyos if i in listos]
+        return st.multiselect(
+            "Albaranes que ya incluye esta factura", listos, default=previos, format_func=nombre.get,
+            key=f"{clave_}{previos}", help="Lo que trae un albarán enlazado ya está contado: la factura no lo vuelve a "
+            "sumar en compras ni en precios."), None, otros, espera
+    if not otros:
+        return [], None, [], []
+    este = {"id": elegido, "numero": numero, "fecha": fecha, "lineas": filas}
+    probable = next((f["id"] for f in otros if enlaces.incluye(f, este)), None)
+    opciones = [None, *nombre]
+    return [], st.selectbox(
+        "Factura que ya incluye este albarán", opciones, index=opciones.index(probable),
+        format_func=lambda i: "Ninguna" if i is None else nombre[i], key=f"{clave_}{probable}",
+        help="Si la factura ya está aprobada, enlázala: así la misma mercancía no cuenta dos veces."), otros, []
+
+
 # --- avisos ------------------------------------------------------------------------------
 lineas, avisos = lineas_desde_filas(filas_editadas)
+albaranes_suyos, factura_suya, enlazables, avisos_enlace = (
+    enlace(lineas) if tipo in ("F", "A") and prov_id is not None and fecha else ([], None, [], []))
+avisos += avisos_enlace
 emparejados, avisos_emp = emp.emparejamientos(filas_editadas, prov_id, alias_db, productos_db,
                                               {n: -1 for n in nuevos})  # -1: aún sin crear
 avisos += avisos_emp
@@ -226,8 +262,8 @@ if not any(a.nivel in ("error", "aviso") for a in avisos):
 # se estaban viendo: si cambian, hay que mirarlo y volver a pulsar.
 ACCIONES = ("aprobar", "archivar", "releer", "rechazar")
 CLAVES = {a: f"{a}_{elegido}" for a in ACCIONES}
-visto = (elegido, d["tipo"], tabla.to_dict("records"), [(a.nivel, a.campo, a.mensaje) for a in avisos])
-escrito = (prov_id, cif_nuevo, final.model_dump(), emparejados, nuevos)
+visto = (elegido, d["tipo"], tabla.to_dict("records"), enlazables, [(a.nivel, a.campo, a.mensaje) for a in avisos])
+escrito = (prov_id, cif_nuevo, final.model_dump(), emparejados, nuevos, albaranes_suyos, factura_suya)
 en_curso = any(esta_ocupado(c) for c in CLAVES.values())
 
 
@@ -270,12 +306,13 @@ elif boton_con_bloqueo("✅ Aprobar", CLAVES["aprobar"], visto=visto, escrito=es
             pid = prov_id if prov_id is not None else repositorio.crear_proveedor(conn, nombre_nuevo, cif_nuevo)
             ids_nuevos = {n: precios.crear_producto(conn, *datos) for n, datos in nuevos.items()}
             emparejados_ok, _ = emp.emparejamientos(filas_editadas, pid, alias_db, productos_db, ids_nuevos)
-            cambios = repositorio.aprobar(conn, elegido, final, pid, emparejamientos=emparejados_ok)
+            cambios = repositorio.aprobar(conn, elegido, final, pid, emparejamientos=emparejados_ok,
+                                         albaranes=albaranes_suyos, factura_id=factura_suya)
         mensaje = (f"Documento #{elegido} aprobado"
                    + (f" con {len(cambios)} corrección(es)." if cambios else " sin cambios.") + mover_foto_a_drive())
     except repositorio.DocumentoYaTratado:
         mensaje = f"El documento #{elegido} ya se había tratado."
-    except repositorio.DocumentoDuplicado as exc:
+    except (repositorio.DocumentoDuplicado, repositorio.EnlaceNoPosible) as exc:
         st.session_state["_error"] = str(exc)  # se muestra tras recargar, con el botón ya libre
     finally:
         liberar(CLAVES["aprobar"])
