@@ -726,3 +726,18 @@ Alternativas: pasar a un modelo mayor (cuesta más y los fallos eran de instrucc
 
 Consecuencias: seis situaciones son pocas para dar un porcentaje. Las notas de verdad, cuando las haya, serán la prueba
 buena.
+
+## 040 · Los documentos de varias páginas se leen con Sonnet
+
+Fecha: 2026-12-22 · Estado: aceptada
+
+Contexto: en el conjunto difícil (026), en los 5 documentos de varias páginas Haiku 5.5 acierta el 69,4 % de los campos
+y Sonnet 5.5 el 100 %. En el resto van empatados (99,8 % y 99,9 %).
+
+Decisión: si un documento tiene más de una página, se lee con Sonnet. Los demás siguen con Haiku y se pueden releer con
+Sonnet desde la bandeja.
+
+Alternativas: Sonnet para todo (unas 17 veces más caro por documento); dejarlo a mano (hay que acordarse).
+
+Consecuencias: un documento largo cuesta unos 0,09 $ y cuenta para el tope diario. La medida son 5 documentos
+simulados: se revisa con facturas reales.

@@ -105,6 +105,9 @@ def test_varias_fotos_son_un_solo_documento_con_sus_paginas(tmp_path):
         assert Path(d["foto_ruta"]).exists() and Path(d["paginas"][0]["foto_ruta"]).exists()
         assert len(nube.subidos) == 2 and d["foto_drive_id"] and d["paginas"][0]["foto_drive_id"]
         assert len(servicio.asegurar_paginas_locales(d)) == 2
+        assert d["intentos"][-1]["clave"] == "sonnet"  # más de una página: Sonnet, aunque se pida Haiku
+        una = servicio.registrar_foto(c, FOTO, LectorDemo(), AlmacenLocal(tmp_path / "f"), dir_trabajo=tmp_path / "t")
+        assert repo.cargar(c, una)["intentos"][-1]["clave"] == "haiku"
         # al aprobar, las dos páginas van juntas a la carpeta del proveedor
         final = servicio.repositorio.cargar(c, doc)
         from comanda.modelos import DocumentoLeido

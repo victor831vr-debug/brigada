@@ -49,11 +49,13 @@ def registrar_foto(conn, ruta_foto: Path | list[Path], lector: Lector, almacen_l
     """Guarda la foto (o las páginas de un documento) y la lee a la vez. Devuelve el id del documento pendiente.
 
     Con varias imágenes es UN documento: la primera es la página 1 y las demás se guardan como páginas; el
-    lector recibe todas juntas. Si la nube falla, el documento sigue adelante con su copia local:
-    foto_drive_id queda vacío y se puede reintentar. Si la lectura falla, el documento entra igualmente en la
-    bandeja para rellenarlo a mano.
+    lector recibe todas juntas y se leen siempre con Sonnet (DECISIONES 040). Si la nube falla, el documento sigue
+    adelante con su copia local: foto_drive_id queda vacío y se puede reintentar. Si la lectura falla, el documento
+    entra igualmente en la bandeja para rellenarlo a mano.
     """
     rutas = [Path(r) for r in (ruta_foto if isinstance(ruta_foto, (list, tuple)) else [ruta_foto])]
+    if len(rutas) > 1:
+        modelo = "sonnet"
     sello = datetime.now().strftime("%Y%m%d_%H%M%S")
     base = f"{sello}_{uuid.uuid4().hex[:6]}"
     huella = imagen.sha256(rutas[0])  # de la primera foto tal como llega, para detectar la misma subida dos veces
