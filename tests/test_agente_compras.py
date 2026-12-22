@@ -192,6 +192,14 @@ def test_si_ya_se_pregunto_por_unidades_basta_con_la_cifra(demo):
     assert e.apuntes[0].cantidad == 5000
 
 
+def test_lo_que_se_acaba_lleva_la_fecha_del_reparto(demo):
+    lacteos, nota = "Lácteos Monteazul S.A.", "Mañana no vienen los lácteos y quedan 10 litros de leche"
+    e, _ = leer(demo, nota, [("no_reparte", {"proveedor": lacteos, "fecha": str(VIERNES), "frase": nota}),
+                             existencia("leche entera", 10, "litros", nota)],
+                [("calcular_pedido", {"proveedor": lacteos})])
+    assert "Se acaba antes del reparto del martes 10 de marzo: leche entera" in e.pasos[-1]["resultado"]
+
+
 def test_la_pregunta_tiene_que_dar_a_elegir_si_asi_se_espera():
     espera = {"pregunta": True, "pregunta_por": ["kilo", "unidad"]}
     assert fallos(espera, Entendido("x", pregunta="¿Cuántos kilos quedan?"))

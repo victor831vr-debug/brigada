@@ -680,7 +680,7 @@ nombres internos de Streamlit y se pueden perder al actualizarlo.
 
 ## 038 · Si un pedido no llega entero, se pregunta y se propone uno urgente
 
-Fecha: 2026-12-22 · Estado: aceptado detectarlo y proponer un pedido urgente; cómo se hace, propuesta
+Fecha: 2026-12-22 · Estado: aceptada
 
 Contexto: la existencia estimada daba por bueno lo pedido. Si un proveedor dejaba algo sin traer, no se notaba hasta que
 faltaba en la cocina.
@@ -723,6 +723,15 @@ Decisión:
 
 Alternativas: pasar a un modelo mayor (cuesta más y los fallos eran de instrucciones); ajustar hasta acertarlas todas
 (el resultado dejaría de significar nada).
+
+Resultado, el mismo día: 34 de 36, y 6 de 6 en las nuevas. Los cinco fallos bajan a uno, la «cebolla 2», que sigue
+preguntando si son kilos o unidades. Aparece otro: una de tres veces pregunta lo mismo en «Quedan 3 kg de aguacate.
+Perdón, son 5», que antes acertaba. Los dos fallan hacia el lado seguro, preguntando, así que no se tocan más las
+instrucciones ni lo que se espera de esas notas.
+
+Al leer las respuestas salió un error que la corrección automática no ve: en dos de tres, el agente situó el
+siguiente reparto de los lácteos en el viernes 13, cuando era el martes 10. El texto que le daba el código era ambiguo y
+ahora lleva la fecha. Ese cambio es posterior a la medición.
 
 Consecuencias: seis situaciones son pocas para dar un porcentaje. Las notas de verdad, cuando las haya, serán la prueba
 buena.
