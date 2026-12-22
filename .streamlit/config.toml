@@ -7,3 +7,8 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"   # sin el botón «Deploy»
+
+[theme]
+# Los colores y las tipografías viven con el resto de la marca. No pongas aquí más opciones de tema:
+# mandarían sobre las de una marca privada (ver comanda/marca.py).
+base = "app/marca/tema.toml"
