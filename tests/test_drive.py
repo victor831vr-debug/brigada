@@ -116,3 +116,39 @@ def test_descargar(monkeypatch, tmp_path):
 
     destino = AlmacenGoogleDrive(S()).descargar("id1", tmp_path / "sub" / "a.jpg")
     assert destino == Path(tmp_path / "sub" / "a.jpg") and destino.read_bytes() == b"contenido"
+
+
+def test_dos_hilos_no_usan_el_cliente_de_drive_a_la_vez():
+    import threading
+    import time
+
+    from comanda.almacen.drive import AlmacenGoogleDrive
+
+    en_uso, choques = threading.Lock(), []
+
+    class Peticion:
+        def execute(self):
+            if not en_uso.acquire(blocking=False):
+                choques.append(1)
+                return {"files": [{"id": "x"}], "parents": []}
+            time.sleep(0.02)
+            en_uso.release()
+            return {"files": [{"id": "x"}], "parents": []}
+
+    class Archivos:
+        def list(self, **_):
+            return Peticion()
+
+        get = update = create = list
+
+    class Servicio:
+        def files(self):
+            return Archivos()
+
+    nube = AlmacenGoogleDrive(Servicio())
+    hilos = [threading.Thread(target=nube.archivar, args=("id", f"Proveedor{i}", "foto.jpg")) for i in range(4)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    assert not choques

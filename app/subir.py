@@ -103,7 +103,7 @@ for nombre, d, repetida in st.session_state.pop("_resultados", []):
                    "revísalo o archívalo.")
     if repetida:
         st.warning(f"**{nombre}**: esta foto ya se había subido (documento #{repetida[0]['id']}).")
-    if not d["foto_drive_id"] and nube is not None:
+    if nube is not None and servicio.falta_en_nube(d):
         st.warning(f"**{nombre}**: no se pudo copiar a Google Drive. Queda la copia local.")
 
 with conexion() as conn:
