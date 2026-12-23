@@ -149,3 +149,18 @@ def test_un_albaran_que_llega_despues_se_enlaza_con_su_factura(base, abrir):
     boton(app, "Aprobar").click().run()
     assert not app.exception
     assert base.execute("select factura_id from documento_compra where numero = 'A-7'").fetchone()["factura_id"] == 1
+
+
+def test_dos_documentos_de_un_proveedor_nuevo_se_aprueban_seguidos(base, abrir):
+    """El proveedor se empareja al leer. El segundo documento se leyó cuando aún no existía."""
+    for numero in ("N-1", "N-2"):
+        guardar(base, documento(numero).model_copy(update={"proveedor_nombre": "Aguas Nuevas, S.A.",
+                                                           "proveedor_cif": "A9"}))
+    app = abrir()
+    boton(app, "Aprobar").click().run()
+    assert not app.exception
+    assert next(s for s in app.selectbox if s.label == "Proveedor").value == "Aguas Nuevas, S.A."
+    boton(app, "Aprobar").click().run()
+    assert not app.exception
+    assert estados(base) == {"N-1": "validado", "N-2": "validado"}
+    assert base.execute("select count(*) as n from proveedor where nombre ilike 'aguas%%'").fetchone()["n"] == 1
