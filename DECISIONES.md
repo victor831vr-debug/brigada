@@ -772,3 +772,35 @@ Alternativas: emojis en los nombres de archivo (cada móvil los dibuja distinto)
 Streamlit).
 
 Consecuencias: una pantalla nueva se añade a la lista de `app/comun.py`.
+
+## 042 · El aviso de tipo de impuesto reconoce el IGIC
+
+Fecha: 2026-12-22 · Estado: propuesta
+
+Contexto: en Canarias las facturas llevan IGIC, y el aviso de «tipo no habitual» saltaba con tipos correctos.
+
+Decisión: se reconocen los tipos de IVA (0, 4, 10, 21) y los de IGIC (0, 1, 3, 5, 7, 9,5, 15, 20). Cada documento se
+comprueba contra una sola de las dos listas, la que explica más líneas.
+
+Fuentes: [Agencia Tributaria Canaria](https://www3.gobiernodecanarias.org/tributos/atc/documents/65729/215145/Tipos_IGIC_para_DIGIC.pdf/e72842de-1e89-fb1d-4140-44da092e988f?t=1775463930770)
+(0, 3, 5, 7, 15 y 20) y [Ley 9/2025](https://www.gobiernodecanarias.org/boc/2025/256/4414.html) (1 % para derivados del
+petróleo). El 9,5 % no se ha podido confirmar en una fuente oficial.
+
+Alternativas: un ajuste por negocio para elegir IVA o IGIC (una pantalla más); aceptar cualquier tipo (se pierde el
+aviso).
+
+Consecuencias: si cambian los tipos hay que actualizar la lista.
+
+## 043 · Con descuento en euros, se guarda el neto
+
+Fecha: 2026-12-22 · Estado: propuesta, sin medir con el modelo
+
+Contexto: hay facturas que dan el descuento en euros, en filas aparte, y el neto por unidades sueltas. El lector
+devolvía el bruto.
+
+Decisión: en ese caso importe y precio son netos, y la cantidad son las unidades sueltas. Con descuento en % no cambia
+nada (004). Se mide con 6 documentos ficticios (`python eval/medir_lectura.py --conjunto descuentos`).
+
+Alternativas: conservar las cajas y calcular el precio neto en el código (haría falta guardar el descuento en euros).
+
+Consecuencias: el precio de ese proveedor se sigue por unidad, no por caja.

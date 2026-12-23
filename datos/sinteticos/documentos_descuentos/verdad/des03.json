@@ -1,0 +1,50 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "DAC/D/703",
+  "fecha": "2026-12-04",
+  "fecha_vencimiento": "2027-01-03",
+  "base_imponible": 660.36,
+  "total_iva": 59.18,
+  "total": 719.54,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 1.81,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 21.72,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 72.0,
+      "unidad": "ud",
+      "precio_unitario": 6.73,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 484.56,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 72.0,
+      "unidad": "ud",
+      "precio_unitario": 2.14,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 154.08,
+      "albaran_numero": null
+    }
+  ],
+  "id": "des03",
+  "imagen": "imagenes/des03.jpg",
+  "paginas": [],
+  "plantilla": "filas",
+  "variante": "descuento_en_euros",
+  "es_simulado": true
+}

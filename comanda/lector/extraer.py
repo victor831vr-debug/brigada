@@ -43,6 +43,11 @@ Reglas:
 - Números con punto decimal (1.234,56 en el papel es 1234.56).
 - Si un dato no aparece en el documento, devuélvelo como null. No lo calcules ni lo inventes.
 - precio_unitario es el precio por unidad de compra antes de descuento y sin IVA.
+- Excepción: si el descuento viene en euros (no en %) y el documento imprime el neto de la línea, importe y
+  precio_unitario son los NETOS y descuento_pct es null. Si el neto va por unidades sueltas, cantidad son esas
+  unidades, unidad es "ud" y precio_unitario el neto por unidad.
+- Un producto puede ocupar varias filas (bruto, descuento, recargo de envase, neto): es UNA sola línea. No
+  devuelvas las filas de descuento o recargo como líneas aparte.
 - Si la factura agrupa líneas bajo un número de albarán, pon ese número en albaran_numero.
 - Si la factura enumera los albaranes que agrupa, ponlos en albaranes_referenciados.
 - El proveedor es quien emite el documento, no el cliente.

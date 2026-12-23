@@ -1,0 +1,50 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Lácteos Monteazul S.A.",
+  "proveedor_cif": "A00000202",
+  "numero": "LMA/D/704",
+  "fecha": "2026-11-09",
+  "fecha_vencimiento": "2026-12-09",
+  "base_imponible": 412.8,
+  "total_iva": 40.19,
+  "total": 452.99,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Leche entera brik 1L",
+      "cantidad": 24.0,
+      "unidad": "ud",
+      "precio_unitario": 0.76,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 18.24,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Yogur griego 1kg",
+      "cantidad": 24.0,
+      "unidad": "ud",
+      "precio_unitario": 2.86,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 68.64,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Mantequilla 82% bloque 1kg",
+      "cantidad": 48.0,
+      "unidad": "ud",
+      "precio_unitario": 6.79,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 325.92,
+      "albaran_numero": null
+    }
+  ],
+  "id": "des04",
+  "imagen": "imagenes/des04.jpg",
+  "paginas": [],
+  "plantilla": "filas",
+  "variante": "descuento_en_euros",
+  "es_simulado": true
+}

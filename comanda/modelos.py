@@ -39,7 +39,7 @@ class LineaLeida(BaseModel):
         default=None, description="Precio por unidad de compra sin IVA; null si el documento no lo trae"
     )
     descuento_pct: Porcentaje = Field(default=None, description="Descuento en %, null si no hay")
-    iva_pct: Porcentaje = Field(default=None, description="Tipo de IVA de la línea: 4, 10 o 21")
+    iva_pct: Porcentaje = Field(default=None, description="Tipo de IVA o IGIC de la línea, el que ponga el documento")
     importe: Importe = Field(default=None, description="Importe de la línea sin IVA")
     albaran_numero: Codigo | None = Field(
         default=None, description="Número de albarán si la factura agrupa líneas por albarán"

@@ -1,0 +1,50 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Obrador Trigo Fino S.L.",
+  "proveedor_cif": "B00000303",
+  "numero": "OTF/D/702",
+  "fecha": "2026-12-05",
+  "fecha_vencimiento": "2027-01-04",
+  "base_imponible": 223.92,
+  "total_iva": 8.96,
+  "total": 232.88,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Hogaza masa madre 800g",
+      "cantidad": 36.0,
+      "unidad": "ud",
+      "precio_unitario": 2.48,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 89.28,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Brioche individual",
+      "cantidad": 24.0,
+      "unidad": "ud",
+      "precio_unitario": 0.42,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 10.08,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Pan de molde brioche",
+      "cantidad": 72.0,
+      "unidad": "ud",
+      "precio_unitario": 1.73,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": 124.56,
+      "albaran_numero": null
+    }
+  ],
+  "id": "des02",
+  "imagen": "imagenes/des02.jpg",
+  "paginas": [],
+  "plantilla": "filas",
+  "variante": "descuento_en_euros",
+  "es_simulado": true
+}

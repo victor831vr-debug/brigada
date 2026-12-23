@@ -29,7 +29,8 @@ from comanda.lector.extraer import MODELOS, leer_documento  # noqa: E402
 from comanda.modelos import Verdad  # noqa: E402
 
 CONJUNTOS = {"basico": RAIZ / "datos" / "sinteticos" / "documentos",
-             "dificil": RAIZ / "datos" / "sinteticos" / "documentos_dificiles"}
+             "dificil": RAIZ / "datos" / "sinteticos" / "documentos_dificiles",
+             "descuentos": RAIZ / "datos" / "sinteticos" / "documentos_descuentos"}
 DIR_RESULTADOS = RAIZ / "eval" / "resultados"
 
 

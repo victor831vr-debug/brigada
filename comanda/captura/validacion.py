@@ -16,6 +16,8 @@ from comanda.modelos import DocumentoLeido
 
 TOLERANCIA = 0.02  # euros: por redondeos de línea a línea
 TIPOS_IVA = (0.0, 4.0, 10.0, 21.0)  # tipos de IVA habituales en compras de hostelería
+# Canarias (IGIC), según la Agencia Tributaria Canaria y la Ley 9/2025 (consultado el 22-12-2026). Ver DECISIONES 042.
+TIPOS_IGIC = (0.0, 1.0, 3.0, 5.0, 7.0, 9.5, 15.0, 20.0)
 DIAS_ANTIGUO = 90
 
 TIPOS = {"F": "Factura", "A": "Albarán", "P": "Presupuesto", "O": "Otro"}
@@ -110,10 +112,13 @@ def validar(doc: DocumentoLeido, hoy: date | None = None, proveedor_conocido: bo
 def _iva_por_tipo(doc: DocumentoLeido) -> list[Aviso]:
     """V3: agrupa las líneas por tipo de IVA y compara la cuota calculada con el IVA del papel."""
     out: list[Aviso] = []
+    # Un documento lleva IVA o IGIC, no los dos: se toma el que explica más líneas y se avisa del resto.
+    usados = [ln.iva_pct for ln in doc.lineas if ln.iva_pct is not None]
+    impuesto, tipos = max((("IVA", TIPOS_IVA), ("IGIC", TIPOS_IGIC)), key=lambda f: sum(t in f[1] for t in usados))
     for n, ln in enumerate(doc.lineas, start=1):
-        if ln.iva_pct is not None and ln.iva_pct not in TIPOS_IVA:
-            out.append(Aviso("aviso", f"línea {n}", f"{ln.descripcion}: el IVA {ln.iva_pct:g} % no es un tipo "
-                             f"habitual ({', '.join(f'{t:g}' for t in TIPOS_IVA)} %).", "V3"))
+        if ln.iva_pct is not None and ln.iva_pct not in tipos:
+            out.append(Aviso("aviso", f"línea {n}", f"{ln.descripcion}: el {impuesto} {ln.iva_pct:g} % no es un tipo "
+                             f"habitual ({', '.join(f'{t:g}' for t in tipos)} %).", "V3"))
     if doc.total_iva is None or not doc.lineas or any(ln.importe is None or ln.iva_pct is None for ln in doc.lineas):
         return out
     bases: dict[float, float] = {}

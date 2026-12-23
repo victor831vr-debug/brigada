@@ -192,3 +192,10 @@ def test_caso_9_mismo_total_y_fecha_con_otro_numero_avisa():
 
 def test_distinto_total_y_numero_no_avisa():
     assert avisos_duplicado(doc(numero="F-77"), [cand(numero="F-9", total=99.0)]) == []
+
+
+@pytest.mark.parametrize("tipos,avisos", [((3, 7), 0), ((0, 9.5, 15), 0), ((4, 10, 21), 0), ((3, 7, 21), 1), ((8,), 1)])
+def test_igic_no_avisa_y_los_tipos_raros_si(tipos, avisos):
+    lineas = [LineaLeida(descripcion=f"p{t}", cantidad=1, iva_pct=t) for t in tipos]
+    doc = DocumentoLeido(tipo="F", proveedor_nombre="Proveedor", numero="1", fecha="2026-12-01", lineas=lineas)
+    assert len([a for a in validar(doc, hoy=date(2026, 12, 2)) if "tipo habitual" in a.mensaje]) == avisos
