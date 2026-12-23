@@ -1,0 +1,60 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "AF-26-881",
+  "fecha": "2026-11-20",
+  "fecha_vencimiento": null,
+  "base_imponible": 96.81,
+  "total_iva": 12.83,
+  "total": 109.64,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 1.15,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "LAVAVAJILLAS PROF. 5L",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 14.3,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 28.6,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+      "cantidad": 1.0,
+      "unidad": "ud",
+      "precio_unitario": 24.8,
+      "descuento_pct": 5.0,
+      "iva_pct": 10.0,
+      "importe": 23.56,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "BACON AHUMADO TIRAS",
+      "cantidad": 5.0,
+      "unidad": "kg",
+      "precio_unitario": 8.7,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 43.5,
+      "albaran_numero": null
+    }
+  ],
+  "id": "alb08",
+  "imagen": "imagenes/alb08.jpg",
+  "paginas": [],
+  "plantilla": "alb_fact",
+  "variante": "albaran_factura",
+  "es_simulado": true
+}

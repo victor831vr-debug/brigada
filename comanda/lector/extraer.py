@@ -39,6 +39,11 @@ Reglas:
   proforma u oferta (aunque lleve importes y líneas), "O" para cualquier otro documento.
   Fíjate en el título del documento; ante la duda entre factura y presupuesto, mira si dice
   «factura» y lleva número de factura y fecha de emisión.
+  «Albarán-factura» o «ALB - FACT» es factura ("F"). Una nota de entrega a crédito (titulada «CRÉDITO N.º» o
+  similar, con o sin precios) es un albarán ("A"): anota una venta pendiente de cobro. No la confundas con un
+  abono o una factura rectificativa, que devuelven dinero.
+- En un impreso con la lista de artículos ya impresa, solo son líneas las filas que llevan una cantidad escrita.
+  La descripción es la marca de su bloque seguida del artículo, y la unidad "ud" si la columna son unidades.
 - Fechas en formato AAAA-MM-DD. Si el año aparece con dos cifras, es 20XX.
 - Números con punto decimal (1.234,56 en el papel es 1234.56).
 - Si un dato no aparece en el documento, devuélvelo como null. No lo calcules ni lo inventes.

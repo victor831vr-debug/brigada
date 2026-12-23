@@ -1,0 +1,60 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "AF-26-880",
+  "fecha": "2026-11-25",
+  "fecha_vencimiento": null,
+  "base_imponible": 140.5,
+  "total_iva": 13.65,
+  "total": 154.15,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 2.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SERVILLETA 30X30 PQ 100",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": 2.15,
+      "descuento_pct": null,
+      "iva_pct": 21.0,
+      "importe": 4.3,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "SIROPE ARCE 1L",
+      "cantidad": 12.0,
+      "unidad": "ud",
+      "precio_unitario": 9.95,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 119.4,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 5.0,
+      "unidad": "docena",
+      "precio_unitario": 2.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 14.5,
+      "albaran_numero": null
+    }
+  ],
+  "id": "alb07",
+  "imagen": "imagenes/alb07.jpg",
+  "paginas": [],
+  "plantilla": "alb_fact",
+  "variante": "albaran_factura",
+  "es_simulado": true
+}
