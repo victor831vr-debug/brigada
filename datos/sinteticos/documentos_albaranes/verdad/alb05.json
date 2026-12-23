@@ -1,0 +1,50 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Manantial Sierra Clara S.A.",
+  "proveedor_cif": "A00000606",
+  "numero": "410285",
+  "fecha": "2026-11-21",
+  "fecha_vencimiento": null,
+  "base_imponible": null,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Sierra Clara 0,33 L.",
+      "cantidad": 2.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Sierra Clara 1,5 L.",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "Fuente Demo RET. 18,9 L",
+      "cantidad": 5.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    }
+  ],
+  "id": "alb05",
+  "imagen": "imagenes/alb05.jpg",
+  "paginas": [],
+  "plantilla": "impreso",
+  "variante": "a_mano",
+  "es_simulado": true
+}

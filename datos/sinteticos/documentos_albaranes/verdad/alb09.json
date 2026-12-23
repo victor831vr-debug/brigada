@@ -1,0 +1,60 @@
+{
+  "tipo": "F",
+  "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+  "proveedor_cif": "B00000505",
+  "numero": "AF-26-882",
+  "fecha": "2026-11-17",
+  "fecha_vencimiento": null,
+  "base_imponible": 80.45,
+  "total_iva": 5.52,
+  "total": 85.97,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "HARINA TRIGO 5KG",
+      "cantidad": 4.0,
+      "unidad": "ud",
+      "precio_unitario": 4.75,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 19.0,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "BACON AHUMADO TIRAS",
+      "cantidad": 4.0,
+      "unidad": "kg",
+      "precio_unitario": 8.7,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 34.8,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "HUEVO L DOCENA",
+      "cantidad": 8.0,
+      "unidad": "docena",
+      "precio_unitario": 2.9,
+      "descuento_pct": null,
+      "iva_pct": 4.0,
+      "importe": 23.2,
+      "albaran_numero": null
+    },
+    {
+      "descripcion": "AZUCAR BLANCO 1KG",
+      "cantidad": 3.0,
+      "unidad": "ud",
+      "precio_unitario": 1.15,
+      "descuento_pct": null,
+      "iva_pct": 10.0,
+      "importe": 3.45,
+      "albaran_numero": null
+    }
+  ],
+  "id": "alb09",
+  "imagen": "imagenes/alb09.jpg",
+  "paginas": [],
+  "plantilla": "alb_fact",
+  "variante": "albaran_factura",
+  "es_simulado": true
+}

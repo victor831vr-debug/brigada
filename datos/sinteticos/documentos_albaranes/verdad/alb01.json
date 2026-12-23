@@ -1,0 +1,30 @@
+{
+  "tipo": "A",
+  "proveedor_nombre": "Manantial Sierra Clara S.A.",
+  "proveedor_cif": "A00000606",
+  "numero": "410217",
+  "fecha": "2026-12-03",
+  "fecha_vencimiento": null,
+  "base_imponible": null,
+  "total_iva": null,
+  "total": null,
+  "albaranes_referenciados": [],
+  "lineas": [
+    {
+      "descripcion": "Sierra Clara 0,5 L. SPORT",
+      "cantidad": 7.0,
+      "unidad": "ud",
+      "precio_unitario": null,
+      "descuento_pct": null,
+      "iva_pct": null,
+      "importe": null,
+      "albaran_numero": null
+    }
+  ],
+  "id": "alb01",
+  "imagen": "imagenes/alb01.jpg",
+  "paginas": [],
+  "plantilla": "impreso",
+  "variante": "a_mano",
+  "es_simulado": true
+}
