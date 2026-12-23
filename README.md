@@ -99,8 +99,8 @@ borrar; sin esa variable el test se salta.
 
 La app (Streamlit) tiene seis pantallas: **Subir** (foto, lectura), **Bandeja** (revisar,
 corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura), **Ajustes**
-(Google Drive), **Precios** (alertas y evolución) y **Pedidos** (propuesta por proveedor, notas escritas o dictadas,
-mensaje, si llegó todo y pedido urgente cuando no, aviso de «queda poco» y conteo semanal; se puede probar entera con un
+(Google Drive), **Precios** (alertas, evolución y petición de precio a otro proveedor) y **Pedidos**
+(propuesta por proveedor, notas escritas o dictadas, mensaje, si llegó todo y pedido urgente cuando no, aviso de «queda poco» y conteo semanal; se puede probar entera con un
 restaurante ficticio). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
 facturas, albaranes, presupuestos y otros documentos: solo las facturas y los albaranes se pueden
 aprobar; los demás se archivan aparte y nunca entran en costes ni en precios.
@@ -202,6 +202,7 @@ datos/publicos/         ventas diarias reales y públicas (restaurante y panader
 eval/simular_compras.py año simulado de compras; resultados en eval/resultados/
 eval/probar_ahorro.py   la misma medida con años nuevos y casos difíciles
 eval/medir_agente.py    aciertos, coste y fallos del agente con las notas; resultados en eval/resultados/
+eval/medir_respuestas.py  lo mismo al leer lo que contesta un proveedor cuando se le pide precio
 eval/medir_lectura.py   comparación de modelos; resultados en eval/resultados/
 tests/
 DECISIONES.md           por qué está hecho así

@@ -6,10 +6,13 @@ Dos orígenes con la misma forma: las compras aprobadas de verdad (`cargar_reale
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 
 import pandas as pd
 
+from comanda.compras.escenario import cargar_escenario
+from comanda.compras.repositorio import recibido_por_semana
 from comanda.precios.reglas import Alerta
 from comanda.precios.reproduccion import reproducir
 from comanda.textos import celda
@@ -27,9 +30,10 @@ class Datos:
     compras: pd.DataFrame
     alertas: pd.DataFrame
     simulado: bool
+    semana: dict[int, float] = field(default_factory=dict)     # cuánto se compra a la semana, en unidad base
 
 
-def cargar_reales(conn) -> Datos:
+def cargar_reales(conn, hoy: date | None = None) -> Datos:
     compras = pd.DataFrame(conn.execute(
         "select pc.producto_id, p.nombre as producto, p.categoria, p.unidad_base, pc.proveedor_id, "
         "       pr.nombre as proveedor, pc.fecha, pc.precio_unidad_base::float as precio, pc.es_oferta as oferta, "
@@ -43,7 +47,7 @@ def cargar_reales(conn) -> Datos:
         "from alerta_precio a join producto p on p.id = a.producto_id "
         "join proveedor pr on pr.id = a.proveedor_id order by a.fecha desc, a.id desc").fetchall(),
         columns=COLUMNAS_ALERTAS)
-    return _tipos(Datos(compras, alertas, simulado=False))
+    return _tipos(Datos(compras, alertas, False, recibido_por_semana(conn, hoy or date.today())))
 
 
 def cargar_ficticios(semilla: int = 7) -> Datos:
@@ -61,7 +65,13 @@ def cargar_ficticios(semilla: int = 7) -> Datos:
         columns=COLUMNAS_COMPRAS)
     alertas = pd.DataFrame([_fila_alerta(i, a, nombres, provs) for i, a in enumerate(reproducir(obs), start=1)],
                            columns=COLUMNAS_ALERTAS)
-    return _tipos(Datos(compras, alertas.sort_values("fecha", ascending=False, ignore_index=True), simulado=True))
+    return _tipos(Datos(compras, alertas.sort_values("fecha", ascending=False, ignore_index=True), True,
+                        _gasto_ficticio(nombres)))
+
+
+def _gasto_ficticio(nombres: dict[int, str]) -> dict[int, float]:
+    productos = cargar_escenario().productos
+    return {i: productos[n].consumo_semana_escrito / 1000 for i, n in nombres.items() if n in productos}
 
 
 def _fila_alerta(i: int, a: Alerta, nombres: dict[int, str], provs: dict[int, str]) -> dict:
