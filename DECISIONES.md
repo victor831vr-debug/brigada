@@ -825,7 +825,7 @@ Alternativas: tratar el albarán-factura como albarán (quedaría a la espera de
 Consecuencias: un albarán sin precios no aporta nada al seguimiento de precios. Se mide con 9 documentos ficticios
 (`python eval/medir_lectura.py --conjunto albaranes`); la letra es simulada y la real es más difícil.
 
-## 045 · Pedir precio a otro proveedor conocido
+## 046 · Pedir precio a otro proveedor conocido
 
 Fecha: 2026-12-23 · Estado: propuesta, sin medir con el modelo
 
