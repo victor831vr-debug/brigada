@@ -824,3 +824,23 @@ Alternativas: tratar el albarán-factura como albarán (quedaría a la espera de
 
 Consecuencias: un albarán sin precios no aporta nada al seguimiento de precios. Se mide con 9 documentos ficticios
 (`python eval/medir_lectura.py --conjunto albaranes`); la letra es simulada y la real es más difícil.
+
+## 045 · Las conexiones a la base se reutilizan y el logo lo pone el arranque
+
+Fecha: 2026-12-23 · Estado: borrador
+
+Contexto: aprobar un documento tardaba varios segundos y, al cambiar de apartado, el logo desaparecía mientras cargaba.
+Con la base a 17 ms, abrir una conexión cuesta unos 130 ms y la Bandeja abría seis en cada carga. Además se carga tres
+veces al aprobar.
+
+Decisión:
+- Las conexiones se guardan abiertas un minuto y se reutilizan (`comanda/db/reserva.py`). Cada `with` sigue
+  confirmando o deshaciendo como antes.
+- El logo se dibuja en `app/inicio.py`, que es común a todas las pantallas.
+- Las tres cargas al aprobar se quedan: son la protección contra la doble pulsación y los cambios de última hora.
+
+Alternativas: el grupo de conexiones de `psycopg_pool` (una dependencia más); quitar cargas al aprobar (habría que
+rehacer la protección para ganar menos de un segundo).
+
+Consecuencias: tras un minuto sin usar la web, la primera carga vuelve a abrir conexión. En una simulación con esos
+tiempos, la Bandeja pasa de 1,5 a 0,8 s y aprobar de 4,8 a 2,8 s, sin contar Google Drive.

@@ -15,6 +15,7 @@ from comanda.almacen.drive import AlmacenGoogleDrive, credenciales, servicio_dri
 from comanda.almacen.fotos import AlmacenFotos, AlmacenLocal
 from comanda.captura.lectores import Lector, lector_por_defecto
 from comanda.db.conexion import conectar
+from comanda.db.reserva import SEGUNDOS_EN_REPOSO, Reserva
 
 RAIZ_FOTOS = Path(os.environ.get("COMANDA_FOTOS", "fotos"))
 
@@ -34,10 +35,15 @@ def titulo(nombre: str) -> None:
     st.title(f"{APARTADOS[nombre][1]} {nombre}")
 
 
+def poner_logo() -> None:
+    """Lo pone el arranque y no cada pantalla: así sigue a la vista mientras carga la siguiente."""
+    aspecto = marca.activa()
+    st.logo(str(aspecto.logo_menu), size="large", icon_image=str(aspecto.icono))
+
+
 def configurar(titulo: str) -> None:
     aspecto = marca.activa()
     st.set_page_config(page_title=f"{aspecto.nombre} · {titulo}", page_icon=str(aspecto.favicon), layout="centered")
-    st.logo(str(aspecto.logo_menu), size="large", icon_image=str(aspecto.icono))
     if aspecto.css:
         st.html(f"<style>{aspecto.css}</style>")
     st.session_state["_pasada"] = _pasada() + 1
@@ -189,10 +195,21 @@ def esta_ocupado(clave: str) -> bool:
     return marca is not None and _pasada() - marca[0] <= 1
 
 
-def conexion():
-    """Conexión nueva a la base de datos; úsala con `with`."""
+def conexion_propia(**opciones):
+    """Conexión nueva a la base de datos, para quien la guarda y la cierra."""
     try:
-        return conectar()
+        return conectar(**opciones)
     except Exception as exc:  # noqa: BLE001
         st.error(f"No se pudo conectar a la base de datos: {exc}")
         st.stop()
+
+
+@st.cache_resource
+def _reserva() -> Reserva:
+    # Sin consultas preparadas: una conexión que dura no debe recordar cómo eran las tablas antes de una migración.
+    return Reserva(lambda: conexion_propia(prepare_threshold=None))
+
+
+def conexion():
+    """Conexión para un `with`: confirma al salir bien y deshace si hay error. Se reutiliza entre pantallas."""
+    return _reserva().prestar(SEGUNDOS_EN_REPOSO)
