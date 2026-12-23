@@ -58,7 +58,11 @@ def listar_proveedores(conn) -> list[dict]:
 
 def buscar_proveedor(conn, nombre: str | None, cif: str | None) -> int | None:
     """Empareja el proveedor leído con uno existente: primero por CIF, luego por nombre."""
-    provs = listar_proveedores(conn)
+    return emparejar_proveedor(listar_proveedores(conn), nombre, cif)
+
+
+def emparejar_proveedor(provs: list[dict], nombre: str | None, cif: str | None) -> int | None:
+    """Lo mismo, sobre una lista de proveedores ya cargada."""
     if cif:
         for p in provs:
             if p["cif"] and _norm(p["cif"]) == _norm(cif):
@@ -71,6 +75,10 @@ def buscar_proveedor(conn, nombre: str | None, cif: str | None) -> int | None:
 
 
 def crear_proveedor(conn, nombre: str, cif: str | None) -> int:
+    """Crea el proveedor, o devuelve el que ya tiene ese nombre."""
+    fila = conn.execute("select id from proveedor where lower(nombre) = lower(%s)", (nombre_propio(nombre),)).fetchone()
+    if fila:
+        return fila["id"]
     fila = conn.execute(
         "insert into proveedor (nombre, cif, es_simulado) values (%s, %s, false) returning id",
         (nombre_propio(nombre), una_linea(cif or "", 60) or None)).fetchone()

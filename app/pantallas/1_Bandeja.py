@@ -115,7 +115,9 @@ if tipo in TIPOS_NO_COMPRA:
                "Si en realidad es una factura o un albarán, cámbialo arriba.")
 
 nombres = [p["nombre"] for p in proveedores] + [NUEVO]
-actual = next((i for i, p in enumerate(proveedores) if p["id"] == d["proveedor_id"]), len(proveedores))
+# Se emparejó al leer. Si el proveedor se dio de alta después (al aprobar otro documento suyo), se busca ahora.
+suyo = d["proveedor_id"] or repositorio.emparejar_proveedor(proveedores, d["proveedor_leido"], d["cif_leido"])
+actual = next((i for i, p in enumerate(proveedores) if p["id"] == suyo), len(proveedores))
 prov_sel = st.selectbox("Proveedor", nombres, index=actual, key=k + "prov")
 prov_id = next((p["id"] for p in proveedores if p["nombre"] == prov_sel), None)
 if prov_sel == NUEVO:
