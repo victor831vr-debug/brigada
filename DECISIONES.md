@@ -873,3 +873,27 @@ Consecuencias: con una foto, las frases se comprueban contra lo que el propio mo
 enseña al confirmar, y se dice que el texto lo ha copiado el modelo. También se avisa si la unidad no está junto al
 precio o si la frase trae más de un precio. Se mide con 20 respuestas inventadas (`python eval/medir_respuestas.py`). La cantidad pequeña de
 prueba va en la entrega siguiente, y buscar proveedores nuevos, después de la demo pública.
+
+## 047 · Un pedido de prueba antes de cambiar de proveedor
+
+Fecha: 2026-12-23 · Estado: aceptada (2026-12-29: la cantidad de dos días y la aprobación única)
+
+Contexto: un precio mejor no dice si el producto es bueno. Además, hasta ahora el proveedor habitual era el de la última
+compra: una caja de prueba habría cambiado los pedidos siguientes sin que nadie lo decidiera.
+
+Decisión:
+- Cuando un proveedor da precio se le puede pedir una cantidad pequeña. Se propone la de dos días, y al menos una unidad
+  de las que vende. La persona la cambia si quiere.
+- Las líneas del correo las pone el código con lo que ofreció. La persona aprueba cantidades y texto a la vez, y la base
+  no deja darlo por enviado sin esa aprobación.
+- El agente no cuenta con la prueba para calcular lo que falta: entra en el almacén al aprobar su albarán.
+- Después se pregunta qué tal, producto a producto: nos lo quedamos, no nos convence o no llegó. Se puede cambiar.
+- Mientras se prueba, o si no convence, ese proveedor no se propone para ese producto ni sirve para avisar de que otro
+  lo vende más barato. Si convence, pasa a ser el habitual aunque después llegue algo del de antes.
+
+Alternativas: meter la prueba en el pedido normal de ese proveedor (mezclaría la decisión con lo que aprende el agente de
+los cambios); dos aprobaciones separadas, cantidades y correo (un paso más para un pedido pequeño); que mande siempre la
+última compra (cambia de proveedor sin preguntar).
+
+Consecuencias: para que el agente proponga pedidos al elegido hacen falta un albarán o una factura aprobados y sus días
+de reparto; la pantalla dice cuál falta. Si no convenció pero se le vuelve a comprar, hay que cambiar lo decidido.

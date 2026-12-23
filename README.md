@@ -99,7 +99,7 @@ borrar; sin esa variable el test se salta.
 
 La app (Streamlit) tiene seis pantallas: **Subir** (foto, lectura), **Bandeja** (revisar,
 corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura), **Ajustes**
-(Google Drive), **Precios** (alertas, evolución y petición de precio a otro proveedor) y **Pedidos**
+(Google Drive), **Precios** (alertas, evolución y petición de precio y pedido de prueba a otro proveedor) y **Pedidos**
 (propuesta por proveedor, notas escritas o dictadas, mensaje, si llegó todo y pedido urgente cuando no, aviso de «queda poco» y conteo semanal; se puede probar entera con un
 restaurante ficticio). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
 facturas, albaranes, presupuestos y otros documentos: solo las facturas y los albaranes se pueden

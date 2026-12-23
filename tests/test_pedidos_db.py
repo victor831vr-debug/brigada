@@ -64,7 +64,8 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
         c.execute("drop table mensaje, pedido_decision, ajuste_producto; "
                   "drop trigger pedido_enviado_con_mensaje on pedido; "
                   "drop function exigir_dos_aprobaciones, exigir_mensaje_enviado, huella_pedido")
-        c.execute("drop table oferta_precio, peticion_respuesta, peticion_correo, peticion_producto, peticion_precio; "
+        c.execute("drop view proveedor_a_prueba; drop table prueba_producto, oferta_precio, "
+                  "peticion_respuesta, peticion_correo, peticion_producto, peticion_precio; "
                   "drop function exigir_peticion_aprobada")
         c.execute("drop table apunte, nota_agente, revision, recepcion; drop view pedido_documento; "
                   "alter table pedido drop llega_el, drop repone_a")
@@ -73,7 +74,7 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
         for _ in range(2):
             for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql",
                       "011_notas_del_agente.sql", "013_revision.sql", "014_peso_pieza.sql", "015_recepcion.sql",
-                      "016_peticion_de_precio.sql"):
+                      "016_peticion_de_precio.sql", "017_pedido_de_prueba.sql"):
                 c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
         assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes

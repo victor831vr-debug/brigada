@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 
 from comanda.compras.agente import TOPE_DIA_USD
 from comanda.compras.escenario import UN_DIA
-from comanda.compras.mensaje import EnvioNoPermitido, Trato
+from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido, Trato, limpiar
 from comanda.compras.repositorio import gastado_hoy
 from comanda.precios.pantalla import Datos
 from comanda.precios.peticion import (
@@ -24,15 +24,21 @@ from comanda.precios.peticion import (
     Oferta,
     Pagado,
     Peticion,
+    Prueba,
+    Veredicto,
+    Veredictos,
     candidatos,
     laborables,
     pagados,
     redactar,
+    redactar_prueba,
     redactar_recordatorio,
 )
 from comanda.precios.respuesta import Lectura, como_json
 
 YA_PEDIDO = "Ya le has pedido precio de {}. Mira esa petición más abajo."
+CON_PRUEBA = "Ya hay un pedido de prueba con esos precios: no se pueden cambiar."
+YA_PROBANDO = "Ya le has pedido una prueba de {}. Di antes qué tal ha ido."
 
 
 class Peticiones(Protocol):
@@ -40,6 +46,7 @@ class Peticiones(Protocol):
     hoy: date
     festivos: frozenset[date]
     pagados: Mapping[int, Pagado]
+    veredictos: Veredictos                            # qué se ha decidido de cada producto probado
     tope: float                                       # lo máximo que se gasta al día en leer notas y respuestas
 
     def candidatos(self, producto_id: int) -> list[Candidato]: ...
@@ -57,6 +64,11 @@ class Peticiones(Protocol):
                 lectura: Lectura | None = None) -> None: ...
     def corregir(self, peticion_id: int) -> None: ...
     def cerrar(self, peticion_id: int, motivo: str) -> None: ...
+    def redactar_prueba(self, peticion: Peticion, cantidades: Mapping[int, int], nota: str = "") -> Correo: ...
+    def aprobar_prueba(self, peticion_id: int, cantidades: Mapping[int, int], nota: str, visto: Correo,
+                       propuesto: Correo) -> None: ...
+    def decidir(self, prueba: Prueba, decision: str | None, nota: str = "") -> None: ...
+    def falta_para_pedirle(self, proveedor_id: int, producto_id: int) -> list[str]: ...
 
 
 def comprobar(peticion: Peticion, ofertas: Sequence[Oferta]) -> None:
@@ -67,6 +79,36 @@ def comprobar(peticion: Peticion, ofertas: Sequence[Oferta]) -> None:
         raise ValueError(f"Faltan datos de: {', '.join(malas)}.")
 
 
+def se_puede_probar(peticion: Peticion, veredictos: Veredictos, pagados: Mapping[int, Pagado]) -> list[Oferta]:
+    """Lo que ofrece y ni se está probando ni se le compra ya."""
+    if peticion.por_enviar:
+        return []
+    return [o for o in peticion.ofertas if o.precio_base and o.producto_id in pagados
+            and pagados[o.producto_id].proveedor_id != peticion.proveedor_id
+            and veredictos.get((o.producto_id, peticion.proveedor_id), Veredicto("no")).decision == "no"]
+
+
+def _la_prueba(fuente: Peticiones, peticion: Peticion, cantidades: Mapping[int, int], nota: str,
+               visto: Correo) -> list[Prueba]:
+    """Las líneas que se van a guardar, si son las del correo que la persona tenía delante."""
+    pedidas = {i: n for i, n in cantidades.items() if n > 0}
+    if not pedidas:
+        raise ValueError("Pon cuánto quieres probar de al menos un producto.")
+    ofertas = {o.producto_id: o for o in se_puede_probar(peticion, fuente.veredictos, fuente.pagados)}
+    if set(pedidas) - set(ofertas):
+        nombres = ", ".join(sorted(peticion.productos.get(i, "?") for i in set(pedidas) - set(ofertas)))
+        raise EnvioNoPermitido(YA_PROBANDO.format(nombres))
+    if visto != fuente.redactar_prueba(peticion, pedidas, nota):
+        raise EnvioNoPermitido("El correo ha cambiado desde que lo viste. Vuelve a leerlo.")
+    return [Prueba(0, i, n, ofertas[i].unidad, ofertas[i].contenido, ofertas[i].precio) for i, n in pedidas.items()]
+
+
+def _escribir_prueba(trato: tuple[str, str | None, Trato], peticion: Peticion, cantidades: Mapping[int, int],
+                     nota: str, pagados: Mapping[int, Pagado]) -> Correo:
+    return redactar_prueba(*trato, peticion.ofertas, {i: (n, pagados[i].unidad) for i, n in peticion.productos.items()
+                                                      if i in pagados}, cantidades, nota)
+
+
 class PeticionesReales:
     simulada = False
     tope = TOPE_DIA_USD
@@ -75,12 +117,22 @@ class PeticionesReales:
         self.conn, self.hoy, self._compras = conn, hoy, datos.compras
         self.festivos = frozenset(r["fecha"] for r in conn.execute(
             "select fecha from dia_especial where tipo = 'festivo'").fetchall())
-        self.pagados = pagados(datos.compras, datos.semana)
+        self._semana = datos.semana
         self._proveedores = {r["id"]: r for r in conn.execute(
-            "select id, nombre, email_pedidos, contacto, saludo from proveedor order by nombre").fetchall()}
+            "select id, nombre, email_pedidos, contacto, saludo, dias_reparto from proveedor order by nombre")
+            .fetchall()}
+        self._leer_veredictos()
+
+    def _leer_veredictos(self) -> None:
+        self.veredictos = {(r["producto_id"], r["proveedor_id"]): Veredicto(r["decision"], r["nota"], r["orden"] or 0.0)
+                           for r in self.conn.execute(
+            "select producto_id, proveedor_id, decision, nota, extract(epoch from decidido_en)::float as orden "
+            "from proveedor_a_prueba").fetchall()}
+        self.pagados = pagados(self._compras, self._semana, self.veredictos)
 
     def candidatos(self, producto_id: int) -> list[Candidato]:
-        return candidatos(self._compras, {i: r["nombre"] for i, r in self._proveedores.items()}, producto_id)
+        return candidatos(self._compras, {i: r["nombre"] for i, r in self._proveedores.items()}, producto_id,
+                          self.veredictos)
 
     def _trato(self, proveedor_id: int) -> tuple[str, str | None, Trato]:
         r = self._proveedores[proveedor_id]
@@ -110,11 +162,15 @@ class PeticionesReales:
             " left join proveedor q on q.id = f.pagado_a where f.peticion_id = x.id order by f.producto_id) o) "
             " as ofertas, "
             "(select r.condiciones from peticion_respuesta r where r.peticion_id = x.id "
-            " and r.confirmada_en is not null order by r.confirmada_en desc limit 1) as condiciones "
+            " and r.confirmada_en is not null order by r.confirmada_en desc limit 1) as condiciones, "
+            "(select json_agg(t order by t.correo_id, t.producto_id) from prueba_producto t "
+            " join peticion_correo c on c.id = t.correo_id where c.peticion_id = x.id and c.estado <> 'anulado') "
+            " as pruebas "
             f"from peticion_precio x join proveedor pr on pr.id = x.proveedor_id {cuales}", datos).fetchall()]
 
     def _bloqueada(self, peticion_id: int, estado: str = "abierta") -> Peticion:
-        """La petición, cogida hasta acabar: dos pulsaciones a la vez van en fila."""
+        """La petición, cogida hasta acabar: dos pulsaciones a la vez van en fila. Un pedido de prueba solo cabe en
+        una respondida, y los demás correos, en una abierta."""
         r = self.conn.execute("select estado from peticion_precio where id = %s for update", (peticion_id,)).fetchone()
         if r is None or r["estado"] != estado:
             raise EnvioNoPermitido("Esa petición ha cambiado. Vuelve a entrar para verla.")
@@ -152,7 +208,7 @@ class PeticionesReales:
         if (r["email_pedidos"] or None) != visto.destinatario:
             raise EnvioNoPermitido("El correo del proveedor ha cambiado desde que lo viste. Vuelve a leerlo.")
 
-    def _aprobar_correo(self, peticion_id: int, tipo: str, visto: Correo, propuesto: Correo) -> None:
+    def _aprobar_correo(self, peticion_id: int, tipo: str, visto: Correo, propuesto: Correo) -> int:
         if not visto.cuerpo:
             raise ValueError("El correo está vacío.")
         i = self.conn.execute(
@@ -162,10 +218,11 @@ class PeticionesReales:
             "insert into aprobacion (tipo, entidad_id, estado, propuesta, decision, decidido_en) "
             "values ('peticion', %s, 'aprobado', %s, %s, now())",
             (i, Jsonb(asdict(propuesto)), Jsonb({**asdict(visto), "sin_tocar": visto == propuesto})))
+        return i
 
     def _del_correo(self, correo_id: int) -> tuple[Peticion, CorreoGuardado]:
-        r = self.conn.execute("select peticion_id from peticion_correo where id = %s", (correo_id,)).fetchone()
-        p = self._bloqueada(r["peticion_id"] if r else 0)
+        r = self.conn.execute("select peticion_id, tipo from peticion_correo where id = %s", (correo_id,)).fetchone()
+        p = self._bloqueada(r["peticion_id"] if r else 0, "respondida" if r and r["tipo"] == "prueba" else "abierta")
         correo = next((c for c in p.correos if c.id == correo_id), None)
         if correo is None:
             raise EnvioNoPermitido("Ese correo ya no está aprobado.")
@@ -183,6 +240,7 @@ class PeticionesReales:
         if correo.tipo == "peticion":
             self.conn.execute("update peticion_precio set estado = 'cerrada', motivo = 'sin enviar' where id = %s",
                               (p.id,))
+        self._leer_veredictos()
 
     def marcar_enviado(self, correo_id: int) -> None:
         _, correo = self._del_correo(correo_id)
@@ -226,7 +284,8 @@ class PeticionesReales:
 
     def corregir(self, peticion_id: int) -> None:
         """Vuelve a esperar respuesta. Lo que contestó sigue guardado, pero ya no cuenta."""
-        self._bloqueada(peticion_id, "respondida")
+        if self._bloqueada(peticion_id, "respondida").pruebas:
+            raise EnvioNoPermitido(CON_PRUEBA)
         self.conn.execute("delete from oferta_precio where peticion_id = %s", (peticion_id,))
         self.conn.execute("update peticion_respuesta set confirmada_en = null, sin_corregir = null "
                           "where peticion_id = %s", (peticion_id,))
@@ -237,6 +296,46 @@ class PeticionesReales:
             raise EnvioNoPermitido("Hay un correo aprobado sin enviar. Quita antes su aprobación.")
         self.conn.execute("update peticion_precio set estado = 'cerrada', motivo = %s where id = %s",
                           (motivo, peticion_id))
+
+    def redactar_prueba(self, peticion: Peticion, cantidades: Mapping[int, int], nota: str = "") -> Correo:
+        return _escribir_prueba(self._trato(peticion.proveedor_id), peticion, cantidades, nota, self.pagados)
+
+    def aprobar_prueba(self, peticion_id: int, cantidades: Mapping[int, int], nota: str, visto: Correo,
+                       propuesto: Correo) -> None:
+        r = self.conn.execute("select proveedor_id from peticion_precio where id = %s", (peticion_id,)).fetchone()
+        self.conn.execute("select 1 from proveedor where id = %s for update", (r["proveedor_id"] if r else 0,))
+        p = self._bloqueada(peticion_id, "respondida")
+        self._leer_veredictos()             # otra petición al mismo proveedor puede haberse adelantado
+        self._comprobar_destinatario(p.proveedor_id, visto)
+        lineas = _la_prueba(self, p, cantidades, nota, visto)
+        correo_id = self._aprobar_correo(peticion_id, "prueba", visto, propuesto)
+        for x in lineas:
+            self.conn.execute(
+                "insert into prueba_producto (correo_id, producto_id, cantidad, unidad, contenido, precio) "
+                "values (%s, %s, %s, %s, %s, %s)",
+                (correo_id, x.producto_id, x.cantidad, x.unidad, x.contenido, x.precio))
+        self._leer_veredictos()
+
+    def decidir(self, prueba: Prueba, decision: str | None, nota: str = "") -> None:
+        """Qué tal ha ido. Con None se borra lo decidido y se vuelve a probar."""
+        p, correo = self._del_correo(prueba.correo_id)
+        _comprobar_decision(p, correo, prueba)
+        self.conn.execute(
+            "update prueba_producto set decision = %s, nota = %s, "
+            "decidido_en = case when %s then clock_timestamp() end where correo_id = %s and producto_id = %s",
+            (decision, limpiar(nota, NOTA_MAXIMA, lineas=False), decision is not None, prueba.correo_id,
+             prueba.producto_id))
+        self._leer_veredictos()
+
+    def falta_para_pedirle(self, proveedor_id: int, producto_id: int) -> list[str]:
+        """Lo que hace falta para que el agente le proponga pedidos de ese producto."""
+        c = self._compras
+        falta = []
+        if not ((c["producto_id"] == producto_id) & (c["proveedor_id"] == proveedor_id)).any():
+            falta.append("aprobar en la **Bandeja** el albarán o la factura de la prueba")
+        if not self._proveedores[proveedor_id]["dias_reparto"]:
+            falta.append("poner sus días de reparto en **Pedidos**, pestaña **Fichas**")
+        return falta
 
 
 def _peticion(r: dict) -> Peticion:
@@ -250,7 +349,16 @@ def _peticion(r: dict) -> Peticion:
         tuple(Oferta(o["producto_id"], o["disponible"], _numero(o["precio"]), o["unidad"], _numero(o["contenido"]),
                      o["impuestos"], float(o["impuesto_pct"])) for o in ofertas),
         {o["producto_id"]: (float(o["pagado"]), o["a_quien"]) for o in ofertas if o["pagado"] is not None},
-        tuple((t, f) for t, f in r["condiciones"] or []), r["motivo"])
+        tuple((t, f) for t, f in r["condiciones"] or []), r["motivo"],
+        tuple(Prueba(t["correo_id"], t["producto_id"], t["cantidad"], t["unidad"], float(t["contenido"]),
+                     float(t["precio"]), t["decision"], t["nota"]) for t in r["pruebas"] or []))
+
+
+def _comprobar_decision(p: Peticion, correo: CorreoGuardado, prueba: Prueba) -> None:
+    """Solo se decide de lo enviado, y de la última prueba: después puede haber otra del mismo producto."""
+    suyas = [x.correo_id for x in p.pruebas if x.producto_id == prueba.producto_id]
+    if correo.enviado_el is None or not suyas or suyas[-1] != correo.id:
+        raise EnvioNoPermitido("Esa prueba ha cambiado. Vuelve a entrar para verla.")
 
 
 def _numero(x) -> float | None:
@@ -273,6 +381,7 @@ class PeticionesFicticias:
         nombres = dict(datos.compras[["proveedor_id", "proveedor"]].drop_duplicates().itertuples(index=False))
         self._proveedores = {int(i): fichas[n] for i, n in nombres.items()}
         self.pagados = pagados(datos.compras, datos.semana)
+        self.veredictos: dict[tuple[int, int], Veredicto] = {}
         self._lista: dict[int, Peticion] = {}
         self._gastado, self._ultimo = 0.0, 0
 
@@ -285,7 +394,8 @@ class PeticionesFicticias:
         return p.nombre, p.email_pedidos, Trato(p.contacto)
 
     def candidatos(self, producto_id: int) -> list[Candidato]:
-        return candidatos(self._compras, {i: p.nombre for i, p in self._proveedores.items()}, producto_id)
+        return candidatos(self._compras, {i: p.nombre for i, p in self._proveedores.items()}, producto_id,
+                          self.veredictos)
 
     def redactar(self, proveedor_id: int, productos: Sequence[int], *, con_cantidades: bool = True) -> Correo:
         return redactar(*self._trato(proveedor_id), [self.pagados[i] for i in productos],
@@ -328,7 +438,7 @@ class PeticionesFicticias:
     def _del_correo(self, correo_id: int) -> tuple[Peticion, CorreoGuardado]:
         for p in self._lista.values():
             for c in p.correos:
-                if c.id == correo_id and p.estado == "abierta":
+                if c.id == correo_id and p.estado == ("respondida" if c.tipo == "prueba" else "abierta"):
                     return p, c
         raise EnvioNoPermitido("Ese correo ya no está aprobado.")
 
@@ -339,7 +449,9 @@ class PeticionesFicticias:
         if correo.tipo == "peticion":
             del self._lista[p.id]
         else:
-            self._cambiar(p, correos=tuple(c for c in p.correos if c.id != correo_id))
+            self._cambiar(p, correos=tuple(c for c in p.correos if c.id != correo_id),
+                          pruebas=tuple(x for x in p.pruebas if x.correo_id != correo_id))
+        self._leer_veredictos()
 
     def marcar_enviado(self, correo_id: int) -> None:
         p, _ = self._del_correo(correo_id)
@@ -369,6 +481,8 @@ class PeticionesFicticias:
                       condiciones=lectura.condiciones if lectura else ())
 
     def corregir(self, peticion_id: int) -> None:
+        if self._lista[peticion_id].pruebas:
+            raise EnvioNoPermitido(CON_PRUEBA)
         self._cambiar(self._lista[peticion_id], estado="abierta", ofertas=(), pagado={}, condiciones=())
 
     def cerrar(self, peticion_id: int, motivo: str) -> None:
@@ -376,6 +490,35 @@ class PeticionesFicticias:
         if p.por_enviar:
             raise EnvioNoPermitido("Hay un correo aprobado sin enviar. Quita antes su aprobación.")
         self._cambiar(p, estado="cerrada", motivo=motivo)
+
+    def _leer_veredictos(self) -> None:
+        todas = sorted((x.correo_id, p.proveedor_id, x) for p in self._lista.values() for x in p.pruebas
+                       if x.decision != "no_llego")
+        self.veredictos = {(x.producto_id, i): Veredicto(x.decision, x.nota, n) for n, i, x in todas}
+
+    def redactar_prueba(self, peticion: Peticion, cantidades: Mapping[int, int], nota: str = "") -> Correo:
+        return _escribir_prueba(self._trato(peticion.proveedor_id), peticion, cantidades, nota, self.pagados)
+
+    def aprobar_prueba(self, peticion_id: int, cantidades: Mapping[int, int], nota: str, visto: Correo,
+                       propuesto: Correo) -> None:
+        p = self._lista[peticion_id]
+        lineas = _la_prueba(self, p, cantidades, nota, visto)
+        correo = CorreoGuardado(self._id(), "prueba", visto)
+        self._cambiar(p, correos=(*p.correos, correo),
+                      pruebas=(*p.pruebas, *(replace(x, correo_id=correo.id) for x in lineas)))
+        self._leer_veredictos()
+
+    def decidir(self, prueba: Prueba, decision: str | None, nota: str = "") -> None:
+        p, correo = self._del_correo(prueba.correo_id)
+        _comprobar_decision(p, correo, prueba)
+        nota = limpiar(nota, NOTA_MAXIMA, lineas=False)
+        self._cambiar(p, pruebas=tuple(
+            replace(x, decision=decision, nota=nota)
+            if (x.correo_id, x.producto_id) == (prueba.correo_id, prueba.producto_id) else x for x in p.pruebas))
+        self._leer_veredictos()
+
+    def falta_para_pedirle(self, proveedor_id: int, producto_id: int) -> list[str]:
+        return []           # en la demo no hay facturas ni fichas que completar
 
 
 def _laborable(d: date) -> date:
