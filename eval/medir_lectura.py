@@ -30,7 +30,8 @@ from comanda.modelos import Verdad  # noqa: E402
 
 CONJUNTOS = {"basico": RAIZ / "datos" / "sinteticos" / "documentos",
              "dificil": RAIZ / "datos" / "sinteticos" / "documentos_dificiles",
-             "descuentos": RAIZ / "datos" / "sinteticos" / "documentos_descuentos"}
+             "descuentos": RAIZ / "datos" / "sinteticos" / "documentos_descuentos",
+             "albaranes": RAIZ / "datos" / "sinteticos" / "documentos_albaranes"}
 DIR_RESULTADOS = RAIZ / "eval" / "resultados"
 
 
