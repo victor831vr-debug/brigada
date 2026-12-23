@@ -1,9 +1,10 @@
-"""Seguimiento de precios: alertas de subida, evolución por producto y comparativa de proveedores."""
+"""Seguimiento de precios: alertas de subida, evolución, comparativa de proveedores y petición de precio a otro."""
 
 import altair as alt
 import pandas as pd
 import streamlit as st
 from comun import conexion, configurar, titulo
+from pedir_precio import pestana, proponer_desde_alerta
 
 from comanda.precios import pantalla, repositorio
 from comanda.textos import literal
@@ -37,7 +38,8 @@ if datos.simulado:
                "ofertas y errores de unidad puestos a propósito). No es ningún negocio real y no se guarda.")
 compras, alertas = datos.compras, datos.alertas
 
-tab_alertas, tab_evolucion, tab_comparar = st.tabs(["Alertas", "Evolución", "Comparar proveedores"])
+tab_alertas, tab_evolucion, tab_comparar, tab_pedir = st.tabs(
+    ["Alertas", "Evolución", "Comparar proveedores", "Pedir precio"], key="_precios_pestana", on_change="rerun")
 
 # --- alertas ----------------------------------------------------------------------------
 with tab_alertas:
@@ -69,6 +71,9 @@ with tab_alertas:
             st.caption(f"{al['fecha']:%d/%m/%Y} · reglas {al['reglas']}"
                        + (f" · descartada: {literal(al['motivo'])}"
                           if al["estado"] == "descartada" and al["motivo"] else ""))
+            if al["nivel"] == "critico" and al["variacion_pct"] > 0:
+                st.button("Pedir precio a otro proveedor", key=f"pedir{al['id']}", on_click=proponer_desde_alerta,
+                          args=(datos.simulado, int(al["id"]), int(al["producto_id"])))
             if not datos.simulado and al["estado"] == "pendiente":
                 b1, b2, b3 = st.columns([1, 1, 3])
                 if b1.button("Marcar vista", key=f"v{al['id']}"):
@@ -148,4 +153,9 @@ with tab_comparar:
             "tendencia": st.column_config.LineChartColumn("Tendencia (últimas compras)"),
             "compras": "Compras", "ultima_compra": st.column_config.DateColumn("Última", format="DD/MM/YYYY"),
             "foto_url": st.column_config.LinkColumn("Foto", display_text="Abrir")})
-    st.caption("El ahorro estimado en euros llegará con las cantidades compradas, en el agente de compras.")
+    st.caption("Para saber si otro proveedor sale mejor, pídele precio en la pestaña **Pedir precio**.")
+
+# --- pedir precio -----------------------------------------------------------------------
+with tab_pedir:
+    if tab_pedir.open:          # las demás pestañas no la necesitan, y leerla cuesta un viaje a la base
+        pestana(datos, reales.clear)

@@ -426,9 +426,7 @@ class FuenteReal:
         return conteos
 
     def gastado_hoy(self) -> float:
-        return self.conn.execute(
-            "select coalesce(sum(coste_usd), 0)::float as g from nota_agente where (creado_en at time zone "
-            "'Europe/Madrid')::date = (now() at time zone 'Europe/Madrid')::date").fetchone()["g"]
+        return gastado_hoy(self.conn)
 
     def registrar(self, entendido: Entendido) -> int:
         """Guarda la nota, lo que se entendió y lo que costó. Todavía no cambia nada."""
@@ -573,6 +571,29 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
              for r in (*recibido, *pedido, *de_menos)]
             + [Movimiento(r["fecha"], r["nombre"], round(float(r["cantidad"]) * 1000), r["origen"])
                for r in confirmado])
+
+
+def gastado_hoy(conn) -> float:
+    """Lo gastado hoy en leer notas y respuestas de proveedores: comparten el tope."""
+    return conn.execute(
+        "select coalesce(sum(coste_usd), 0)::float as g from (select coste_usd, creado_en from nota_agente union all "
+        "select coste_usd, creado_en from peticion_respuesta) x where (creado_en at time zone 'Europe/Madrid')::date "
+        "= (now() at time zone 'Europe/Madrid')::date").fetchone()["g"]
+
+
+def recibido_por_semana(conn, hoy: date, semanas: int = 8) -> dict[int, float]:
+    """Cuánto se compra de cada producto a la semana, en unidad base: lo recibido o, si es poco, lo de su ficha."""
+    fichas = {r["nombre"]: r for r in conn.execute("select id, nombre, consumo_semana from producto").fetchall()}
+    salida = {r["id"]: float(r["consumo_semana"]) for r in fichas.values() if r["consumo_semana"]}
+    fechas: dict[str, list[Movimiento]] = {}
+    for m in _movimientos(conn, hoy - timedelta(weeks=semanas), hoy):
+        if m.origen == "recibido":
+            fechas.setdefault(m.producto, []).append(m)
+    for p, ms in fechas.items():
+        dias = (hoy - min(m.fecha for m in ms)).days
+        if dias >= DIAS_PARA_APRENDER and (total := sum(m.cantidad for m in ms)) > 0:
+            salida[fichas[p]["id"]] = round(total / 1000 / dias * 7, 2)
+    return salida
 
 
 def _alias(conn, hoy: date) -> list[dict]:
