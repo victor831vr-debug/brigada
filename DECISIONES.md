@@ -680,7 +680,7 @@ nombres internos de Streamlit y se pueden perder al actualizarlo.
 
 ## 038 · Si un pedido no llega entero, se pregunta y se propone uno urgente
 
-Fecha: 2026-12-22 · Estado: aceptado detectarlo y proponer un pedido urgente; cómo se hace, propuesta
+Fecha: 2026-12-22 · Estado: aceptada
 
 Contexto: la existencia estimada daba por bueno lo pedido. Si un proveedor dejaba algo sin traer, no se notaba hasta que
 faltaba en la cocina.
@@ -724,6 +724,15 @@ Decisión:
 Alternativas: pasar a un modelo mayor (cuesta más y los fallos eran de instrucciones); ajustar hasta acertarlas todas
 (el resultado dejaría de significar nada).
 
+Resultado, el mismo día: 34 de 36, y 6 de 6 en las nuevas. Los cinco fallos bajan a uno, la «cebolla 2», que sigue
+preguntando si son kilos o unidades. Aparece otro: una de tres veces pregunta lo mismo en «Quedan 3 kg de aguacate.
+Perdón, son 5», que antes acertaba. Los dos fallan hacia el lado seguro, preguntando, así que no se tocan más las
+instrucciones ni lo que se espera de esas notas.
+
+Al leer las respuestas salió un error que la corrección automática no ve: en dos de tres, el agente situó el
+siguiente reparto de los lácteos en el viernes 13, cuando era el martes 10. El texto que le daba el código era ambiguo y
+ahora lleva la fecha. Ese cambio es posterior a la medición.
+
 Consecuencias: seis situaciones son pocas para dar un porcentaje. Las notas de verdad, cuando las haya, serán la prueba
 buena.
 
@@ -742,7 +751,29 @@ Alternativas: Sonnet para todo (unas 17 veces más caro por documento); dejarlo 
 Consecuencias: un documento largo cuesta unos 0,09 $ y cuenta para el tope diario. La medida son 5 documentos
 simulados: se revisa con facturas reales.
 
-## 041 · El aviso de tipo de impuesto reconoce el IGIC
+## 041 · Cada apartado del menú tiene su símbolo, y «Capturar» pasa a llamarse «Subir»
+
+Fecha: 2026-12-22 · Estado: borrador
+
+Contexto: en el móvil, un menú solo de palabras se lee más despacio, y «Capturar» no decía que la pantalla sirve para
+subir la foto o el PDF.
+
+Decisión:
+- La primera pantalla se llama «Subir».
+- Cada apartado lleva un símbolo (Material Symbols, incluidos en Streamlit), en el menú y en su título.
+- El menú se define en el código (`st.navigation`, con la lista en `app/comun.py`) y no a partir de los nombres de los
+  archivos.
+- Los logos pueden ser vectoriales (SVG), para que no se vean borrosos.
+
+Las pantallas pasan de `app/pages` a `app/pantallas`: con el nombre antiguo, Streamlit enseñaba su propio menú, sin
+símbolos, al entrar directamente en un apartado con el servidor recién arrancado.
+
+Alternativas: emojis en los nombres de archivo (cada móvil los dibuja distinto); iconos con CSS (se rompe al actualizar
+Streamlit).
+
+Consecuencias: una pantalla nueva se añade a la lista de `app/comun.py`.
+
+## 042 · El aviso de tipo de impuesto reconoce el IGIC
 
 Fecha: 2026-12-22 · Estado: propuesta
 
@@ -760,7 +791,7 @@ aviso).
 
 Consecuencias: si cambian los tipos hay que actualizar la lista.
 
-## 042 · Con descuento en euros, se guarda el neto
+## 043 · Con descuento en euros, se guarda el neto
 
 Fecha: 2026-12-22 · Estado: propuesta, sin medir con el modelo
 

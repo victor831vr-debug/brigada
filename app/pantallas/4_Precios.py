@@ -3,13 +3,13 @@
 import altair as alt
 import pandas as pd
 import streamlit as st
-from comun import conexion, configurar
+from comun import conexion, configurar, titulo
 
 from comanda.precios import pantalla, repositorio
 from comanda.textos import literal
 
 configurar("Precios")
-st.title("Precios")
+titulo("Precios")
 
 
 @st.cache_data(ttl=60, show_spinner=False)

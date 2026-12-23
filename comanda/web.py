@@ -17,7 +17,7 @@ from comanda import marca
 def preparar(extra: list[str], entorno: Mapping[str, str]) -> tuple[list[str], dict[str, str]]:
     """La orden de Streamlit y las variables de entorno con las que se ejecuta."""
     entorno = dict(entorno)
-    orden = [sys.executable, "-m", "streamlit", "run", str(marca.RAIZ / "app" / "Capturar.py")]
+    orden = [sys.executable, "-m", "streamlit", "run", str(marca.RAIZ / "app" / "inicio.py")]
     carpeta = entorno.get(marca.VARIABLE) or (str(marca.PRIVADA) if marca.PRIVADA.is_dir() else "")
     if carpeta:
         ruta = Path(carpeta).resolve()

@@ -1,10 +1,11 @@
-"""Pantalla de captura: foto de una factura o albarán -> lectura -> bandeja."""
+"""Pantalla Subir: foto de una factura o albarán -> lectura -> bandeja."""
 
 import tempfile
 from pathlib import Path
 
 import streamlit as st
 from comun import (
+    APARTADOS,
     almacen_local,
     almacen_nube,
     aviso_drive,
@@ -14,14 +15,15 @@ from comun import (
     esta_ocupado,
     lector,
     liberar,
+    titulo,
 )
 
 from comanda.captura import imagen, repositorio, servicio
 from comanda.textos import literal
 
-configurar("Capturar")
+configurar("Subir")
 
-st.title("Capturar")
+titulo("Subir")
 st.caption("Haz la foto del albarán o la factura. Se lee y queda en la bandeja para que la revises: "
            "hasta que la apruebes no cuenta en ningún coste.")
 
@@ -106,6 +108,7 @@ for nombre, d, repetida in st.session_state.pop("_resultados", []):
 
 with conexion() as conn:
     n = len(repositorio.pendientes(conn))
-st.page_link("pages/1_Bandeja.py", label=f"Bandeja: {n} pendiente{'s' if n != 1 else ''}", icon="📥")
-st.page_link("pages/3_Metricas.py", label="Métricas: tiempos, costes y correcciones", icon="📊")
-st.page_link("pages/2_Ajustes.py", label="Ajustes: Google Drive", icon="⚙️")
+st.page_link("pantallas/1_Bandeja.py", label=f"Bandeja: {n} pendiente{'s' if n != 1 else ''}",
+             icon=APARTADOS["Bandeja"][1])
+st.page_link("pantallas/3_Metricas.py", label="Métricas: tiempos, costes y correcciones", icon=APARTADOS["Métricas"][1])
+st.page_link("pantallas/2_Ajustes.py", label="Ajustes: Google Drive", icon=APARTADOS["Ajustes"][1])

@@ -342,7 +342,8 @@ class Libreta:
         for p in se_acaban_antes(estado, c):
             otros = [f"{f.nombre_proveedor(o.proveedor)} lo trae el {dia_largo(e.real)}" for o in f.ofertas.get(p, ())
                      for e in estado.proximas(o.proveedor, 1) if o.proveedor != c and e.real < llega]
-            partes.append(f"Se acaba antes de ese reparto: {p}, que queda para {dias(estado.dias_que_dura(p))}. "
+            partes.append(f"Se acaba antes del reparto del {dia_largo(llega)}: {p}, que queda para "
+                          f"{dias(estado.dias_que_dura(p))}. "
                           + ("; ".join(otros) or "Ningún otro proveedor conocido lo trae antes") + ".")
         return "\n".join(partes)
 

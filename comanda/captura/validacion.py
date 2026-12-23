@@ -16,7 +16,7 @@ from comanda.modelos import DocumentoLeido
 
 TOLERANCIA = 0.02  # euros: por redondeos de línea a línea
 TIPOS_IVA = (0.0, 4.0, 10.0, 21.0)  # tipos de IVA habituales en compras de hostelería
-# Canarias (IGIC), según la Agencia Tributaria Canaria y la Ley 9/2025 (consultado el 22-12-2026). Ver DECISIONES 041.
+# Canarias (IGIC), según la Agencia Tributaria Canaria y la Ley 9/2025 (consultado el 22-12-2026). Ver DECISIONES 042.
 TIPOS_IGIC = (0.0, 1.0, 3.0, 5.0, 7.0, 9.5, 15.0, 20.0)
 DIAS_ANTIGUO = 90
 
