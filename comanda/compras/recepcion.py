@@ -31,6 +31,7 @@ class Recepcion:
     unidades: Mapping[str, str]                     # en qué se compra cada producto
     segun_documento: Mapping[str, int] | None = None    # lo que dice el albarán aprobado, si lo hay
     llegaron: Mapping[str, int] | None = None       # lo que ha contestado la persona
+    sin_enviar: bool = False                        # el mensaje se aprobó, pero no consta que se enviara
 
     @property
     def faltan(self) -> frozenset[str]:

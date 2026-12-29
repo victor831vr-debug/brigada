@@ -550,6 +550,51 @@ def test_la_factura_del_mes_no_repite_lo_que_ya_conto_el_pedido(conn, fuente, re
     assert _recibido(conn, dia) == n
 
 
+@pytest.fixture()
+def olvidado(conn, fuente):
+    """Un mensaje aprobado que nadie anotó como enviado, el día en que tocaba el reparto."""
+    pid, pedido = _con_mensaje(fuente)
+    assert fuente.estado.local.productos and repo._en_camino(conn, fuente.hoy)      # hasta entonces está de camino
+    fuente.hoy = pedido.entrega
+    fuente.recargar()
+    return pid, pedido.lineas["aguacate"], pedido.entrega
+
+
+def test_un_mensaje_aprobado_sin_enviar_no_cuenta_como_recibido(conn, fuente, olvidado):
+    pid, n, dia = olvidado
+    assert _recibido(conn, dia) == 0 and repo._en_camino(conn, dia) == {}
+    r, = fuente.recepciones()
+    assert r.sin_enviar and r.pedidas == {"aguacate": n}
+    fuente.marcar_enviado(pid)                              # sí se envió: vuelve a contar y se pregunta si llegó
+    assert _recibido(conn, dia) == n
+    r, = fuente.recepciones()
+    assert not r.sin_enviar and r.llegaron is None
+
+
+def test_si_no_se_envio_se_quita_y_no_se_vuelve_a_preguntar(conn, fuente, olvidado):
+    pid, _, dia = olvidado
+    fuente.anular(pid)
+    assert fuente.recepciones() == [] and _recibido(conn, dia) == 0
+
+
+def test_sin_enviar_manda_su_albaran_o_lo_que_diga_una_persona(conn, fuente, olvidado):
+    pid, n, dia = olvidado
+    fuente.recibir(pid, {"aguacate": n - 1})
+    assert _recibido(conn, dia) == n - 1 and not fuente.recepciones()[0].sin_enviar
+    fuente.corregir_recepcion(pid)
+    _documento(conn, dia, n)
+    assert _recibido(conn, dia) == n and fuente.recepciones() == []
+
+
+def test_la_factura_mensual_cuenta_si_el_pedido_no_consta_como_enviado(conn, fuente, olvidado):
+    pid, n, dia = olvidado
+    conn.execute("update proveedor set factura_mensual = true where nombre = %s", (HUERTA,))
+    _documento(conn, dia, n, tipo="F")
+    assert _recibido(conn, dia) == n
+    fuente.marcar_enviado(pid)
+    assert _recibido(conn, dia) == n
+
+
 def _por_dia(conn, dia):
     """Lo recibido de aguacate desde tres días antes del reparto hasta nueve después, en días contados desde él."""
     salida = {}

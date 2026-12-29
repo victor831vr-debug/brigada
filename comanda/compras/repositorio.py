@@ -223,10 +223,12 @@ class FuenteReal:
     def recepciones(self) -> list[Recepcion]:
         """Los pedidos que tenían que haber llegado estos días, sin contestar, y lo que se ha contestado hoy.
 
-        Si el albarán ya está aprobado y trae todo, no se pregunta.
+        Si el albarán ya está aprobado y trae todo, no se pregunta. De uno que no consta como enviado, y del que no hay
+        ningún documento, hay que saber antes si se envió.
         """
         filas = self.conn.execute(
-            SUYO + "select pe.id, pr.nombre as proveedor, coalesce(pe.llega_el, pe.fecha_entrega_prevista) as dia, "
+            SUYO + "select pe.id, pe.estado, pr.nombre as proveedor, "
+            "coalesce(pe.llega_el, pe.fecha_entrega_prevista) as dia, "
             "p.nombre as producto, l.cantidad::int as pedida, l.unidad_compra, r.cantidad::int as llegaron, "
             "coalesce(d.formato, pp.factor_a_base)::float as formato, "
             "exists (select 1 from suyo x where x.pedido_id = pe.id) as hay_documento, "
@@ -250,7 +252,8 @@ class FuenteReal:
                 salida.append(Recepcion(
                     i, suyas[0]["proveedor"], suyas[0]["dia"], pedidas,
                     {r["producto"]: r["unidad_compra"] for r in suyas}, documento,
-                    {r["producto"]: r["llegaron"] for r in suyas} if contestada else None))
+                    {r["producto"]: r["llegaron"] for r in suyas} if contestada else None,
+                    suyas[0]["estado"] != "enviado" and documento is None and not contestada))
         return salida
 
     def recibir(self, pedido_id: int, llegaron: Mapping[str, int]) -> None:
@@ -366,6 +369,7 @@ class FuenteReal:
         self.conn.execute("update mensaje set estado = 'enviado', enviado_en = now() "
                           "where pedido_id = %s and estado = 'aprobado'", (pedido_id,))
         self.conn.execute("update pedido set estado = 'enviado' where id = %s", (pedido_id,))
+        self.recargar()
 
     def enviados(self, maximo: int = 30) -> list[Enviado]:
         return [Enviado(r["nombre"], r["entrega"], Mensaje(r["destinatario"], r["asunto"], r["cuerpo"], r["nota"],
@@ -535,6 +539,8 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
     Un pedido enviado cuenta como recibido el día que tocaba: entero mientras nadie diga otra cosa, o lo que se
     haya contestado. En cuanto se aprueba su albarán, manda el albarán, salvo que la persona haya dicho que llegó
     menos: entonces se resta la diferencia, porque un albarán también puede traer lo que nunca se descargó.
+
+    Uno que no consta como enviado no cuenta, salvo que alguien haya contestado lo que llegó.
     """
     recibido = conn.execute(
         SUYO + "select coalesce(x.dia, d.fecha) as fecha, p.nombre, "
@@ -547,7 +553,8 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
         # La factura de todo el mes repite lo que ya contó cada pedido, y con la fecha cambiada.
         "and not (d.tipo = 'F' and (select factura_mensual from proveedor where id = d.proveedor_id) and exists ("
         "select 1 from pedido pe join pedido_linea pl on pl.pedido_id = pe.id where pe.proveedor_id = d.proveedor_id "
-        "and pl.producto_id = l.producto_id and pe.estado in ('correo_aprobado', 'enviado') "
+        "and pl.producto_id = l.producto_id and (pe.estado = 'enviado' or pe.estado = 'correo_aprobado' "
+        "and exists (select 1 from recepcion r where r.pedido_linea_id = pl.id)) "
         "and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between d.fecha - 31 and d.fecha)) "
         "group by 1, p.nombre order by 1", (desde, hasta)).fetchall()
     pedido = conn.execute(
@@ -557,7 +564,7 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
         "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
         "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
         "left join recepcion r on r.pedido_linea_id = l.id "
-        "where pe.estado in ('correo_aprobado', 'enviado') "
+        "where (pe.estado = 'enviado' or pe.estado = 'correo_aprobado' and r.cantidad is not null) "
         "and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between %s and %s "
         "and coalesce(r.cantidad, l.cantidad) > 0 and not exists ("
         "select 1 from suyo x where x.pedido_id = pe.id and (r.cantidad is null or exists ("

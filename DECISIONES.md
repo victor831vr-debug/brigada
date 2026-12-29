@@ -897,3 +897,23 @@ por semana); pedir a una persona que una cada documento con su pedido (más trab
 Consecuencias: es una estimación. Una compra hecha fuera de la aplicación en los días siguientes puede tomarse por el
 pedido si trae los mismos productos y no se ha subido el albarán. Un albarán y una factura que no se hayan unido en la
 Bandeja siguen contando los dos. Los siete días, los tres y la mitad son valores de partida, sin medir con datos reales.
+
+## 049 · Un mensaje aprobado y sin enviar no cuenta como recibido
+
+Fecha: 2026-12-29 · Estado: borrador
+
+Contexto: los mensajes se copian y se envían a mano. Si se aprobaba uno y nadie lo enviaba, el día del reparto el pedido
+contaba como recibido y el agente habría pedido de menos.
+
+Decisión:
+- Hasta el día del reparto, un pedido aprobado cuenta como de camino, para no proponerlo dos veces.
+- Desde ese día solo cuenta si consta como enviado, si alguien ha contestado lo que llegó o si hay un albarán o una
+  factura suyos.
+- Si no consta como enviado, la pantalla pregunta primero si se envió. Con un sí, pregunta si llegó todo. Con un no, se
+  quita el pedido.
+
+Alternativas: darlo por enviado al aprobar el mensaje (esconde el olvido); no contarlo tampoco como de camino (se
+propondría otra vez mientras se envía).
+
+Consecuencias: si se envió y nadie lo anota ni contesta, el agente pedirá de más, no de menos. La pregunta sale durante
+tres días, como la de si llegó todo.
