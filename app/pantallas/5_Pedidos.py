@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
-from comun import boton_con_bloqueo, cliente_agente, conexion, configurar, liberar, titulo
+from comun import boton_con_bloqueo, cliente_agente, conexion_propia, configurar, liberar, titulo
 from dictado import boton_de_dictar
 
 from comanda.compras import repositorio, situaciones
@@ -95,7 +95,7 @@ def elegir_fuente():
     opciones = ["Mis datos", "Datos ficticios (demo)"]
     origen = st.radio("Datos", opciones, index=1, horizontal=True)
     if origen == opciones[0]:
-        return repositorio.FuenteReal(conexion(), datetime.now(ZoneInfo("Europe/Madrid")).date())
+        return repositorio.FuenteReal(conexion_propia(), datetime.now(ZoneInfo("Europe/Madrid")).date())
     st.warning("**DATOS FICTICIOS.** Un restaurante simulado. Puedes tocar todo: no se guarda nada ni sale ningún "
                "correo.")
     situacion = st.selectbox("Situación", list(DIAS_DEMO), key="_pedidos_situacion")

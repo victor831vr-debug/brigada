@@ -80,17 +80,18 @@ def test_una_pulsacion_cortada_no_pasa_a_otro_documento(base, abrir, monkeypatch
     app = abrir()
     import comun
 
+    monkeypatch.setattr(comun, "SEGUNDOS_EN_REPOSO", 0)  # que cada uso abra conexión, para poder cortar una
     real, abiertas = comun.conectar, []
-    monkeypatch.setattr(comun, "conectar", lambda: abiertas.append(1) or real())
+    monkeypatch.setattr(comun, "conectar", lambda **o: abiertas.append(1) or real(**o))
     app.run()
     por_pasada = len(abiertas)
     abiertas.clear()
 
-    def se_corta():
+    def se_corta(**o):
         abiertas.append(1)
         if len(abiertas) > por_pasada:
             raise OSError("corte de red simulado")
-        return real()
+        return real(**o)
 
     monkeypatch.setattr(comun, "conectar", se_corta)       # falla al volver a dibujar, justo después de pulsar
     boton(app, accion).click().run()
