@@ -145,7 +145,7 @@ def test_la_migracion_012_rellena_lo_anterior_y_se_puede_repetir(conn, compra):
     compra("A", "A-1", "2026-12-01", ("Leche", 1, 6.0, 6))
     vista = "select pg_get_viewdef('precio_compra'::regclass) as v"
     nueva = conn.execute(vista).fetchone()
-    conn.execute("drop view precio_compra, pedido_documento")                 # como estaba antes: sin factor en la línea
+    conn.execute("drop view precio_compra, pedido_documento")  # como estaba antes: sin factor en la línea
     conn.execute("alter table linea drop column factor_a_base")
     conn.execute((DB / "migraciones" / "007_alertas_y_ofertas.sql").read_text(encoding="utf-8"))
     sql = (DB / "migraciones" / "012_factor_por_linea.sql").read_text(encoding="utf-8")
