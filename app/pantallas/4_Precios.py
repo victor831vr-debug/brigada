@@ -43,11 +43,11 @@ tab_alertas, tab_evolucion, tab_comparar, tab_pedir = st.tabs(
 
 # --- alertas ----------------------------------------------------------------------------
 with tab_alertas:
-    c1, c2, c3 = st.columns(3)
+    c1, c2 = st.columns(2)
     periodo = c1.selectbox("Periodo", ["7 días", "30 días", "90 días", "Todo"], index=1)
-    niveles = c2.multiselect("Nivel", list(pantalla.NIVELES), default=["sospechoso", "critico", "aviso"],
-                             format_func=pantalla.NIVELES.get)
-    estado = c3.selectbox("Estado", ["pendiente", "vista", "descartada", "todas"])
+    estado = c2.selectbox("Estado", ["pendiente", "vista", "descartada", "todas"])
+    niveles = st.pills("Nivel", list(pantalla.NIVELES), default=["sospechoso", "critico", "aviso"],
+                       selection_mode="multi", format_func=pantalla.NIVELES.get)
     dias = {"7 días": 7, "30 días": 30, "90 días": 90, "Todo": None}[periodo]
     r = pantalla.resumen_alertas(alertas, compras, dias)
     a, b, c, d = st.columns(4)
