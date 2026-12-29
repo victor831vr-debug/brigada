@@ -1,0 +1,1079 @@
+{
+  "meta": {
+    "fecha": "2026-12-29T14:46:08",
+    "etiqueta": "albaranes",
+    "simulado": false,
+    "documentos": 9,
+    "esfuerzo": null,
+    "modelos": [
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5"
+    ]
+  },
+  "resumen": {
+    "claude-haiku-5-5": {
+      "documentos": 9,
+      "acierto_campos_pct": 100.0,
+      "acierto_cabecera_pct": 100.0,
+      "acierto_lineas_pct": 100.0,
+      "documentos_perfectos": 9,
+      "lineas_encontradas_pct": 100.0,
+      "lineas_inventadas": 0,
+      "errores_detectados_por_cuadre": "0 de 0",
+      "fallos_de_llamada": 0,
+      "coste_total_usd": 0.00804,
+      "coste_medio_usd": 0.000893,
+      "segundos_medio": 5.62,
+      "segundos_max": 17.14,
+      "acierto_por_campo_pct": {
+        "albaranes_referenciados": 100.0,
+        "base_imponible": 100.0,
+        "fecha": 100.0,
+        "fecha_vencimiento": 100.0,
+        "linea.albaran_numero": 100.0,
+        "linea.cantidad": 100.0,
+        "linea.descripcion": 100.0,
+        "linea.descuento_pct": 100.0,
+        "linea.importe": 100.0,
+        "linea.iva_pct": 100.0,
+        "linea.precio_unitario": 100.0,
+        "linea.unidad": 100.0,
+        "numero": 100.0,
+        "proveedor_cif": 100.0,
+        "proveedor_nombre": 100.0,
+        "tipo": 100.0,
+        "total": 100.0,
+        "total_iva": 100.0
+      },
+      "acierto_por_variante_pct": {
+        "a_mano": 100.0,
+        "albaran_factura": 100.0
+      }
+    },
+    "claude-sonnet-5-5": {
+      "documentos": 9,
+      "acierto_campos_pct": 100.0,
+      "acierto_cabecera_pct": 100.0,
+      "acierto_lineas_pct": 100.0,
+      "documentos_perfectos": 9,
+      "lineas_encontradas_pct": 100.0,
+      "lineas_inventadas": 0,
+      "errores_detectados_por_cuadre": "0 de 0",
+      "fallos_de_llamada": 0,
+      "coste_total_usd": 0.12909,
+      "coste_medio_usd": 0.014344,
+      "segundos_medio": 3.37,
+      "segundos_max": 4.07,
+      "acierto_por_campo_pct": {
+        "albaranes_referenciados": 100.0,
+        "base_imponible": 100.0,
+        "fecha": 100.0,
+        "fecha_vencimiento": 100.0,
+        "linea.albaran_numero": 100.0,
+        "linea.cantidad": 100.0,
+        "linea.descripcion": 100.0,
+        "linea.descuento_pct": 100.0,
+        "linea.importe": 100.0,
+        "linea.iva_pct": 100.0,
+        "linea.precio_unitario": 100.0,
+        "linea.unidad": 100.0,
+        "numero": 100.0,
+        "proveedor_cif": 100.0,
+        "proveedor_nombre": 100.0,
+        "tipo": 100.0,
+        "total": 100.0,
+        "total_iva": 100.0
+      },
+      "acierto_por_variante_pct": {
+        "a_mano": 100.0,
+        "albaran_factura": 100.0
+      }
+    }
+  },
+  "detalle": {
+    "haiku": [
+      {
+        "id": "alb01",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4940,
+        "tokens_salida": 582,
+        "segundos": 17.14,
+        "coste_usd": 0.000785,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410217",
+          "fecha": "2026-12-03",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,5 L. SPORT",
+              "cantidad": 7.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb02",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4940,
+        "tokens_salida": 513,
+        "segundos": 3.88,
+        "coste_usd": 0.0007505,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410234",
+          "fecha": "2026-11-19",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Fuente Demo 1,5 L.",
+              "cantidad": 9.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb03",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5038,
+        "tokens_salida": 551,
+        "segundos": 3.57,
+        "coste_usd": 0.0007792999999999999,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410251",
+          "fecha": "2026-12-05",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,33 L.",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb04",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4878,
+        "tokens_salida": 421,
+        "segundos": 3.01,
+        "coste_usd": 0.0006983,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410268",
+          "fecha": "2026-12-07",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,5 L.",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb05",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5038,
+        "tokens_salida": 759,
+        "segundos": 4.0,
+        "coste_usd": 0.0008833,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410285",
+          "fecha": "2026-11-21",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,33 L.",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Sierra Clara 1,5 L.",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Fuente Demo RET. 18,9 L",
+              "cantidad": 5.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb06",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4878,
+        "tokens_salida": 756,
+        "segundos": 5.26,
+        "coste_usd": 0.0008657999999999999,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410302",
+          "fecha": "2026-11-29",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 1,5 L.",
+              "cantidad": 9.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Fuente Demo 0,5 L.",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Fuente Demo 5 L.",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb07",
+        "variante": "albaran_factura",
+        "plantilla": "alb_fact",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6514,
+        "tokens_salida": 825,
+        "segundos": 4.93,
+        "coste_usd": 0.0010639,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "AF-26-880",
+          "fecha": "2026-11-25",
+          "fecha_vencimiento": null,
+          "base_imponible": 140.5,
+          "total_iva": 13.65,
+          "total": 154.15,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 2.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SERVILLETA 30X30 PQ 100",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 2.15,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 4.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SIROPE ARCE 1L",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 9.95,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 119.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 5.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.5,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb08",
+        "variante": "albaran_factura",
+        "plantilla": "alb_fact",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6442,
+        "tokens_salida": 822,
+        "segundos": 4.02,
+        "coste_usd": 0.0010552,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "AF-26-881",
+          "fecha": "2026-11-20",
+          "fecha_vencimiento": null,
+          "base_imponible": 96.81,
+          "total_iva": 12.83,
+          "total": 109.64,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 1.15,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LAVAVAJILLAS PROF. 5L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 14.3,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 28.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 24.8,
+              "descuento_pct": 5.0,
+              "iva_pct": 10.0,
+              "importe": 23.56,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 5.0,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 43.5,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb09",
+        "variante": "albaran_factura",
+        "plantilla": "alb_fact",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6514,
+        "tokens_salida": 1010,
+        "segundos": 4.79,
+        "coste_usd": 0.0011564000000000001,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "AF-26-882",
+          "fecha": "2026-11-17",
+          "fecha_vencimiento": null,
+          "base_imponible": 80.45,
+          "total_iva": 5.52,
+          "total": 85.97,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HARINA TRIGO 5KG",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.75,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 19.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 34.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 8.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 23.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 3.45,
+              "albaran_numero": null
+            }
+          ]
+        }
+      }
+    ],
+    "sonnet": [
+      {
+        "id": "alb01",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4940,
+        "tokens_salida": 217,
+        "segundos": 2.7,
+        "coste_usd": 0.01205,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410217",
+          "fecha": "2026-12-03",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,5 L. SPORT",
+              "cantidad": 7.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb02",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4940,
+        "tokens_salida": 213,
+        "segundos": 3.1,
+        "coste_usd": 0.01201,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410234",
+          "fecha": "2026-11-19",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Fuente Demo 1,5 L.",
+              "cantidad": 9.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb03",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5038,
+        "tokens_salida": 213,
+        "segundos": 2.75,
+        "coste_usd": 0.012206,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410251",
+          "fecha": "2026-12-05",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,33 L.",
+              "cantidad": 6.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb04",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 18,
+        "campos_total": 18,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4878,
+        "tokens_salida": 213,
+        "segundos": 2.74,
+        "coste_usd": 0.011886,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410268",
+          "fecha": "2026-12-07",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,5 L.",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb05",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 5038,
+        "tokens_salida": 381,
+        "segundos": 3.33,
+        "coste_usd": 0.013886,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410285",
+          "fecha": "2026-11-21",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 0,33 L.",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Sierra Clara 1,5 L.",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Fuente Demo RET. 18,9 L",
+              "cantidad": 5.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb06",
+        "variante": "a_mano",
+        "plantilla": "impreso",
+        "campos_ok": 34,
+        "campos_total": 34,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 4878,
+        "tokens_salida": 377,
+        "segundos": 3.73,
+        "coste_usd": 0.013526,
+        "error": null,
+        "leido": {
+          "tipo": "A",
+          "proveedor_nombre": "MANANTIAL SIERRA CLARA S.A.",
+          "proveedor_cif": "A00000606",
+          "numero": "410302",
+          "fecha": "2026-11-29",
+          "fecha_vencimiento": null,
+          "base_imponible": null,
+          "total_iva": null,
+          "total": null,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "Sierra Clara 1,5 L.",
+              "cantidad": 9.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Fuente Demo 0,5 L.",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "Fuente Demo 5 L.",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": null,
+              "descuento_pct": null,
+              "iva_pct": null,
+              "importe": null,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb07",
+        "variante": "albaran_factura",
+        "plantilla": "alb_fact",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6514,
+        "tokens_salida": 483,
+        "segundos": 3.97,
+        "coste_usd": 0.017858,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "AF-26-880",
+          "fecha": "2026-11-25",
+          "fecha_vencimiento": null,
+          "base_imponible": 140.5,
+          "total_iva": 13.65,
+          "total": 154.15,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 2.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SERVILLETA 30X30 PQ 100",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 2.15,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 4.3,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SIROPE ARCE 1L",
+              "cantidad": 12.0,
+              "unidad": "ud",
+              "precio_unitario": 9.95,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 119.4,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 5.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 14.5,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb08",
+        "variante": "albaran_factura",
+        "plantilla": "alb_fact",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6442,
+        "tokens_salida": 495,
+        "segundos": 4.07,
+        "coste_usd": 0.017834,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "AF-26-881",
+          "fecha": "2026-11-20",
+          "fecha_vencimiento": null,
+          "base_imponible": 96.81,
+          "total_iva": 12.83,
+          "total": 109.64,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 1.15,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "LAVAVAJILLAS PROF. 5L",
+              "cantidad": 2.0,
+              "unidad": "ud",
+              "precio_unitario": 14.3,
+              "descuento_pct": null,
+              "iva_pct": 21.0,
+              "importe": 28.6,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "SALMON AHUMADO LONCHAS 1KG",
+              "cantidad": 1.0,
+              "unidad": "ud",
+              "precio_unitario": 24.8,
+              "descuento_pct": 5.0,
+              "iva_pct": 10.0,
+              "importe": 23.56,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 5.0,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 43.5,
+              "albaran_numero": null
+            }
+          ]
+        }
+      },
+      {
+        "id": "alb09",
+        "variante": "albaran_factura",
+        "plantilla": "alb_fact",
+        "campos_ok": 42,
+        "campos_total": 42,
+        "perfecto": true,
+        "cuadra": true,
+        "fallos": [],
+        "lineas_inventadas": 0,
+        "tokens_entrada": 6514,
+        "tokens_salida": 481,
+        "segundos": 3.9,
+        "coste_usd": 0.017838,
+        "error": null,
+        "leido": {
+          "tipo": "F",
+          "proveedor_nombre": "Distribuciones Almacén Central S.L.",
+          "proveedor_cif": "B00000505",
+          "numero": "AF-26-882",
+          "fecha": "2026-11-17",
+          "fecha_vencimiento": null,
+          "base_imponible": 80.45,
+          "total_iva": 5.52,
+          "total": 85.97,
+          "albaranes_referenciados": [],
+          "lineas": [
+            {
+              "descripcion": "HARINA TRIGO 5KG",
+              "cantidad": 4.0,
+              "unidad": "ud",
+              "precio_unitario": 4.75,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 19.0,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "BACON AHUMADO TIRAS",
+              "cantidad": 4.0,
+              "unidad": "kg",
+              "precio_unitario": 8.7,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 34.8,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "HUEVO L DOCENA",
+              "cantidad": 8.0,
+              "unidad": "docena",
+              "precio_unitario": 2.9,
+              "descuento_pct": null,
+              "iva_pct": 4.0,
+              "importe": 23.2,
+              "albaran_numero": null
+            },
+            {
+              "descripcion": "AZUCAR BLANCO 1KG",
+              "cantidad": 3.0,
+              "unidad": "ud",
+              "precio_unitario": 1.15,
+              "descuento_pct": null,
+              "iva_pct": 10.0,
+              "importe": 3.45,
+              "albaran_numero": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

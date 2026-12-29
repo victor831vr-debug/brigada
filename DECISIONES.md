@@ -810,7 +810,7 @@ campos en los 6 documentos. No se midieron antes del cambio, así que no dice cu
 
 ## 044 · Notas de entrega a crédito y «albarán-factura»
 
-Fecha: 2026-12-23 · Estado: propuesta, sin medir con el modelo
+Fecha: 2026-12-23 · Estado: aceptada
 
 Contexto: hay proveedores que entregan con un impreso titulado «crédito», rellenado a mano y sin precios, y otros
 con un documento «albarán-factura». El primero se leía como «Otro».
@@ -824,6 +824,9 @@ Alternativas: tratar el albarán-factura como albarán (quedaría a la espera de
 
 Consecuencias: un albarán sin precios no aporta nada al seguimiento de precios. Se mide con 9 documentos ficticios
 (`python eval/medir_lectura.py --conjunto albaranes`); la letra es simulada y la real es más difícil.
+
+Resultado (2026-12-29, `eval/resultados/2026-12-29_albaranes.md`): Haiku 5.5 y Sonnet 5.5 aciertan el 100 % de los
+campos en los 9 documentos. No se midieron antes del cambio, así que no dice cuánto mejora.
 
 ## 045 · Las conexiones a la base se reutilizan y el logo lo pone el arranque
 
