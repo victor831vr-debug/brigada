@@ -167,12 +167,20 @@ def _comprobar(leidos: Sequence[_Producto], productos: Mapping[int, tuple[str, s
         base = productos[i][1]
         precio = x.precio if x.precio and x.precio > 0 and frase and x.precio in _cifras(frase) else None
         contenido = _contenido(x, base, texto) if precio else None
+        unidad, dudas = una_linea(x.unidad or "", 30), []
+        if precio and unidad and not _dice(unidad, texto) and not x.medida:
+            unidad, contenido = "", None
+            dudas.append(f"La respuesta no dice que el precio sea por «{una_linea(x.unidad, 30)}».")
+        elif precio and unidad and not _dice(unidad, frase):
+            dudas.append(f"Junto al precio no pone «{unidad}». Comprueba por qué es ese precio.")
+        if precio and _otro_precio(x, frase):
+            dudas.append("En esa frase hay más de un precio. Comprueba que este es el de este producto.")
         pct = x.impuesto_pct if x.impuestos == "con" and x.impuesto_pct in _cifras(texto) else None
         aviso = ("No se ha encontrado ese precio en la respuesta. Míralo tú." if precio is None else
                  f"No dice cuánto trae: escríbelo en {base}, o pregúntaselo." if contenido is None else
                  "Lleva los impuestos dentro y no dice cuánto: escríbelo." if x.impuestos == "con" and not pct else "")
-        salida[i] = Leido(Oferta(i, True, precio, una_linea(x.unidad or "", 30), contenido, x.impuestos, pct or 0.0),
-                          frase, aviso)
+        salida[i] = Leido(Oferta(i, True, precio, unidad, contenido, x.impuestos, pct or 0.0), frase,
+                          " ".join([*dudas, aviso]).strip())
     return list(salida.values())
 
 
@@ -181,17 +189,51 @@ def _contenido(x: _Producto, base: str, texto: str) -> float | None:
     if x.medida:
         medida, factor = MEDIDAS.get(x.medida_unidad or "", ("", 0.0))
         envases, vistas = x.envases or 1, _cifras(texto)
-        if medida == base and envases > 0 and x.medida > 0 and {x.medida, envases} - {1} <= vistas:
+        if medida == base and envases > 0 and x.medida > 0 and {x.medida, envases} - {1} <= vistas \
+                and (medida == "ud" or _dice(x.medida_unidad, texto)):
             return round(envases * x.medida * factor, 4)
         return None
-    palabra = re.match(r"[a-z]+", _llano(x.unidad or ""))
-    medida, factor = _UNIDADES.get(palabra.group() if palabra else "", ("", 0.0))
+    medida, factor = _UNIDADES.get(_palabra(x.unidad or ""), ("", 0.0))
     return factor if medida == base else None
 
 
 _UNIDADES = {**MEDIDAS, "k": ("kg", 1.0), "kilo": ("kg", 1.0), "kilos": ("kg", 1.0), "kilogramo": ("kg", 1.0),
+             "kilogramos": ("kg", 1.0), "gr": ("kg", 0.001), "gramo": ("kg", 0.001), "gramos": ("kg", 0.001),
              "litro": ("l", 1.0), "litros": ("l", 1.0), "unidad": ("ud", 1.0), "unidades": ("ud", 1.0),
-             "uds": ("ud", 1.0), "pieza": ("ud", 1.0), "docenas": ("ud", 12.0)}
+             "uds": ("ud", 1.0), "pieza": ("ud", 1.0), "piezas": ("ud", 1.0), "docenas": ("ud", 12.0)}
+
+
+def _palabra(unidad: str) -> str:
+    """«Caja de 6 kg» -> «caja»."""
+    primera = re.match(r"[a-z]+", _llano(unidad))
+    return primera.group() if primera else ""
+
+
+def _dice(unidad: str, texto: str) -> bool:
+    """Si el texto nombra esa unidad, con esa palabra o con otra igual («kg», «kilo», «2,40k»)."""
+    def igual(palabra: str):
+        return _UNIDADES.get(palabra) or re.sub(r"e?s$", "", palabra)
+    return igual(_palabra(unidad)) in {igual(x) for x in re.findall(r"[a-z]+", _llano(texto))}
+
+
+_CIFRA = re.compile(r"\d+(?:[.,'’´]\d+)*")
+_TRAS_UN_PRECIO = re.compile(r"\s*(?:€|eur|/\s*[a-z]|(?:el|la|por|cada|y)\b|[,;.]|$)", re.IGNORECASE)
+
+
+def _otro_precio(x: _Producto, frase: str) -> bool:
+    """Si la frase trae otra cifra que parezca un precio, sin contar lo que trae el envase ni el impuesto."""
+    formato = {x.medida, x.envases, x.impuesto_pct}
+    for m in _CIFRA.finditer(frase):
+        valores, resto = _cifras(m.group()), frase[m.end():]
+        if x.precio in valores or re.match(r"\s*%", resto):
+            continue
+        if re.match(r"\s*(?:€|eur)", resto, re.IGNORECASE):
+            return True
+        if not valores & formato and (not m.group().isdigit() or _TRAS_UN_PRECIO.match(resto)):
+            return True
+    return False
+
+
 _CUENTA = re.compile(r"\b[A-Z]{2}\d{2}(?:[ -]?\d{4}){3,}|https?://|www\.", re.IGNORECASE)
 
 

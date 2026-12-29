@@ -9,7 +9,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import streamlit as st
-from comun import almacen_local, boton_con_bloqueo, cliente_agente, conexion, liberar
+from comun import almacen_local, boton_con_bloqueo, cliente_agente, conexion_propia, liberar
 
 from comanda.captura import imagen
 from comanda.compras.mensaje import EnvioNoPermitido
@@ -47,7 +47,7 @@ def pestana(datos, al_cambiar) -> None:
         fuente = st.session_state.setdefault("_peticiones_demo", None) or PeticionesFicticias(datos)
         st.session_state["_peticiones_demo"] = fuente
     else:
-        fuente = PeticionesReales(conexion(), datetime.now(ZoneInfo("Europe/Madrid")).date(), datos)
+        fuente = PeticionesReales(conexion_propia(), datetime.now(ZoneInfo("Europe/Madrid")).date(), datos)
     pantalla = _Pantalla(fuente, al_cambiar)
     try:
         pantalla.dibujar()
@@ -273,7 +273,8 @@ class _Pantalla:
                                tope=self.f.tope)
                 guardada = [almacen_local().guardar(x, "respuestas", f"{p.id}_{datetime.now():%Y%m%d%H%M%S}_{n}.jpg")
                             for n, x in enumerate(paginas, start=1)]
-                st.session_state[clave] = (self.f.registrar(p.id, lectura, "\n".join(guardada) or None), lectura)
+                st.session_state[clave] = (self.f.registrar(p.id, lectura, "\n".join(guardada) or None), lectura,
+                                           [x.read_bytes() for x in paginas])
         except ValueError as e:         # un PDF con demasiadas páginas
             st.error(literal(str(e)))
             return
@@ -281,15 +282,20 @@ class _Pantalla:
             liberar(f"leer_{p.id}")
         self.hecho()
 
-    def formulario(self, p, clave: str, respuesta_id: int | None, lectura) -> None:
+    def formulario(self, p, clave: str, respuesta_id: int | None, lectura, fotos=()) -> None:
         def cerrar(mensaje: str | None) -> None:
             del st.session_state[clave]
             self.hecho(mensaje)
 
         if lectura.error:
             st.warning(f"{ERRORES[lectura.error]} Puedes rellenarlo a mano.")
-        if lectura.texto:
+        if lectura.texto or fotos:
             with st.expander("Lo que ha contestado", expanded=True):
+                for foto in fotos:
+                    st.image(foto, use_container_width=True)
+                if fotos and not lectura.error:
+                    st.warning("El texto de abajo lo ha copiado el modelo de la foto. Comprueba los precios con la "
+                               "foto, no con el texto.")
                 st.text(lectura.texto)
         if trae_cuenta_o_enlace(lectura.texto):
             st.warning("La respuesta trae un número de cuenta o un enlace. Aquí no se usa. Si te piden cambiar una "
@@ -333,7 +339,7 @@ class _Pantalla:
             if que == NO_LO_TIENE:
                 return Oferta(i, disponible=False)
             if leido and leido.aviso:
-                st.warning(leido.aviso)
+                st.warning(literal(leido.aviso))
             unidad = pagado.unidad if pagado else "ud"
             a, b, c = st.columns(3)
             precio = a.number_input("Precio (€)", min_value=0.0, value=base.precio, step=0.01, format="%.3f",

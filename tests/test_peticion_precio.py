@@ -1,7 +1,9 @@
 """Pedir precio a otro proveedor: el correo, la espera, la lectura de lo que contesta y la comparación."""
 
+import io
 import json
 import os
+import sys
 from contextlib import nullcontext
 from datetime import date
 from pathlib import Path
@@ -9,6 +11,8 @@ from types import SimpleNamespace
 
 import psycopg
 import pytest
+import streamlit as st
+from PIL import Image
 from psycopg.rows import dict_row
 from streamlit.testing.v1 import AppTest
 
@@ -145,6 +149,33 @@ def test_si_no_dice_cuanto_trae_se_pide_y_no_se_inventa():
     assert x.oferta.contenido is None                                # el 6 no lo ha dicho nadie
 
 
+@pytest.mark.parametrize(("texto", "frase", "precio", "contenido", "aviso"), [
+    ("Tomate, 11 € la caja", "Tomate, 11 € la caja", 11, None, "no dice que el precio sea por «kg»"),
+    ("Tomate, 11 € la caja. Pepino a 2 € el kilo", "Tomate, 11 € la caja", 11, 1, "Junto al precio no pone «kg»"),
+    ("Pepino 1,20 y tomate 1,85 el kg", "Pepino 1,20 y tomate 1,85 el kg", 1.2, 1, "más de un precio"),
+    ("Pepino 3 € y tomate 2 € el kg", "Pepino 3 € y tomate 2 € el kg", 3, 1, "más de un precio"),
+    ("Pepino 3 y tomate 2 el kg", "Pepino 3 y tomate 2 el kg", 2, 1, "más de un precio")])
+def test_avisa_si_la_unidad_o_el_precio_no_son_claramente_de_ese_producto(texto, frase, precio, contenido, aviso):
+    x = _leer(texto, _p("Tomate", precio, frase)).productos[0]
+    assert (x.oferta.precio, x.oferta.contenido) == (precio, contenido) and aviso in x.aviso
+
+
+@pytest.mark.parametrize(("frase", "mas"), [
+    ("tomate 2,40k", {}), ("Tomate a 2,40 €/kg, IGIC del 3 % aparte", {}), ("2,40 el kilo de tomate", {}),
+    ("Tomate en caja de 6 kg a 14,40 €", {"precio": 14.4, "unidad": "caja", "envases": 1, "medida": 6,
+                                         "medida_unidad": "kg"}),
+    ("Dos cajas de 1,5 kilos, a 2,40 la caja", {"unidad": "caja", "envases": 1, "medida": 1.5, "medida_unidad": "kg"})])
+def test_no_avisa_cuando_esta_claro(frase, mas):
+    x = _leer(frase, _p("Tomate", 2.4, frase) | mas).productos[0]
+    assert x.oferta.completa and not x.aviso
+
+
+def test_no_convierte_con_una_medida_que_no_esta_en_la_respuesta():
+    x = _leer("Tomate, bandeja de 500 g a 2 €", _p("Tomate", 2, "Tomate, bandeja de 500 g a 2 €", unidad="bandeja",
+                                                   medida=500, medida_unidad="kg")).productos[0]
+    assert x.oferta.contenido is None and "cuánto trae" in x.aviso
+
+
 def test_solo_valen_los_productos_por_los_que_se_pregunto_y_las_condiciones_copiadas():
     r = _leer("Tomate a 1,85 €/kg. Mínimo 80 €.", _p("Pepino", 1.85, "Tomate a 1,85 €/kg"),
               condiciones=[("pedido_minimo", "mínimo 80 €"), ("reparto", "todos los días")])
@@ -222,6 +253,7 @@ def app(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.syspath_prepend(str(RAIZ / "app"))
+    monkeypatch.delitem(sys.modules, "pedir_precio", raising=False)  # se queda con la conexión que vio al cargarse
     a = AppTest.from_file(str(RAIZ / "app" / "pantallas" / "4_Precios.py"), default_timeout=30)
     a.session_state["_autenticado"] = True
     return a
@@ -380,3 +412,46 @@ def test_quitar_la_aprobacion_deja_volver_a_pedir(reales):
     reales.anular(reales.lista()[0].por_enviar.id)
     assert reales.lista()[0].estado == "cerrada" and not reales.lista()[0].correos
     assert reales.aprobar(prov, [i], base, base)
+
+
+@pytest.fixture()
+def propia(conn, app, monkeypatch):
+    """La pestaña con «Mis compras», la base de verdad detrás y un correo ya enviado."""
+    monkeypatch.setenv("DATABASE_URL", URL)
+    st.cache_data.clear()                                            # lo que dejó otra prueba con la misma pantalla
+    app.session_state["_precios_pestana"] = "Pedir precio"
+    app.session_state["_pedir_productos_False"] = [
+        conn.execute("select id from producto where nombre = 'tomate'").fetchone()["id"]]
+    conn.rollback()
+    app.run()
+    assert not app.exception
+    pulsar(app, "Aprobar el correo")
+    return pulsar(app, "Ya lo he enviado")
+
+
+@con_base
+def test_con_compras_propias_se_guarda_una_oferta_y_se_corrige(conn, propia):
+    pulsar(propia, "Rellenar a mano")
+    next(n for n in propia.number_input if n.label == "Precio (€)").set_value(8.0).run()
+    next(t for t in propia.text_input if t.label == "Por cada…").set_value("caja").run()
+    next(n for n in propia.number_input if n.label.startswith("Cuánto trae")).set_value(5.0).run()
+    pulsar(propia, "Guardar lo que ofrece")
+    assert conn.execute("select count(*) as n from oferta_precio").fetchone()["n"] == 1
+    conn.rollback()
+    pulsar(propia, "Corregir")
+    assert conn.execute("select count(*) as n from oferta_precio").fetchone()["n"] == 0
+
+
+@con_base
+def test_al_confirmar_se_ve_la_foto_y_se_dice_quien_copio_el_texto(conn, propia, monkeypatch, tmp_path):
+    import comun
+    import pedir_precio
+    guion = json.dumps({"transcripcion": "Tomate 1,85 kg", "productos": [_p("tomate", 1.85, "Tomate 1,85 kg")],
+                        "condiciones": []})
+    monkeypatch.setattr(pedir_precio, "cliente_agente", lambda: ClienteGuionado([guion]))
+    monkeypatch.setattr(comun, "RAIZ_FOTOS", tmp_path)
+    foto = io.BytesIO()
+    Image.new("RGB", (60, 40), "white").save(foto, "PNG")
+    propia.file_uploader[0].set_value(("tarifa.png", foto.getvalue(), "image/png")).run()
+    pulsar(propia, "Leer la respuesta")
+    assert len(propia.image) == 1 and any("lo ha copiado el modelo" in w.value for w in propia.warning)
