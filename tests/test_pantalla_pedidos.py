@@ -252,13 +252,23 @@ def test_solo_se_aprueba_la_cantidad_y_el_destinatario_que_se_veian(app, monkeyp
         assert not [r for r in app.radio if r.label == "¿Llegó todo?"]
 
         c.execute("update pedido set llega_el = %s", (hoy,))       # como si ese pedido tocara hoy
-        app.run()
+        app.run()                                                  # y nadie anotó que se enviara
+        assert not app.exception and any("¿Enviaste el pedido" in m.value for m in app.markdown)
+        assert not [r for r in app.radio if r.label == "¿Llegó todo?"]
+        boton(app, "Sí, lo envié").click().run()
+        assert not app.exception and c.execute("select estado from pedido").fetchone() == ("enviado",)
         next(r for r in app.radio if r.label == "¿Llegó todo?").set_value("No llegó nada").run()
         boton(app, "Guardar").click().run()
         assert not app.exception
         assert c.execute("select cantidad::int, fecha from recepcion").fetchall() == [(0, hoy)]
         boton(app, "Corregir").click().run()
         assert not app.exception and c.execute("select count(*) from recepcion").fetchone() == (0,)
+
+        c.execute("update pedido set estado = 'correo_aprobado'")
+        app.run()
+        boton(app, "No, no se envió").click().run()
+        assert not app.exception and c.execute("select estado from pedido").fetchone() == ("cancelado",)
+        assert not any("¿Enviaste el pedido" in m.value for m in app.markdown)
 
 
 def test_al_aprobar_se_ve_ese_mensaje_y_se_recuerdan_los_que_quedan_por_enviar(app):

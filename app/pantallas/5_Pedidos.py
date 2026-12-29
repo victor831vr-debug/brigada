@@ -405,6 +405,9 @@ def llegadas(fuente, estado) -> list:
     for r in fuente.recepciones():
         if r.proveedor not in estado.local.proveedores:      # se le han quitado los días de reparto
             continue
+        if r.sin_enviar:
+            preguntar_si_se_envio(fuente, r)
+            continue
         if r.llegaron is None:
             preguntar_si_llego(fuente, estado, r)
             continue
@@ -460,12 +463,32 @@ def otros_que_lo_traen(fuente, estado, r, urgente) -> None:
 TODO, ALGO, NADA = "Sí, todo", "Faltó algo", "No llegó nada"
 
 
+def lo_que_tocaba(fuente, r) -> str:
+    cuando = "hoy" if r.dia == fuente.hoy else f"el {dia_largo(r.dia)}"
+    return f"Tocaba {cuando}: " + literal(", ".join(f"{p} ({n} {r.unidades[p]})" for p, n in r.pedidas.items())) + "."
+
+
+def preguntar_si_se_envio(fuente, r) -> None:
+    """El mensaje se aprobó y nadie anotó que se enviara: antes de contar con el pedido hay que saberlo."""
+    nombre = fuente.nombre_proveedor(r.proveedor)
+    with st.container(border=True):
+        st.markdown(f"**¿Enviaste el pedido a {literal(nombre)}?** {lo_que_tocaba(fuente, r)}")
+        st.caption("El mensaje está aprobado, pero no consta como enviado. Mientras no contestes, el cálculo no cuenta "
+                   "con este pedido.")
+        a, b = st.columns(2)
+        if a.button("Sí, lo envié", key=f"se_envio_{r.pedido_id}", use_container_width=True) \
+                and intentar(fuente, fuente.marcar_enviado, r.pedido_id):
+            hecho(fuente, f"Anotado: el pedido a {nombre} se envió. Di ahora si llegó todo.")
+        if b.button("No, no se envió", key=f"no_se_envio_{r.pedido_id}", use_container_width=True) \
+                and intentar(fuente, fuente.anular, r.pedido_id):
+            hecho(fuente, f"Anotado: el pedido a {nombre} no se envió. El cálculo no cuenta con él.")
+
+
 def preguntar_si_llego(fuente, estado, r) -> None:
     documento = r.segun_documento
     with st.container(border=True):
-        cuando = "hoy" if r.dia == fuente.hoy else f"el {dia_largo(r.dia)}"
-        st.markdown(f"**¿Llegó todo lo de {literal(fuente.nombre_proveedor(r.proveedor))}?** Tocaba {cuando}: "
-                    + literal(", ".join(f"{p} ({n} {r.unidades[p]})" for p, n in r.pedidas.items())) + ".")
+        st.markdown(f"**¿Llegó todo lo de {literal(fuente.nombre_proveedor(r.proveedor))}?** "
+                    + lo_que_tocaba(fuente, r))
         if documento is None:
             st.caption("Mientras no contestes, el cálculo cuenta con que llegó todo.")
         else:
