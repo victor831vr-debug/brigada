@@ -897,3 +897,27 @@ los cambios); dos aprobaciones separadas, cantidades y correo (un paso más para
 
 Consecuencias: para que el agente proponga pedidos al elegido hacen falta un albarán o una factura aprobados y sus días
 de reparto; la pantalla dice cuál falta. Si no convenció pero se le vuelve a comprar, hay que cambiar lo decidido.
+
+## 048 · Un documento con otra fecha también puede ser el de un pedido
+
+Fecha: 2026-12-29 · Estado: borrador
+
+Contexto: un pedido aprobado cuenta como recibido el día que tocaba, hasta que se aprueba su albarán o su factura. Solo
+se emparejaban si sus fechas distaban un día como mucho. Con más diferencia contaban los dos: un pedido de 22 kg con el
+albarán fechado dos días después sumaba 44, y el agente habría pedido de menos.
+
+Decisión:
+- Se mantiene la regla de un día. Si el pedido no tiene ningún documento así, valen los del mismo proveedor de los siete
+  días siguientes que traigan al menos la mitad de sus productos, si no hay un pedido posterior más cercano.
+- Si tampoco los hay, vale uno de hasta tres días antes, si es posterior al día en que se pidió, no es de otro pedido y
+  trae todo lo pedido (con un 10 % de margen).
+- Un albarán posterior cuenta el día de su fecha. Una factura cuenta el día en que tocaba el pedido, porque su fecha no
+  dice cuándo llegó.
+- Un abono resta, pero no hace las veces del albarán.
+
+Alternativas: ampliar sin más el margen a siete días (juntaría compras distintas de un proveedor que reparte varias veces
+por semana); pedir a una persona que una cada documento con su pedido (más trabajo en cada entrega).
+
+Consecuencias: es una estimación. Una compra hecha fuera de la aplicación en los días siguientes puede tomarse por el
+pedido si trae los mismos productos y no se ha subido el albarán. Un albarán y una factura que no se hayan unido en la
+Bandeja siguen contando los dos. Los siete días, los tres y la mitad son valores de partida, sin medir con datos reales.

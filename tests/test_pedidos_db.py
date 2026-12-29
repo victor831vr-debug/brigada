@@ -57,7 +57,8 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
     antes = conn.execute(columnas).fetchall()
     conn.commit()
     with psycopg.connect(URL, row_factory=dict_row, autocommit=True) as c:
-        c.execute("drop table dia_especial, existencia_confirmada; drop index pedido_vivo_unico")
+        c.execute("drop view pedido_documento; drop table dia_especial, existencia_confirmada; "
+                  "drop index pedido_vivo_unico")
         c.execute("alter table producto drop vida_util_dias, drop maximo_almacen, drop consumo_semana, "
                   "drop coste_de_faltar, drop peso_pieza")
         c.execute("alter table pedido_linea drop producto_proveedor_id, drop cantidad_propuesta, drop motivo")
@@ -67,14 +68,14 @@ def test_la_migracion_se_puede_repetir_y_deja_lo_mismo_que_el_esquema(conn):
         c.execute("drop view proveedor_a_prueba; drop table prueba_producto, oferta_precio, "
                   "peticion_respuesta, peticion_correo, peticion_producto, peticion_precio; "
                   "drop function exigir_peticion_aprobada")
-        c.execute("drop table apunte, nota_agente, revision, recepcion; drop view pedido_documento; "
+        c.execute("drop table apunte, nota_agente, revision, recepcion; "
                   "alter table pedido drop llega_el, drop repone_a")
         c.execute("alter table proveedor drop contacto, drop saludo, drop despedida, drop texto_fijo, "
                   "drop textos_vistos")
         for _ in range(2):
             for m in ("008_pedidos.sql", "009_mensajes.sql", "010_textos_del_mensaje.sql",
                       "011_notas_del_agente.sql", "013_revision.sql", "014_peso_pieza.sql", "015_recepcion.sql",
-                      "016_peticion_de_precio.sql", "017_pedido_de_prueba.sql"):
+                      "016_peticion_de_precio.sql", "017_pedido_de_prueba.sql", "018_documento_de_otro_dia.sql"):
                 c.execute((DB / "migraciones" / m).read_text(encoding="utf-8"))
         assert not c.execute("select 1 from pg_tables where schemaname = 'public' and not rowsecurity").fetchall()
     assert conn.execute(columnas).fetchall() == antes
@@ -475,7 +476,8 @@ def reparto(conn, fuente):
 def _documento(conn, dia, kilos, tipo="A"):
     d = conn.execute(
         "insert into documento_compra (tipo, proveedor_id, numero, fecha, estado, base_imponible, total_iva, total) "
-        "select %s, id, 'X-1', %s, 'validado', 1, 0, 1 from proveedor where nombre = %s returning id",
+        "select %s, id, 'X-' || (select count(*) from documento_compra), %s, 'validado', 1, 0, 1 from proveedor "
+        "where nombre = %s returning id",
         (tipo, dia, HUERTA)).fetchone()["id"]
     if kilos:
         conn.execute("insert into linea (documento_id, orden, descripcion_original, producto_id, factor_a_base, "
@@ -547,6 +549,103 @@ def test_la_factura_del_mes_no_repite_lo_que_ya_conto_el_pedido(conn, fuente, re
     conn.execute("update proveedor set factura_mensual = true where nombre = %s", (HUERTA,))
     _documento(conn, dia, n * 4, tipo="F")
     assert _recibido(conn, dia) == n
+
+
+def _por_dia(conn, dia):
+    """Lo recibido de aguacate desde tres días antes del reparto hasta nueve después, en días contados desde él."""
+    salida = {}
+    for m in repo._movimientos(conn, dia - timedelta(days=3), dia + timedelta(days=9)):
+        if m.origen == "recibido" and m.producto == "aguacate":
+            salida[(m.fecha - dia).days] = salida.get((m.fecha - dia).days, 0) + m.cantidad / 1000
+    return salida
+
+
+@pytest.mark.parametrize("dias, tipo, llega", [
+    (2, "A", 2), (7, "A", 7),               # un albarán posterior dice cuándo se entregó
+    (2, "F", 0), (7, "F", 0),               # una factura posterior, no
+    (-1, "A", 0), (-3, "A", 0), (-3, "F", 0)])
+def test_el_documento_con_otra_fecha_no_cuenta_dos_veces(conn, fuente, reparto, dias, tipo, llega):
+    pid, n, dia = reparto
+    conn.execute("update pedido set fecha = %s where id = %s", (dia - timedelta(days=5), pid))
+    _documento(conn, dia + timedelta(days=dias), n, tipo)
+    assert _por_dia(conn, dia) == {llega: n}
+    assert fuente.recepciones() == []
+
+
+@pytest.mark.parametrize("dias, kilos", [(8, 22), (-4, 22), (-3, 4)])
+def test_otra_compra_del_mismo_proveedor_se_suma(conn, fuente, reparto, dias, kilos):
+    pid, n, dia = reparto                                   # muy lejos o, antes de tocar, sin todo lo pedido
+    conn.execute("update pedido set fecha = %s where id = %s", (dia - timedelta(days=5), pid))
+    _documento(conn, dia + timedelta(days=dias), kilos)
+    assert _por_dia(conn, dia)[0] == n
+
+
+def test_lo_que_llego_antes_de_pedir_no_es_el_pedido(conn, fuente, reparto):
+    _, n, dia = reparto                                     # se pidió el día anterior al reparto
+    _documento(conn, dia - timedelta(days=3), n)
+    assert _por_dia(conn, dia) == {-3: n, 0: n}
+
+
+def test_un_documento_posterior_sin_nada_de_lo_pedido_no_es_el_suyo(conn, fuente, reparto):
+    _, n, dia = reparto
+    d = _documento(conn, dia + timedelta(days=3), n)
+    conn.execute("update linea set producto_id = (select id from producto where nombre = 'tomate') "
+                 "where documento_id = %s", (d,))
+    assert _por_dia(conn, dia) == {0: n}
+
+
+def test_un_documento_posterior_con_un_solo_producto_de_tres_no_es_el_suyo(conn, fuente, reparto):
+    pid, n, dia = reparto
+    conn.execute("insert into pedido_linea (pedido_id, producto_id, cantidad, unidad_compra) "
+                 "select %s, id, 1, 'caja' from producto where nombre <> 'aguacate' order by id limit 2", (pid,))
+    _documento(conn, dia + timedelta(days=5), 4)
+    assert _por_dia(conn, dia) == {0: n, 5: 4}
+
+
+def test_el_albaran_y_su_factura_de_otros_dias_cuentan_una_vez(conn, fuente, reparto):
+    _, n, dia = reparto
+    albaran = _documento(conn, dia + timedelta(days=2), n)
+    factura = _documento(conn, dia + timedelta(days=3), n, tipo="F")
+    conn.execute("update documento_compra set factura_id = %s where id = %s", (factura, albaran))
+    assert _por_dia(conn, dia) == {2: n}
+
+
+def test_con_su_albaran_ya_subido_otro_posterior_es_otra_compra(conn, fuente, reparto):
+    _, n, dia = reparto
+    _documento(conn, dia, n)
+    _documento(conn, dia + timedelta(days=4), 5)
+    assert _por_dia(conn, dia) == {0: n, 4: 5}
+
+
+@pytest.mark.parametrize("dias", [0, 3])
+def test_un_abono_resta_pero_no_hace_las_veces_del_albaran(conn, fuente, reparto, dias):
+    _, n, dia = reparto
+    _documento(conn, dia + timedelta(days=dias), -5, tipo="F")
+    assert sum(_por_dia(conn, dia).values()) == n - 5
+    assert fuente.recepciones()[0].segun_documento is None
+
+
+def test_el_documento_es_del_pedido_mas_cercano(conn, fuente, reparto):
+    pid, n, dia = reparto
+    otro = conn.execute(
+        "insert into pedido (proveedor_id, fecha, fecha_entrega_prevista, estado, importe_estimado, es_simulado) "
+        "select proveedor_id, fecha, %s, 'correo_aprobado', importe_estimado, false from pedido where id = %s "
+        "returning id", (dia + timedelta(days=4), pid)).fetchone()["id"]
+    d = _documento(conn, dia + timedelta(days=6), n)
+    suyos = conn.execute("select pedido_id from pedido_documento where documento_id = %s", (d,)).fetchall()
+    assert suyos == []                                      # el segundo no tiene líneas y para el primero queda lejos
+    conn.execute("insert into pedido_linea (pedido_id, producto_id, producto_proveedor_id, cantidad, unidad_compra, "
+                 "precio_estimado) select %s, producto_id, producto_proveedor_id, cantidad, unidad_compra, "
+                 "precio_estimado from pedido_linea where pedido_id = %s", (otro, pid))
+    suyos = conn.execute("select pedido_id from pedido_documento where documento_id = %s", (d,)).fetchall()
+    assert [r["pedido_id"] for r in suyos] == [otro]
+
+
+def test_si_llego_menos_se_resta_el_dia_del_albaran(conn, fuente, reparto):
+    pid, n, dia = reparto
+    fuente.recibir(pid, {"aguacate": 2})
+    _documento(conn, dia + timedelta(days=3), n)
+    assert _por_dia(conn, dia) == {3: 2}
 
 
 def test_si_viene_otro_dia_cuenta_como_de_camino(conn, fuente, reparto):
