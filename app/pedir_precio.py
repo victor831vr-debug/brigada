@@ -1,9 +1,10 @@
-"""La pestaña «Pedir precio» de Precios: el correo, la espera, lo que contesta el proveedor y si compensa.
+"""La pestaña «Pedir precio» de Precios: el correo, la espera, lo que contesta el proveedor, si compensa y la prueba.
 
 De aquí no sale ningún correo: en la demo se queda en la pantalla y, con datos propios, lo manda la persona.
 """
 
 import tempfile
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,8 +13,8 @@ import streamlit as st
 from comun import almacen_local, boton_con_bloqueo, cliente_agente, conexion_propia, liberar
 
 from comanda.captura import imagen
-from comanda.compras.mensaje import EnvioNoPermitido
-from comanda.compras.propuesta import dia_largo
+from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido, parece_una_cantidad
+from comanda.compras.propuesta import dia_largo, dias
 from comanda.compras.situaciones import ClienteGuionado
 from comanda.precios.peticion import (
     CONDICIONES,
@@ -23,14 +24,18 @@ from comanda.precios.peticion import (
     comparar,
     corregido,
     cuenta_de_mas,
+    en_unidades,
     euros,
+    sugerir_prueba,
 )
-from comanda.precios.peticiones import PeticionesFicticias, PeticionesReales
+from comanda.precios.peticiones import PeticionesFicticias, PeticionesReales, se_puede_probar
 from comanda.precios.respuesta import ERRORES, RESPUESTA_MAXIMA, Lectura, leer, trae_cuenta_o_enlace
 from comanda.precios.respuestas_demo import ejemplos
 from comanda.textos import literal
 
 DA_PRECIO, NO_LO_TIENE, NO_LO_DICE = "Da precio", "No lo tiene", "No lo dice"
+DECISIONES = {"si": ("Nos lo quedamos", "probado, te lo quedas."),
+              "no": ("No nos convence", "probado, no te convence."), "no_llego": ("No llegó", "la prueba no llegó.")}
 IMPUESTOS = {"sin": "Sin impuestos", "con": "Incluidos", "no_dice": "No lo dice"}
 
 
@@ -72,7 +77,8 @@ class _Pantalla:
         with st.expander("Pedir precio a otro proveedor", expanded=not abiertas or self.alerta in st.session_state,
                          key=f"pedir_nueva_{self.f.simulada}"):
             self.nueva()
-        respondidas = [p for p in peticiones if p.estado == "respondida"]
+        respondidas = sorted((p for p in peticiones if p.estado == "respondida"),
+                             key=lambda p: not (p.por_enviar or any(x.decision is None for x in p.pruebas)))
         if respondidas:
             st.subheader("Contestadas")
         for p in respondidas:
@@ -205,7 +211,9 @@ class _Pantalla:
                            mensaje="Enviado de mentira: no ha salido ningún correo.", use_container_width=True)
             else:
                 self.boton("Ya lo he enviado", f"enviar_{c.id}", self.f.marcar_enviado, c.id, visto=c, type="primary",
-                           mensaje="Anotado. Cuando conteste, pega aquí su respuesta.", use_container_width=True)
+                           mensaje="Anotado. Cuando llegue, sube su albarán como siempre y di aquí qué tal."
+                           if c.tipo == "prueba" else "Anotado. Cuando conteste, pega aquí su respuesta.",
+                           use_container_width=True)
         if b.button("Quitar la aprobación", key=f"anular_peticion_{c.id}", use_container_width=True) \
                 and self.intentar(self.f.anular, c.id):
             self.hecho("Aprobación quitada.")
@@ -368,6 +376,9 @@ class _Pantalla:
                     st.markdown(f"**{literal(nombre)}**: no lo tiene.")
                     continue
                 pagado = self.f.pagados.get(o.producto_id)
+                if pagado and pagado.proveedor_id == p.proveedor_id and o.producto_id in p.pagado:
+                    precio, a_quien = p.pagado[o.producto_id]           # ya se le compra a él: frente al de antes
+                    pagado = replace(pagado, precio=precio, proveedor=a_quien)
                 if pagado and (x := comparar(o, pagado, self.f.hoy)):
                     if len(p.productos) > 1:
                         st.markdown(f"**{literal(nombre)}**")
@@ -375,10 +386,83 @@ class _Pantalla:
             if sin := [n for i, n in p.productos.items() if i not in {o.producto_id for o in p.ofertas}]:
                 st.markdown(literal(f"No dijo nada de: {', '.join(sin)}."))
             _condiciones(p.condiciones)
-            if st.button("Corregir", key=f"corregir_oferta_{p.id}",
+            if p.por_enviar:
+                self.por_enviar(p.por_enviar)
+            ultimas = {x.producto_id: x for x in p.pruebas}            # de cada producto cuenta la última
+            for x in ultimas.values():
+                if x.correo_id in {c.id for c in p.enviados}:
+                    self.prueba(p, x)
+            if ofertas := se_puede_probar(p, self.f.veredictos, self.f.pagados):
+                with st.expander("Pedir otra prueba" if p.pruebas else "Pedir una cantidad pequeña para probar",
+                                 key=f"probar_{self.f.simulada}_{p.id}"):
+                    self.pedir_prueba(p, ofertas)
+            if not p.pruebas and st.button("Corregir", key=f"corregir_oferta_{p.id}",
                          help="Quita lo guardado y vuelve a esperar respuesta.") \
                     and self.intentar(self.f.corregir, p.id):
                 self.hecho("Quitado. Vuelve a poner lo que contestó.")
+
+    # ----------------------------------------------------------------------- la prueba
+
+    def pedir_prueba(self, p, ofertas) -> None:
+        """La cantidad la elige la persona y las líneas del correo las pone el código."""
+        sugeridas, cantidades = {}, {}
+        for o in ofertas:
+            i, pagado = o.producto_id, self.f.pagados[o.producto_id]
+            sugeridas[i] = sugerir_prueba(o, pagado.semana)
+            trae = en_unidades(1, o.unidad, o.contenido, pagado.unidad).removeprefix("1 ")
+            cantidades[i] = n = int(st.number_input(
+                f"{p.productos[i].capitalize()}, por {trae}", min_value=0, max_value=999, step=1,
+                value=sugeridas[i], key=f"prueba_{self.f.simulada}_{p.id}_{i}_{len(p.pruebas)}"))
+            if n:
+                dura = f" Con lo que gastas, es lo de {dias(max(1, round(n * o.contenido / pagado.semana * 7)))}." \
+                    if pagado.semana else ""
+                st.caption(literal(f"Son {en_unidades(n, o.unidad, o.contenido, pagado.unidad)}, unos "
+                                   f"{euros(n * o.precio)}.{dura}"))
+        if not any(cantidades.values()):
+            st.info("Pon cuánto quieres probar de al menos un producto.")
+            return
+        nota = st.text_input("¿Quieres añadir algo al correo?", max_chars=NOTA_MAXIMA, placeholder="Opcional",
+                             key=f"nota_prueba_{self.f.simulada}_{p.id}_{len(p.pruebas)}")
+        if parece_una_cantidad(nota):
+            st.warning("Parece que añades una cantidad. Cámbiala arriba, para que quede anotada.")
+        if cuenta_de_mas(nota, [self.f.pagados[o.producto_id] for o in ofertas]):
+            st.warning("El correo dice lo que pagas ahora o a quién se lo compras. Es mejor que no lo sepa.")
+        correo = self.f.redactar_prueba(p, cantidades, nota)
+        st.markdown(f"**Para:** {_direccion(correo)}  \n**Asunto:** {literal(correo.asunto)}")
+        st.code(correo.cuerpo, language=None, wrap_lines=True)
+        self.boton("Aprobar el pedido de prueba", f"aprobar_prueba_{p.id}", self.f.aprobar_prueba, p.id, cantidades,
+                   nota, correo, self.f.redactar_prueba(p, sugeridas), visto=correo, escrito=(cantidades, nota),
+                   type="primary", mensaje=None)
+        st.caption("Aprobarlo no lo envía. El agente no cuenta con la prueba hasta que apruebas su albarán: "
+                   "si falla, no te quedas sin género.")
+
+    def prueba(self, p, x) -> None:
+        nombre, clave = p.productos[x.producto_id], f"{x.correo_id}_{x.producto_id}"
+        if x.decision is None:
+            enviada = next(c.enviado_el for c in p.enviados if c.id == x.correo_id)
+            unidad = self.f.pagados[x.producto_id].unidad
+            st.markdown(f"**¿Qué tal {literal(nombre.casefold())}?** Pediste "
+                        f"{literal(en_unidades(x.cantidad, x.unidad, x.contenido, unidad))} el {dia_largo(enviada)}.")
+            nota = st.text_input("Un apunte, si quieres", max_chars=100, key=f"apunte_{clave}",
+                                 placeholder="Buen sabor, llegó golpeado…")
+            for columna, decision, mensaje in zip(st.columns(3), DECISIONES, (
+                    self.quedarselo(p, x.producto_id), "Anotado. Se sigue comprando donde siempre.",
+                    "Anotado. Puedes volver a pedirla."), strict=True):
+                with columna:
+                    self.boton(DECISIONES[decision][0], f"{decision}_{clave}", self.f.decidir, x, decision, nota,
+                               mensaje=mensaje, use_container_width=True)
+            return
+        a, b = st.columns([3, 1])
+        a.markdown(f"**{literal(nombre.capitalize())}**: {DECISIONES[x.decision][1]}"
+                   + (f" «{literal(x.nota)}»" if x.nota else ""))
+        if x.decision == "si" and (falta := self.f.falta_para_pedirle(p.proveedor_id, x.producto_id)):
+            a.caption(f"Para que el agente te lo proponga falta {' y '.join(falta)}.")
+        with b:
+            self.boton("Cambiar", f"cambiar_{clave}", self.f.decidir, x, None, mensaje=None, use_container_width=True)
+
+    def quedarselo(self, p, producto_id: int) -> str:
+        mensaje = f"Anotado. {p.proveedor} pasa a ser tu proveedor de {p.productos[producto_id].casefold()}."
+        return literal(mensaje + (" En la demo no cambia los pedidos." if self.f.simulada else ""))
 
 
 def _comparacion(x) -> None:
