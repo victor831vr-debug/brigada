@@ -41,9 +41,11 @@ def poner_logo() -> None:
     st.logo(str(aspecto.logo_menu), size="large", icon_image=str(aspecto.icono))
 
 
-def configurar(titulo: str) -> None:
+def configurar(titulo: str, ancho: bool = False) -> None:
+    """`ancho`: la pantalla usa todo el ancho, una vez dentro. La del PIN se queda centrada."""
     aspecto = marca.activa()
-    st.set_page_config(page_title=f"{aspecto.nombre} · {titulo}", page_icon=str(aspecto.favicon), layout="centered")
+    st.set_page_config(page_title=f"{aspecto.nombre} · {titulo}", page_icon=str(aspecto.favicon),
+                       layout="wide" if ancho and st.session_state.get("_autenticado") else "centered")
     if aspecto.css:
         st.html(f"<style>{aspecto.css}</style>")
     st.session_state["_pasada"] = _pasada() + 1
