@@ -185,6 +185,14 @@ def test_no_convierte_con_una_medida_que_no_esta_en_la_respuesta():
     assert x.oferta.contenido is None and "cuánto trae" in x.aviso
 
 
+def test_si_solo_pregunta_no_se_da_el_producto_por_leido():
+    texto = "Para daros precio del tomate, ¿cuántos kilos gastáis a la semana? Leche a 0,90"
+    r = _leer(texto, _p("Tomate", None, "Para daros precio del tomate"), _p("Leche entera", None, "Leche a 0,90"),
+              condiciones=[("pregunta", "¿cuántos kilos gastáis a la semana?")])
+    assert [x.oferta.producto_id for x in r.productos] == [2] and "Míralo tú" in r.productos[0].aviso
+    assert r.condiciones[0][0] == "pregunta"
+
+
 def test_solo_valen_los_productos_por_los_que_se_pregunto_y_las_condiciones_copiadas():
     r = _leer("Tomate a 1,85 €/kg. Mínimo 80 €.", _p("Pepino", 1.85, "Tomate a 1,85 €/kg"),
               condiciones=[("pedido_minimo", "mínimo 80 €"), ("reparto", "todos los días")])

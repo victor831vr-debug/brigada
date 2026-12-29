@@ -277,6 +277,17 @@ Con Haiku 5.5, a unos 0,0013 $ por nota:
 No hizo caso a ninguno de los intentos de manipulación. La segunda fila no dice cuánto acierta con notas desconocidas,
 porque el agente se corrigió mirando esas mismas; la tercera sí, pero son pocas.
 
+La lectura de lo que contesta un proveedor al pedirle precio se mide aparte, con 20 respuestas inventadas y revisadas por
+una persona:
+
+```bash
+python eval/medir_respuestas.py            # con ANTHROPIC_API_KEY: cada respuesta, tres veces
+```
+
+Con Haiku 5.5 acertó [18 de 20](eval/resultados/2026-12-29_respuestas.md) (56 de 60 lecturas), a unos 0,0006 $ cada una.
+Los precios, los formatos y los impuestos salieron todos bien. Después se corrigió un fallo del lector y lo que se
+esperaba en una respuesta, así que repetirla con las mismas no diría cuánto acierta con otras nuevas.
+
 ## Principios
 
 - **Humano en el bucle.** Ningún dato entra en costes ni sale un pedido o un correo sin pasar
