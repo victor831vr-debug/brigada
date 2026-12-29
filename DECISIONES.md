@@ -844,3 +844,32 @@ rehacer la protección para ganar menos de un segundo).
 
 Consecuencias: tras un minuto sin usar la web, la primera carga vuelve a abrir conexión. En una simulación con esos
 tiempos, la Bandeja pasa de 1,5 a 0,8 s y aprobar de 4,8 a 2,8 s, sin contar Google Drive.
+
+## 046 · Pedir precio a otro proveedor conocido
+
+Fecha: 2026-12-23 · Estado: propuesta, sin medir con el modelo
+
+Contexto: un aviso de subida no dice si otro proveedor sale mejor. Para saberlo hay que preguntar, esperar y comparar.
+
+Decisión:
+- Desde un aviso crítico, o a mano, se prepara un correo a otro proveedor ya conocido. Primero salen los que ya han
+  vendido ese producto y después los que venden otros de su clase, siempre con el motivo a la vista.
+- El correo no dice lo que se paga ni a quién. Lo aprueba una persona, y la base no deja darlo por enviado sin la
+  aprobación de ese mismo texto. Desde aquí no se envía nada.
+- La petición queda «esperando respuesta». A los tres días laborables se prepara un recordatorio, que también se
+  aprueba. Hay dos como mucho; después toca llamar o cerrar.
+- La respuesta se pega, se fotografía o se escribe a mano. El modelo copia precio, formato, impuestos y condiciones; el
+  código comprueba que cada frase y cada cifra estén en la respuesta y convierte las unidades. Lo que falta queda en
+  blanco para preguntarlo. Nada cuenta hasta que una persona lo confirma.
+- Se compara en la misma unidad y sin impuestos con la última compra. Compensa a partir de un 5 % menos, como al cambiar
+  de proveedor en un pedido (020).
+- Lo que ofrece se guarda aparte: no es una compra y no entra en los precios, las alertas ni los pedidos.
+- Leer respuestas y leer notas comparten el tope de gasto diario.
+
+Alternativas: guardar la oferta como una compra (mezclaría lo prometido con lo pagado); que el modelo calcule el precio
+por kilo (no se podría comprobar); insistir sin aprobación (rompe la regla de que nada sale solo).
+
+Consecuencias: con una foto, las frases se comprueban contra lo que el propio modelo ha transcrito. Por eso la foto se
+enseña al confirmar, y se dice que el texto lo ha copiado el modelo. También se avisa si la unidad no está junto al
+precio o si la frase trae más de un precio. Se mide con 20 respuestas inventadas (`python eval/medir_respuestas.py`). La cantidad pequeña de
+prueba va en la entrega siguiente, y buscar proveedores nuevos, después de la demo pública.
