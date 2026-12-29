@@ -503,11 +503,11 @@ create table peticion_producto (
     primary key (peticion_id, producto_id)
 );
 
--- El texto exacto que aprobó una persona: la petición y, si no contestan, sus recordatorios.
+-- El texto exacto que aprobó una persona: la petición, sus recordatorios si no contestan y el pedido de prueba.
 create table peticion_correo (
     id                    serial primary key,
     peticion_id           int not null references peticion_precio(id) on delete cascade,
-    tipo                  text not null check (tipo in ('peticion', 'recordatorio')),
+    tipo                  text not null check (tipo in ('peticion', 'recordatorio', 'prueba')),
     destinatario          text,
     asunto                text not null,
     cuerpo                text not null,
@@ -559,6 +559,21 @@ create table oferta_precio (
     primary key (peticion_id, producto_id),
     foreign key (peticion_id, producto_id) references peticion_producto (peticion_id, producto_id) on delete cascade,
     check (not disponible or (precio is not null and contenido is not null and precio_base is not null))
+);
+
+-- Lo que se pide para probar, tal como lo ofreció, y lo que se decide después de cada producto.
+create table prueba_producto (
+    correo_id             int not null references peticion_correo(id) on delete cascade,
+    producto_id           int not null references producto(id),
+    cantidad              int not null check (cantidad > 0),             -- en la unidad que vende el proveedor
+    unidad                text not null default '',
+    contenido             numeric(12,4) not null check (contenido > 0),  -- kg, l o ud que trae esa unidad
+    precio                numeric(12,4) not null check (precio > 0),
+    decision              text check (decision in ('si', 'no', 'no_llego')),
+    nota                  text not null default '',
+    decidido_en           timestamptz,
+    primary key (correo_id, producto_id),
+    check ((decision is null) = (decidido_en is null))
 );
 
 -- Ningún correo de estos se marca enviado sin la aprobación de ese mismo texto. Lo enviado no se toca.
@@ -633,6 +648,17 @@ where tocaba - fecha >= 2 and fecha > pedido_el
         where p.pedido_id = x.pedido_id and p.cantidad * coalesce(e.formato, pp.factor_a_base) * 0.9 > (
             select coalesce(sum(l.cantidad * l.factor_a_base), 0) from linea l
             where l.documento_id = x.documento_id and l.producto_id = p.producto_id));
+
+-- Cómo va cada producto con cada proveedor al que se le ha pedido una prueba: la última que cuenta. Sin decisión
+-- todavía se está probando. Mientras no sea un sí, comprarle no lo convierte en el proveedor habitual.
+create view proveedor_a_prueba with (security_invoker = true) as
+select distinct on (x.producto_id, p.proveedor_id)
+    x.producto_id, p.proveedor_id, x.decision, x.nota, x.decidido_en
+from prueba_producto x
+join peticion_correo c on c.id = x.correo_id and c.estado <> 'anulado'
+join peticion_precio p on p.id = c.peticion_id
+where x.decision is distinct from 'no_llego'
+order by x.producto_id, p.proveedor_id, x.correo_id desc;
 
 -- Precio por unidad base, producto, proveedor y fecha, solo de documentos validados.
 -- Para no contar dos veces una compra, una línea de factura no cuenta si alguno de los albaranes

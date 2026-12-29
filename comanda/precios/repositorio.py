@@ -77,11 +77,17 @@ def historial(conn, producto_id: int, proveedor_id: int, excluir_documento: int 
 
 
 def otros_proveedores(conn, producto_id: int, proveedor_id: int, hasta: date, dias: int = 60) -> list[Observacion]:
-    """Última compra fiable de cada otro proveedor del mismo producto en los últimos `dias`."""
+    """Última compra fiable de cada otro proveedor del mismo producto en los últimos `dias`.
+
+    No cuentan los que se están probando ni los que se probaron sin convencer.
+    """
     por_proveedor: dict[int, list[Observacion]] = {}
     for r in conn.execute(
             "select proveedor_id, fecha, precio_unidad_base, documento_id, es_oferta from precio_compra "
-            "where producto_id = %s and proveedor_id <> %s and fecha <= %s order by fecha, documento_id, linea_orden",
+            "where producto_id = %s and proveedor_id <> %s and fecha <= %s and not exists (select 1 "
+            "from proveedor_a_prueba t where t.producto_id = precio_compra.producto_id "
+            "and t.proveedor_id = precio_compra.proveedor_id and t.decision is distinct from 'si') "
+            "order by fecha, documento_id, linea_orden",
             (producto_id, proveedor_id, hasta)).fetchall():
         por_proveedor.setdefault(r["proveedor_id"], []).append(Observacion(
             producto_id, r["proveedor_id"], r["fecha"], float(r["precio_unidad_base"]), r["documento_id"],

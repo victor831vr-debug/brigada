@@ -80,7 +80,7 @@ class FuenteReal:
         for m in movimientos:
             if m.origen == "recibido" and m.cantidad > 0:
                 primera.setdefault(m.producto, m.fecha)
-        for r in _alias(self.conn, self.hoy):     # la compra más reciente primero: es el proveedor habitual
+        for r in _alias(self.conn, self.hoy):     # el proveedor habitual va primero
             nombre, prov = r["producto"], r["proveedor"]
             if (nombre, prov) in self._referencias:
                 continue
@@ -613,7 +613,11 @@ def recibido_por_semana(conn, hoy: date, semanas: int = 8) -> dict[int, float]:
 
 
 def _alias(conn, hoy: date) -> list[dict]:
-    """Cada producto con cada proveedor, con su último precio por formato. Lo último comprado va primero."""
+    """Cada producto con cada proveedor, con su último precio por formato.
+
+    Primero el proveedor que se eligió tras una prueba y después el de la última compra. Los que se están probando, o
+    se probaron sin convencer, no salen si hay otro que lo venda.
+    """
     return conn.execute(
         "select pp.id, p.nombre as producto, pr.nombre as proveedor, pp.nombre_en_documento as alias, "
         "pp.unidad_compra as unidad, pp.factor_a_base as factor, u.fecha, "
@@ -625,7 +629,11 @@ def _alias(conn, hoy: date) -> list[dict]:
         "  where pc.proveedor_id = pp.proveedor_id and pc.producto_id = pp.producto_id "
         "  and l.descripcion_original = pp.nombre_en_documento and pc.fecha <= %s "
         "  order by pc.fecha desc limit 1) u on true "
-        "order by u.fecha desc nulls last, pp.id", (hoy,)).fetchall()
+        "left join proveedor_a_prueba t on t.producto_id = pp.producto_id and t.proveedor_id = pp.proveedor_id "
+        "where t.producto_id is null or t.decision = 'si' or not exists (select 1 from producto_proveedor o "
+        "where o.producto_id = pp.producto_id and o.proveedor_id <> pp.proveedor_id) "
+        "order by coalesce(t.decision = 'si', false) desc, t.decidido_en desc nulls last, u.fecha desc nulls last, "
+        "pp.id", (hoy,)).fetchall()
 
 
 def _apuntes(conn, desde: date) -> list[Apunte]:

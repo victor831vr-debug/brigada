@@ -9,6 +9,7 @@ from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
+import pandas as pd
 import psycopg
 import pytest
 import streamlit as st
@@ -17,6 +18,7 @@ from psycopg.rows import dict_row
 from streamlit.testing.v1 import AppTest
 
 from comanda.compras.mensaje import EnvioNoPermitido, Trato
+from comanda.compras.repositorio import FuenteReal
 from comanda.compras.situaciones import ClienteGuionado
 from comanda.db.semilla import generar_sql
 from comanda.precios import pantalla
@@ -26,19 +28,26 @@ from comanda.precios.peticion import (
     Oferta,
     Pagado,
     Peticion,
+    Veredicto,
+    candidatos,
     comparar,
     corregido,
     cuenta_de_mas,
     euros,
     laborables,
+    pagados,
     redactar,
+    redactar_prueba,
+    sugerir_prueba,
 )
 from comanda.precios.peticiones import PeticionesFicticias, PeticionesReales
+from comanda.precios.repositorio import otros_proveedores
 from comanda.precios.respuesta import Lectura, leer, trae_cuenta_o_enlace
 from comanda.precios.respuestas_demo import ejemplos
 
 RAIZ = Path(__file__).resolve().parents[1]
 JUEVES = date(2026, 3, 5)
+EN_DICIEMBRE = date(2026, 12, 17)        # después de las compras de la base de prueba
 TOMATE = Pagado(1, "Tomate", "kg", 7, "Huerta Valle Claro S.L.", 2.10, JUEVES, 20.0)
 LECHE = Pagado(2, "Leche entera", "l", 8, "Lácteos Monteazul S.A.", 0.98, JUEVES)
 HUEVO = Pagado(3, "Huevo", "ud", 9, "Distribuciones Almacén Central S.L.", 0.242, JUEVES)
@@ -254,6 +263,7 @@ def app(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.syspath_prepend(str(RAIZ / "app"))
     monkeypatch.delitem(sys.modules, "pedir_precio", raising=False)  # se queda con la conexión que vio al cargarse
+    st.cache_data.clear()                                            # lo que dejó otra prueba con la misma pantalla
     a = AppTest.from_file(str(RAIZ / "app" / "pantallas" / "4_Precios.py"), default_timeout=30)
     a.session_state["_autenticado"] = True
     return a
@@ -418,7 +428,6 @@ def test_quitar_la_aprobacion_deja_volver_a_pedir(reales):
 def propia(conn, app, monkeypatch):
     """La pestaña con «Mis compras», la base de verdad detrás y un correo ya enviado."""
     monkeypatch.setenv("DATABASE_URL", URL)
-    st.cache_data.clear()                                            # lo que dejó otra prueba con la misma pantalla
     app.session_state["_precios_pestana"] = "Pedir precio"
     app.session_state["_pedir_productos_False"] = [
         conn.execute("select id from producto where nombre = 'tomate'").fetchone()["id"]]
@@ -455,3 +464,173 @@ def test_al_confirmar_se_ve_la_foto_y_se_dice_quien_copio_el_texto(conn, propia,
     propia.file_uploader[0].set_value(("tarifa.png", foto.getvalue(), "image/png")).run()
     pulsar(propia, "Leer la respuesta")
     assert len(propia.image) == 1 and any("lo ha copiado el modelo" in w.value for w in propia.warning)
+
+
+# --------------------------------------------------------------------------- el pedido de prueba
+
+CAJA = Oferta(1, True, 9.5, "caja", 5, "no_dice")
+
+
+def test_la_cantidad_de_prueba_es_la_de_un_par_de_dias():
+    assert sugerir_prueba(CAJA, 20.0) == 1 and sugerir_prueba(Oferta(1, True, 1.9, "kg", 1), 20.0) == 6
+    assert sugerir_prueba(CAJA, 90.0) == 5 and sugerir_prueba(CAJA, None) == 1
+
+
+def test_el_correo_de_la_prueba_lleva_lo_ofrecido_y_solo_lo_elegido():
+    ofertas = [CAJA, Oferta(2, True, 0.9, "l", 1, "sin"), Oferta(3, True, 2.8, "docena", 12, "sin")]
+    c = redactar_prueba("X", None, Trato("Marta"), ofertas, PRODUCTOS, {1: 2, 2: 6, 3: 0}, "Que venga maduro\n\n\n.")
+    assert "- 2 cajas de 5 kg · Tomate, a 9,50 € cada caja\n- 6 l · Leche entera, a 0,900 €/l sin impuestos" in c.cuerpo
+    assert "docena" not in c.cuerpo and "¿Esos precios llevan impuestos?" in c.cuerpo and "maduro" in c.cuerpo
+    assert c.asunto == "Pedido de prueba: tomate y leche entera"
+    assert "impuestos?" not in redactar_prueba("X", None, Trato(), ofertas, PRODUCTOS, {2: 6}).cuerpo
+
+
+def _compras(*filas):
+    return pd.DataFrame([{"producto_id": p, "producto": "tomate", "categoria": "verdura", "unidad_base": "kg",
+                          "proveedor_id": q, "proveedor": f"P{q}", "fecha": pd.Timestamp(2026, 3, d), "precio": x}
+                         for p, q, d, x in filas])
+
+
+@pytest.mark.parametrize(("decision", "habitual"), [(None, 7), ("no", 7), ("si", 8)])
+def test_una_prueba_no_cambia_el_proveedor_habitual_hasta_que_se_decide(decision, habitual):
+    compras = _compras((1, 7, 1, 2.1), (1, 8, 3, 1.8))
+    assert pagados(compras)[1].proveedor_id == 8                       # sin saber que es una prueba, manda la última
+    assert pagados(compras, None, {(1, 8): Veredicto(decision)})[1].proveedor_id == habitual
+
+
+def test_el_elegido_manda_aunque_despues_llegue_algo_del_de_antes():
+    compras = _compras((1, 8, 1, 1.8), (1, 9, 2, 1.9), (1, 7, 3, 2.1), (2, 7, 3, 5.0))
+    elegidos = {(1, 8): Veredicto("si", orden=1), (1, 9): Veredicto("si", orden=2)}
+    assert {i: p.proveedor_id for i, p in pagados(compras, None, elegidos).items()} == {1: 9, 2: 7}
+    assert pagados(_compras((1, 8, 1, 1.8)), None, {(1, 8): Veredicto("no")})[1].proveedor_id == 8   # no hay otro
+
+
+def test_a_quien_no_convencio_se_le_pone_el_ultimo_y_se_dice_por_que():
+    compras = _compras((1, 7, 1, 2.1), (1, 8, 3, 1.8))
+    provs = {7: "P7", 8: "P8", 9: "P9"}
+    lista = candidatos(compras, provs, 1, {(1, 8): Veredicto("no", "llegó verde")})
+    assert [c.proveedor for c in lista] == ["P9", "P8"] and lista[-1].motivo.endswith("no te convenció: llegó verde")
+    assert [c.proveedor for c in candidatos(compras, provs, 1, {(1, 8): Veredicto()})] == ["P9"]
+
+
+def _hasta_la_oferta(demo):
+    for x in ("Pedir precio a otro proveedor", "Aprobar el correo", "Enviar (simulado)", "Leer la respuesta",
+              "Guardar lo que ofrece"):
+        pulsar(demo, x)
+
+
+def test_de_la_oferta_a_quedarselo(demo):
+    _hasta_la_oferta(demo)
+    pulsar(demo, "Aprobar el pedido de prueba")
+    assert not any(b.label == "Corregir" for b in demo.button)          # los precios ya están en un pedido
+    assert not any(b.label == "Nos lo quedamos" for b in demo.button)   # aprobado no es enviado
+    pulsar(demo, "Enviar (simulado)")
+    pulsar(demo, "Nos lo quedamos")
+    assert any("pasa a ser tu proveedor" in s.value for s in demo.success)
+    assert not any(b.label == "Aprobar el pedido de prueba" for b in demo.button)
+    pulsar(demo, "Cambiar")
+    pulsar(demo, "No llegó")
+    assert boton(demo, "Aprobar el pedido de prueba")
+
+
+def test_sin_cantidad_no_hay_prueba_que_aprobar(demo):
+    _hasta_la_oferta(demo)
+    next(n for n in demo.number_input if ", por " in n.label).set_value(0).run()
+    assert not demo.exception and not any(b.label == "Aprobar el pedido de prueba" for b in demo.button)
+
+
+@pytest.fixture()
+def ofrecido(reales):
+    """Otro proveedor ofrece tomate en cajas de 5 kg a 8 €."""
+    i, prov = _tomate(reales)
+    base = reales.redactar(prov, [i])
+    pid = reales.aprobar(prov, [i], base, base)
+    reales.marcar_enviado(reales.lista()[0].por_enviar.id)
+    reales.guardar(pid, [Oferta(i, True, 8.0, "caja", 5.0, "sin")])
+    return i, prov, reales.lista()[0]
+
+
+def _probar(f, i, p, n=2):
+    correo = f.redactar_prueba(p, {i: n})
+    f.aprobar_prueba(p.id, {i: n}, "", correo, correo)
+    return f.lista()[0].pruebas[-1]
+
+
+@con_base
+def test_la_prueba_se_guarda_con_su_correo_aprobado(conn, reales, ofrecido):
+    i, prov, p = ofrecido
+    with pytest.raises(EnvioNoPermitido):                            # el correo no es el de esas cantidades
+        reales.aprobar_prueba(p.id, {i: 3}, "", reales.redactar_prueba(p, {i: 2}), reales.redactar_prueba(p, {i: 2}))
+    x = _probar(reales, i, p)
+    assert (x.cantidad, x.unidad, x.contenido, x.precio, x.decision) == (2, "caja", 5.0, 8.0, None)
+    with pytest.raises(EnvioNoPermitido):
+        reales.decidir(x, "si")                                      # todavía no se ha enviado
+    with pytest.raises(EnvioNoPermitido):
+        _probar(reales, i, p)                                        # dos veces la misma
+    with pytest.raises(EnvioNoPermitido):
+        reales.corregir(p.id)
+    reales.anular(x.correo_id)
+    assert not reales.lista()[0].pruebas and reales.lista()[0].estado == "respondida" and not reales.veredictos
+    x = _probar(reales, i, p)
+    reales.marcar_enviado(x.correo_id)
+    reales.decidir(x, "no", "llegó\nverde")
+    assert reales.veredictos[i, prov].nota == "llegó verde"
+    _probar(reales, i, p)                                     # se le puede dar otra oportunidad
+    with pytest.raises(EnvioNoPermitido):
+        reales.decidir(x, "si")                                      # ya hay una prueba más nueva
+
+
+def _compra(conn, i, prov, dia, precio):
+    """Un albarán aprobado con tomate de ese proveedor."""
+    d = conn.execute("insert into documento_compra (proveedor_id, tipo, numero, fecha, estado) "
+                     "values (%s, 'A', %s, %s, 'validado') returning id", (prov, f"P{prov}{dia}", dia)).fetchone()["id"]
+    conn.execute("insert into linea (documento_id, orden, descripcion_original, cantidad, unidad, precio_unitario, "
+                 "importe, producto_id, factor_a_base) values (%s, 1, 'TOMATE X', 2, 'caja', %s, %s, %s, 5)",
+                 (d, precio, 2 * precio, i))
+    conn.execute("insert into producto_proveedor (producto_id, proveedor_id, nombre_en_documento, unidad_compra, "
+                 "factor_a_base) values (%s, %s, 'TOMATE X', 'caja', 5) on conflict do nothing", (i, prov))
+
+
+@con_base
+def test_el_agente_no_le_compra_al_que_se_prueba_hasta_que_se_decide(conn, reales, ofrecido):
+    i, prov, p = ofrecido
+    antes = reales.pagados[i].proveedor
+    nombre = p.proveedor
+    conn.execute("update producto set vida_util_dias = 5, maximo_almacen = 60, consumo_semana = 20 where id = %s", (i,))
+    conn.execute("update proveedor set dias_reparto = '{lunes,miercoles,viernes}'")
+    x = _probar(reales, i, p)
+    reales.marcar_enviado(x.correo_id)
+    _compra(conn, i, prov, EN_DICIEMBRE, 8.0)
+
+    def quien():
+        f = FuenteReal(conn, EN_DICIEMBRE)
+        return f.estado.local.productos["tomate"].proveedor, [o.proveedor for o in f.ofertas.get("tomate", [])]
+
+    habitual, otros = quien()
+    assert habitual == antes and nombre not in otros                 # en pruebas ni siquiera como alternativa
+    nuevas = pantalla.cargar_reales(conn, EN_DICIEMBRE)
+    f = PeticionesReales(conn, EN_DICIEMBRE, nuevas)
+    assert f.pagados[i].proveedor == antes
+    viejo = f.pagados[i].proveedor_id
+    assert not otros_proveedores(conn, i, viejo, EN_DICIEMBRE)       # ni para avisar de que otro lo vende más barato
+    f.decidir(x, "si")
+    assert [o.proveedor_id for o in otros_proveedores(conn, i, viejo, EN_DICIEMBRE)] == [prov]
+    assert quien()[0] == nombre and f.pagados[i].proveedor == nombre and f.falta_para_pedirle(prov, i) == []
+    assert reales.falta_para_pedirle(prov, i)                        # con las compras de antes, falta su albarán
+    f.decidir(x, None)
+    f.decidir(x, "no")
+    assert quien() == (habitual, otros)
+
+
+@con_base
+def test_la_pantalla_con_compras_propias_llega_hasta_decidir(conn, propia):
+    pulsar(propia, "Rellenar a mano")
+    next(n for n in propia.number_input if n.label == "Precio (€)").set_value(8.0).run()
+    next(t for t in propia.text_input if t.label == "Por cada…").set_value("caja").run()
+    next(n for n in propia.number_input if n.label.startswith("Cuánto trae")).set_value(5.0).run()
+    pulsar(propia, "Guardar lo que ofrece")
+    pulsar(propia, "Aprobar el pedido de prueba")
+    pulsar(propia, "Ya lo he enviado")
+    pulsar(propia, "Nos lo quedamos")
+    assert any("aprobar en la **Bandeja**" in c.value for c in propia.caption)
+    assert conn.execute("select decision from prueba_producto").fetchone()["decision"] == "si"

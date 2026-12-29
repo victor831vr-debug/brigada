@@ -1,4 +1,4 @@
-"""Pedir precio a otro proveedor conocido: a quién, qué correo, cuándo insistir y si lo que ofrece compensa.
+"""Pedir precio a otro proveedor conocido: a quién, qué correo, cuándo insistir, si lo que ofrece compensa y la prueba.
 
 Aquí no hay ningún modelo ni base de datos. Los precios van en euros por unidad base (kg, l o ud) y sin impuestos,
 como en el seguimiento de precios.
@@ -13,8 +13,8 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from comanda.compras.mensaje import Trato, limpiar
-from comanda.compras.propuesta import AHORRO_MINIMO_PCT, cantidad, dia_largo
+from comanda.compras.mensaje import NOTA_MAXIMA, Trato, limpiar
+from comanda.compras.propuesta import AHORRO_MINIMO_PCT, cantidad, compra, dia_largo
 from comanda.precios.reglas import Umbrales
 from comanda.textos import una_linea
 
@@ -22,6 +22,7 @@ LABORABLES_DE_ESPERA = 3        # sin respuesta, se prepara un recordatorio
 RECORDATORIOS_MAXIMOS = 2
 CUERPO_MAXIMO = 1500
 PRECIO_VIEJO_DIAS = 60
+DIAS_DE_PRUEBA = 2              # para cuántos días se propone la cantidad de prueba
 CONDICIONES = {"pedido_minimo": "Pedido mínimo", "reparto": "Reparto", "muestra": "Cantidad pequeña para probar",
                "otro_precio": "Otros precios", "validez": "Hasta cuándo vale", "portes": "Portes",
                "pago": "Forma de pago", "pregunta": "Te preguntan"}
@@ -58,7 +59,7 @@ class Correo:
 @dataclass(frozen=True)
 class CorreoGuardado:
     id: int
-    tipo: str                      # peticion | recordatorio
+    tipo: str                      # peticion | recordatorio | prueba
     correo: Correo
     enviado_el: date | None = None      # None: aprobado y sin enviar
 
@@ -89,6 +90,32 @@ class Oferta:
 
 
 @dataclass(frozen=True)
+class Prueba:
+    """Una cantidad pequeña de un producto. `unidad`, `contenido` y `precio`, como los ofreció el proveedor."""
+
+    correo_id: int
+    producto_id: int
+    cantidad: int
+    unidad: str
+    contenido: float
+    precio: float
+    decision: str | None = None         # si | no | no_llego; None: sin probar todavía
+    nota: str = ""
+
+
+@dataclass(frozen=True)
+class Veredicto:
+    """Qué se decidió de un proveedor para un producto. Sin decisión: se está probando."""
+
+    decision: str | None = None
+    nota: str = ""
+    orden: float = 0.0                  # de la más vieja a la más nueva
+
+
+Veredictos = Mapping[tuple[int, int], Veredicto]        # (producto, proveedor)
+
+
+@dataclass(frozen=True)
 class Peticion:
     id: int
     proveedor_id: int
@@ -100,6 +127,7 @@ class Peticion:
     pagado: Mapping[int, tuple[float, str]] = ()        # lo que se pagaba al guardar la oferta, y a quién
     condiciones: tuple[tuple[str, str], ...] = ()       # (clave de CONDICIONES, frase copiada)
     motivo: str = ""
+    pruebas: tuple[Prueba, ...] = ()                    # las de los correos sin anular
 
     @property
     def por_enviar(self) -> CorreoGuardado | None:
@@ -150,10 +178,32 @@ def laborables(desde: date, hasta: date, festivos: Collection[date] = ()) -> int
 
 # --------------------------------------------------------------------------- a quién
 
-def pagados(compras: pd.DataFrame, semana: Mapping[int, float] | None = None) -> dict[int, Pagado]:
-    """La última compra de cada producto. Un precio disparatado no cuenta si el anterior era normal."""
+def habituales(compras: pd.DataFrame, veredictos: Veredictos) -> pd.DataFrame:
+    """Las compras que dicen a quién se le compra normalmente.
+
+    Una prueba no convierte a nadie en habitual hasta que se decide que sí. Desde entonces manda ese proveedor,
+    aunque lo último que llegó fuera del de antes.
+    """
+    def de(par: tuple[int, int]) -> pd.Series:
+        return (compras["producto_id"] == par[0]) & (compras["proveedor_id"] == par[1])
+
+    cuenta = pd.Series(True, index=compras.index)
+    for par in (k for k, v in veredictos.items() if v.decision != "si"):
+        otras = (compras["producto_id"] == par[0]) & cuenta & ~de(par)
+        if otras.any():                 # si es el único que lo vende, no hay otro habitual
+            cuenta &= ~de(par)
+    for par in sorted((k for k, v in veredictos.items() if v.decision == "si"), key=lambda k: veredictos[k].orden):
+        if de(par).any():
+            cuenta = cuenta & (compras["producto_id"] != par[0]) | de(par)
+    return compras[cuenta]
+
+
+def pagados(compras: pd.DataFrame, semana: Mapping[int, float] | None = None,
+            veredictos: Veredictos | None = None) -> dict[int, Pagado]:
+    """La última compra de cada producto a su proveedor habitual. Un precio disparatado no cuenta si el anterior era
+    normal."""
     salida = {}
-    for pid, grupo in compras.sort_values("fecha", kind="stable").groupby("producto_id"):
+    for pid, grupo in habituales(compras, veredictos or {}).sort_values("fecha", kind="stable").groupby("producto_id"):
         normal, factor = grupo["precio"].median(), Umbrales().sospechoso_factor
         fiables = grupo[(grupo["precio"] <= normal * factor) & (grupo["precio"] >= normal / factor)]
         u = (fiables if len(fiables) else grupo).iloc[-1]
@@ -162,22 +212,29 @@ def pagados(compras: pd.DataFrame, semana: Mapping[int, float] | None = None) ->
     return salida
 
 
-def candidatos(compras: pd.DataFrame, proveedores: Mapping[int, str], producto_id: int) -> list[Candidato]:
+def candidatos(compras: pd.DataFrame, proveedores: Mapping[int, str], producto_id: int,
+               veredictos: Veredictos | None = None) -> list[Candidato]:
     """Los demás proveedores conocidos, los más prometedores primero, y por qué.
 
     Primero quien ya ha vendido el producto, del más barato al más caro. Después, quien vende otros de su clase.
+    Al final, a quien ya se probó sin convencer. Al que se está probando no se le vuelve a preguntar.
     """
     suyas = compras[compras["producto_id"] == producto_id].sort_values("fecha", kind="stable")
     if suyas.empty:
         return []
-    actual, categoria, unidad = suyas.iloc[-1][["proveedor_id", "categoria", "unidad_base"]]
+    veredictos = veredictos or {}
+    actual, categoria, unidad = habituales(suyas, veredictos).iloc[-1][["proveedor_id", "categoria", "unidad_base"]]
     ya_vendido = suyas.groupby("proveedor_id").tail(1).set_index("proveedor_id")
     de_su_clase = compras[compras["categoria"] == categoria].groupby("proveedor_id")["producto_id"].nunique()
     filas = []
     for i, nombre in proveedores.items():
-        if i == actual:
+        probado = veredictos.get((producto_id, i))
+        if i == actual or probado and probado.decision is None:
             continue
-        if i in ya_vendido.index:
+        if probado and probado.decision == "no":
+            orden = (3, 0)
+            motivo = "ya lo probaste y no te convenció" + (f": {probado.nota}" if probado.nota else "")
+        elif i in ya_vendido.index:
             u = ya_vendido.loc[i]
             orden = (0, u["precio"])
             motivo = f"ya te lo vendió a {euros(u['precio'], unidad)} el {u['fecha']:%d/%m/%Y}"
@@ -218,6 +275,44 @@ def redactar_recordatorio(p: Peticion, destinatario: str | None, trato: Trato) -
         "¿Nos lo podéis pasar cuando tengáis un momento? Si no lo trabajáis, decídnoslo y no insistimos.",
         "Gracias."])
     return Correo(destinatario or None, primero.correo.asunto, cuerpo)
+
+
+def sugerir_prueba(oferta: Oferta, semana: float | None) -> int:
+    """Cuántas unidades del proveedor pedir para probar: lo de un par de días, y al menos una."""
+    return max(1, round(semana / 7 * DIAS_DE_PRUEBA / oferta.contenido)) if semana else 1
+
+
+def redactar_prueba(proveedor: str, destinatario: str | None, trato: Trato, ofertas: Sequence[Oferta],
+                    productos: Mapping[int, tuple[str, str]], cantidades: Mapping[int, int], nota: str = "") -> Correo:
+    """Las líneas salen de lo que ofreció y de las cantidades elegidas. La persona solo añade la `nota`.
+
+    `productos`: id -> (nombre, unidad base).
+    """
+    pedidas = [o for o in ofertas if cantidades.get(o.producto_id, 0) > 0]
+    lineas = [f"- {en_unidades(cantidades[o.producto_id], o.unidad, o.contenido, productos[o.producto_id][1])} · "
+              f"{una_linea(productos[o.producto_id][0])}, a {_precio_ofrecido(o, productos[o.producto_id][1])}"
+              for o in pedidas]
+    duda = "¿Esos precios llevan impuestos? " if any(o.impuestos == "no_dice" for o in pedidas) else ""
+    cuerpo = "\n\n".join(x for x in (
+        trato.saludo or trato.general(proveedor),
+        "Gracias por los precios. Antes de hacer un pedido normal, queremos probar una cantidad pequeña:",
+        "\n".join(lineas), limpiar(nota, NOTA_MAXIMA),
+        f"{duda}¿Nos lo podéis traer en vuestro próximo reparto? Decidnos qué día llegaría, por favor.",
+        "Gracias.") if x)
+    nombres = [productos[o.producto_id][0] for o in pedidas]
+    return Correo(destinatario or None, f"Pedido de prueba: {_enumerar(nombres)}", cuerpo)
+
+
+def en_unidades(n: int, unidad: str, contenido: float, base: str) -> str:
+    """«2 cajas de 5 kg», o «4 kg» si lo vende suelto."""
+    unidad = base if contenido == 1 else una_linea(unidad, 30) or "envase"
+    return compra(n, unidad, round(contenido * 1000), base)
+
+
+def _precio_ofrecido(o: Oferta, base: str) -> str:
+    impuestos = {"sin": " sin impuestos", "con": " con impuestos"}.get(o.impuestos, "")
+    return (euros(o.precio, base) if o.contenido == 1 else
+            f"{euros(o.precio)} cada {una_linea(o.unidad, 30) or 'envase'}") + impuestos
 
 
 def corregido(correo: Correo, cuerpo: str) -> Correo:
