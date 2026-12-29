@@ -102,7 +102,8 @@ for nombre, d, repetida in st.session_state.pop("_resultados", []):
         st.warning(f"**{nombre}**: parece un {que}. Está en la bandeja, pero no se podrá aprobar como compra: "
                    "revísalo o archívalo.")
     if repetida:
-        st.warning(f"**{nombre}**: esta foto ya se había subido (documento #{repetida[0]['id']}).")
+        estado = {"pendiente": "pendiente en la bandeja", "validado": "aprobada", "archivado": "archivada"}
+        st.warning(f"**{nombre}**: esta foto ya se había subido (está {estado[repetida[0]['estado']]}).")
     if nube is not None and servicio.falta_en_nube(d):
         st.warning(f"**{nombre}**: no se pudo copiar a Google Drive. Queda la copia local.")
 
