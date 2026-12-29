@@ -944,3 +944,24 @@ propondría otra vez mientras se envía).
 
 Consecuencias: si se envió y nadie lo anota ni contesta, el agente pedirá de más, no de menos. La pregunta sale durante
 tres días, como la de si llegó todo.
+
+## 050 · En la bandeja, la foto al lado de los campos
+
+Fecha: 2026-12-29 · Estado: borrador
+
+Contexto: para comprobar un documento había que subir y bajar entre la foto y los campos, y al archivar la página se
+quedaba abajo.
+
+Decisión:
+- En pantalla ancha la foto va a la izquierda y no se mueve al desplazarse; a la derecha, lo que se revisa. En el móvil,
+  una debajo de la otra.
+- Al aprobar, archivar o rechazar, la página vuelve arriba.
+- «Todo cuadra» se despliega y enseña cada cuenta hecha.
+- La bandeja deja de enseñar el número interno del documento. Si dos se llaman igual, se distinguen por la fecha y por
+  cuándo se subieron.
+
+Alternativas: foto y campos a partes iguales (la tabla de líneas no cabe en un portátil); dejar el número interno (parece
+el número de la factura).
+
+Consecuencias: la foto se ve más pequeña y se amplía con su botón. La tabla de líneas puede necesitar desplazarse de lado
+para ver producto y factor.

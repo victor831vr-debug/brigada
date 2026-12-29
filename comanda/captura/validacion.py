@@ -133,15 +133,30 @@ def _iva_por_tipo(doc: DocumentoLeido) -> list[Aviso]:
     return out
 
 
+def _precio(valor: float) -> str:
+    """Con dos decimales, o con hasta cuatro si el precio los tiene."""
+    texto = f"{valor:.4f}".rstrip("0")
+    return texto if len(texto.split(".")[1]) >= 2 else f"{valor:.2f}"
+
+
+def comprobaciones(doc: DocumentoLeido) -> list[str]:
+    """Las comprobaciones numéricas que se han podido hacer, escritas para leerlas. Si fallan, lo dice `validar`."""
+    out = []
+    for n, ln in enumerate(doc.lineas, start=1):
+        if ln.cantidad is not None and ln.precio_unitario is not None and ln.importe is not None:
+            descuento = f" − {ln.descuento_pct:g} %" if ln.descuento_pct else ""
+            out.append(f"Línea {n}, {ln.descripcion}: {ln.cantidad:g} × {_precio(ln.precio_unitario)} €{descuento} "
+                       f"= {ln.importe:.2f} €")
+    if doc.lineas and all(ln.importe is not None for ln in doc.lineas) and doc.base_imponible is not None:
+        out.append(f"Las líneas suman la base imponible: {doc.base_imponible:.2f} €")
+    if None not in (doc.base_imponible, doc.total_iva, doc.total):
+        out.append(f"Base {doc.base_imponible:.2f} € + impuesto {doc.total_iva:.2f} € = total {doc.total:.2f} €")
+    return out
+
+
 def n_comprobaciones(doc: DocumentoLeido) -> int:
     """Cuántas comprobaciones numéricas se han podido hacer. Con 0, «todo cuadra» no significa nada."""
-    n = sum(1 for ln in doc.lineas
-            if ln.cantidad is not None and ln.precio_unitario is not None and ln.importe is not None)
-    if doc.lineas and all(ln.importe is not None for ln in doc.lineas) and doc.base_imponible is not None:
-        n += 1
-    if None not in (doc.base_imponible, doc.total_iva, doc.total):
-        n += 1
-    return n
+    return len(comprobaciones(doc))
 
 
 def hay_errores(avisos: list[Aviso]) -> bool:
@@ -208,10 +223,10 @@ def avisos_duplicado(doc: DocumentoLeido, candidatos: list[dict]) -> list[Aviso]
                                 "revisa si son documentos distintos")
             exacto = c["numero"].strip() == doc.numero.strip()
             nivel = "error" if exacto and c["estado"] == "validado" else "aviso"
-            out.append(Aviso(nivel, "cabecera", f"El número {doc.numero} ya está en el documento #{c['id']} "
+            out.append(Aviso(nivel, "cabecera", f"El número {doc.numero} ya está en otro documento "
                              f"({c['numero']}, {c['fecha']}, {donde}) {comparacion}.", "V5"))
         else:
-            out.append(Aviso("aviso", "cabecera", f"El documento #{c['id']} ({c['numero']}, {donde}) tiene la "
+            out.append(Aviso("aviso", "cabecera", f"Otro documento ({c['numero']}, {donde}) tiene la "
                              f"misma fecha y el mismo total ({doc.total:.2f} €) con otro número: ¿es el mismo?",
                              "V6"))
     return out
