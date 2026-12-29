@@ -974,3 +974,21 @@ el número de la factura).
 
 Consecuencias: la foto se ve más pequeña y se amplía con su botón. La tabla de líneas puede necesitar desplazarse de lado
 para ver producto y factor.
+
+## 051 · El reparto entre foto y campos lo elige quien revisa
+
+Fecha: 2026-12-29 · Estado: borrador
+
+Contexto: cada documento pide ver una cosa más grande: unas veces la foto y otras los campos.
+
+Decisión:
+- En pantalla ancha hay un separador que se arrastra entre los dos. La foto puede ocupar del 25 % al 68 %; se parte del
+  45 % y con doble clic se vuelve a él. El navegador recuerda la elección.
+- Cuando los campos se quedan estrechos, pasan a la línea de abajo.
+- El filtro «Nivel» de Precios pasa de desplegable a botones, para que se vean todos.
+
+Alternativas: un reparto fijo más ancho para la foto (no sirve para todos los documentos ni pantallas); un control con
+tres tamaños (más sencillo, pero menos directo).
+
+Consecuencias: el separador se apoya en nombres internos de Streamlit. Si una versión los cambia, desaparece y las
+columnas quedan fijas.

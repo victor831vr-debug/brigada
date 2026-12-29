@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pandas as pd
+import separador
 import streamlit as st
 from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar, titulo
 
@@ -29,11 +30,7 @@ if st.session_state.pop("_arriba", False):
     const subir = () => document.querySelector('[data-testid="stMain"]')?.scrollTo({{top: 0}});
     subir(); setTimeout(subir, 300);</script>""", unsafe_allow_javascript=True)
 # En pantalla ancha, la foto se queda a la vista a la izquierda mientras se revisa a la derecha.
-st.html("""<style>@media (min-width: 641px) {
-  [data-testid="stMainBlockContainer"] { padding-left: 2rem; padding-right: 2rem; padding-bottom: 2rem; }
-  [data-testid="stColumn"]:has(.st-key-bandeja_foto) {
-    position: sticky; top: 3.75rem; align-self: flex-start; max-height: calc(100vh - 4.5rem); overflow-y: auto; }
-}</style>""")
+separador.estilo()
 titulo("Bandeja")
 if "_mensaje" in st.session_state:
     st.toast(st.session_state.pop("_mensaje"))
@@ -85,8 +82,9 @@ k = f"d{elegido}_{len(intentos)}_"  # una relectura renueva el formulario
 nube = almacen_nube()
 paginas = servicio.asegurar_paginas_locales(d, nube, Path("/tmp/comanda/cache"))
 ruta = paginas[0] if paginas else None
-izquierda, derecha = st.columns([2, 3], gap="medium")
+izquierda, derecha = st.columns(2, gap="medium")            # el reparto lo pone separador.py
 with izquierda, st.container(key="bandeja_foto"):
+    separador.tirador()
     with st.expander(f"Foto{'s' if d['paginas'] else ''}", expanded=True):
         if ruta:
             for n, pagina in enumerate(paginas, start=1):
