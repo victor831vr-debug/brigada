@@ -226,10 +226,10 @@ class FuenteReal:
         Si el albarán ya está aprobado y trae todo, no se pregunta.
         """
         filas = self.conn.execute(
-            "select pe.id, pr.nombre as proveedor, coalesce(pe.llega_el, pe.fecha_entrega_prevista) as dia, "
+            SUYO + "select pe.id, pr.nombre as proveedor, coalesce(pe.llega_el, pe.fecha_entrega_prevista) as dia, "
             "p.nombre as producto, l.cantidad::int as pedida, l.unidad_compra, r.cantidad::int as llegaron, "
             "coalesce(d.formato, pp.factor_a_base)::float as formato, "
-            "exists (select 1 from pedido_documento x where x.pedido_id = pe.id) as hay_documento, "
+            "exists (select 1 from suyo x where x.pedido_id = pe.id) as hay_documento, "
             f"{EN_DOCUMENTO}::float as en_documento "
             "from pedido pe join proveedor pr on pr.id = pe.proveedor_id join pedido_linea l on l.pedido_id = pe.id "
             "join producto p on p.id = l.producto_id join producto_proveedor pp on pp.id = l.producto_proveedor_id "
@@ -513,10 +513,17 @@ def _decision(r: dict) -> Decision:
                     round(r["al_llegar"] * 1000), r["motivo"], r["id"])
 
 
+# Los documentos de cada pedido, calculados una vez por consulta, y el día en que llegó lo que traen. Un albarán
+# posterior dice cuándo se entregó; una factura solo dice cuándo se hizo, así que vale el día en que tocaba el pedido.
+SUYO = ("with suyo as materialized (select x.pedido_id, x.documento_id, case when dc.tipo = 'A' "
+        "then greatest(dc.fecha, coalesce(pd.llega_el, pd.fecha_entrega_prevista)) "
+        "else coalesce(pd.llega_el, pd.fecha_entrega_prevista) end as dia from pedido_documento x "
+        "join pedido pd on pd.id = x.pedido_id join documento_compra dc on dc.id = x.documento_id) ")
+
 # Cuánto trae de una línea de pedido su documento. Un albarán y su factura traen lo mismo: vale el tipo de documento
 # que más dice, no la suma.
 EN_DOCUMENTO = (
-    "(select max(t.cantidad) from (select sum(li.cantidad * li.factor_a_base) as cantidad from pedido_documento x "
+    "(select max(t.cantidad) from (select sum(li.cantidad * li.factor_a_base) as cantidad from suyo x "
     "join documento_compra dc on dc.id = x.documento_id join linea li on li.documento_id = dc.id "
     "where x.pedido_id = pe.id and li.producto_id = l.producto_id group by dc.tipo) t)")
 
@@ -532,9 +539,11 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
     menos: entonces se resta la diferencia, porque un albarán también puede traer lo que nunca se descargó.
     """
     recibido = conn.execute(
-        "select d.fecha, p.nombre, sum(l.cantidad * l.factor_a_base) as cantidad from linea l "
+        SUYO + "select coalesce(x.dia, d.fecha) as fecha, p.nombre, "
+        "sum(l.cantidad * l.factor_a_base) as cantidad from linea l "
         "join documento_compra d on d.id = l.documento_id join producto p on p.id = l.producto_id "
-        "where d.estado = 'validado' and d.fecha between %s and %s and l.factor_a_base is not null "
+        "left join (select documento_id, min(dia) as dia from suyo group by 1) x on x.documento_id = d.id "
+        "where d.estado = 'validado' and coalesce(x.dia, d.fecha) between %s and %s and l.factor_a_base is not null "
         "and (d.tipo = 'A' or not exists (select 1 from documento_compra a join linea la on la.documento_id = a.id "
         "where a.factura_id = d.id and a.estado = 'validado' and la.producto_id = l.producto_id)) "
         # La factura de todo el mes repite lo que ya contó cada pedido, y con la fecha cambiada.
@@ -542,9 +551,9 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
         "select 1 from pedido pe join pedido_linea pl on pl.pedido_id = pe.id where pe.proveedor_id = d.proveedor_id "
         "and pl.producto_id = l.producto_id and pe.estado in ('correo_aprobado', 'enviado') "
         "and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between d.fecha - 31 and d.fecha)) "
-        "group by d.fecha, p.nombre order by d.fecha", (desde, hasta)).fetchall()
+        "group by 1, p.nombre order by 1", (desde, hasta)).fetchall()
     pedido = conn.execute(
-        "select coalesce(pe.llega_el, pe.fecha_entrega_prevista) as fecha, p.nombre, "
+        SUYO + "select coalesce(pe.llega_el, pe.fecha_entrega_prevista) as fecha, p.nombre, "
         "coalesce(r.cantidad, l.cantidad) * coalesce(d.formato, pp.factor_a_base) as cantidad from pedido_linea l "
         "join pedido pe on pe.id = l.pedido_id join producto p on p.id = l.producto_id "
         "join producto_proveedor pp on pp.id = l.producto_proveedor_id "
@@ -553,18 +562,18 @@ def _movimientos(conn, desde: date, hasta: date) -> list[Movimiento]:
         "where pe.estado in ('correo_aprobado', 'enviado') "
         "and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between %s and %s "
         "and coalesce(r.cantidad, l.cantidad) > 0 and not exists ("
-        "select 1 from pedido_documento x where x.pedido_id = pe.id and (r.cantidad is null or exists ("
+        "select 1 from suyo x where x.pedido_id = pe.id and (r.cantidad is null or exists ("
         "select 1 from linea li where li.documento_id = x.documento_id and li.producto_id = l.producto_id))) "
         "order by 1", (desde, hasta)).fetchall()
     de_menos = conn.execute(
-        "select t.fecha, t.nombre, t.llego - t.en_documento as cantidad from ("
-        "select coalesce(pe.llega_el, pe.fecha_entrega_prevista) as fecha, p.nombre, "
+        SUYO + "select t.fecha, t.nombre, t.llego - t.en_documento as cantidad from ("
+        "select (select max(x.dia) from suyo x where x.pedido_id = pe.id) as fecha, p.nombre, "
         f"r.cantidad * coalesce(d.formato, pp.factor_a_base) as llego, {EN_DOCUMENTO} as en_documento "
         "from recepcion r join pedido_linea l on l.id = r.pedido_linea_id join pedido pe on pe.id = l.pedido_id "
         "join producto p on p.id = l.producto_id join producto_proveedor pp on pp.id = l.producto_proveedor_id "
         "left join pedido_decision d on d.pedido_id = l.pedido_id and d.producto_id = l.producto_id "
-        "where r.cantidad < l.cantidad and coalesce(pe.llega_el, pe.fecha_entrega_prevista) between %s and %s) t "
-        "where t.llego < t.en_documento", (desde, hasta)).fetchall()
+        "where r.cantidad < l.cantidad) t where t.llego < t.en_documento and t.fecha between %s and %s",
+        (desde, hasta)).fetchall()
     confirmado = conn.execute(
         "select e.fecha, p.nombre, e.cantidad, e.origen from existencia_confirmada e "
         "join producto p on p.id = e.producto_id where e.fecha between %s and %s order by e.id",
