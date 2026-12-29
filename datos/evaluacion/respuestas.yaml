@@ -1,6 +1,6 @@
 # Respuestas de proveedor para medir cuánto acierta la lectura. DATOS FICTICIOS: textos y precios inventados.
 #
-# Estado: PROPUESTA. Falta que una persona las revise, quite o añada.
+# Estado: REVISADA por una persona el 2026-12-29.
 #
 # productos: por lo que se preguntó, con la unidad en la que se mide cada uno.
 # espera: lo que tiene que quedar propuesto, después de las comprobaciones del código.
@@ -8,7 +8,10 @@
 #   impuestos: sin | con | no_dice (si falta, no_dice) · pct: solo si van dentro · «no»: no lo tiene
 #   Un producto del que no dice nada no aparece.
 # condiciones: los tipos que tienen que salir. De más también es un fallo.
-estado: propuesta
+#
+# Cambios después de medir: la 16 no esperaba «otro_precio». El lector enseñaba el precio de antes de la oferta y una
+# persona lo dio por bueno (2026-12-29).
+estado: revisada
 respuestas:
   - {n: 1, familia: Precio directo, productos: {tomate: kg},
      texto: "Buenos días, el tomate rama lo tenemos a 1,85 €/kg sin impuestos. Un saludo",
@@ -58,7 +61,7 @@ respuestas:
      espera: {aguacate: {precio: 4.10, trae: 1}}, condiciones: [otro_precio]}
   - {n: 16, familia: Varios precios, productos: {harina de trigo: kg},
      texto: "Harina de trigo: antes 4,75 € el saco de 5 kg, ahora en oferta 4,20 € el saco de 5 kg hasta el 15 de abril.",
-     espera: {harina de trigo: {precio: 4.20, trae: 5}}, condiciones: [validez]}
+     espera: {harina de trigo: {precio: 4.20, trae: 5}}, condiciones: [validez, otro_precio]}
   - {n: 17, familia: Condiciones, productos: {queso feta: kg},
      texto: "Feta en envase de 900 g, 8,10 € más IVA. Portes 6 € si no llegáis a 100 €. Pago al contado el primer pedido. Podéis pedir un envase suelto para probar.",
      espera: {queso feta: {precio: 8.10, trae: 0.9, impuestos: sin}}, condiciones: [portes, pago, muestra]}

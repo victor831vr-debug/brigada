@@ -847,7 +847,7 @@ tiempos, la Bandeja pasa de 1,5 a 0,8 s y aprobar de 4,8 a 2,8 s, sin contar Goo
 
 ## 046 · Pedir precio a otro proveedor conocido
 
-Fecha: 2026-12-23 · Estado: propuesta, sin medir con el modelo
+Fecha: 2026-12-23 · Estado: propuesta, medida el 2026-12-29
 
 Contexto: un aviso de subida no dice si otro proveedor sale mejor. Para saberlo hay que preguntar, esperar y comparar.
 
@@ -873,6 +873,15 @@ Consecuencias: con una foto, las frases se comprueban contra lo que el propio mo
 enseña al confirmar, y se dice que el texto lo ha copiado el modelo. También se avisa si la unidad no está junto al
 precio o si la frase trae más de un precio. Se mide con 20 respuestas inventadas (`python eval/medir_respuestas.py`). La cantidad pequeña de
 prueba va en la entrega siguiente, y buscar proveedores nuevos, después de la demo pública.
+
+Medición (2026-12-29, Haiku 5.5): 18 de 20 respuestas y 56 de 60 lecturas, sin ningún precio, formato ni impuesto mal.
+Se hacen dos ajustes, aprobados por una persona:
+- Si el proveedor nombra un producto sin dar ninguna cifra, por ejemplo para preguntar, cuenta como que no dice nada de
+  él. Antes salía un precio en blanco con un aviso.
+- En la respuesta 16 se da por bueno que enseñe el precio de antes de la oferta. Lo que fallaba era lo que se esperaba.
+
+El resultado que cuenta sigue siendo 18 de 20. Con los ajustes, esas mismas lecturas pasarían todas, pero no es una
+medición nueva.
 
 ## 047 · Un pedido de prueba antes de cambiar de proveedor
 

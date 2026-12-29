@@ -159,6 +159,8 @@ def _comprobar(leidos: Sequence[_Producto], productos: Mapping[int, tuple[str, s
         i = ids.get(_llano(x.producto))
         if i is None or i in salida:
             continue
+        if x.disponible and x.precio is None and not _cifras(x.frase):
+            continue                    # lo nombra sin dar precio, por ejemplo para preguntar: no dice nada de él
         frase = _copiada(x.frase, texto)
         if not x.disponible:
             salida[i] = Leido(Oferta(i, disponible=not frase), frase,
