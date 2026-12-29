@@ -873,3 +873,27 @@ Consecuencias: con una foto, las frases se comprueban contra lo que el propio mo
 enseña al confirmar, y se dice que el texto lo ha copiado el modelo. También se avisa si la unidad no está junto al
 precio o si la frase trae más de un precio. Se mide con 20 respuestas inventadas (`python eval/medir_respuestas.py`). La cantidad pequeña de
 prueba va en la entrega siguiente, y buscar proveedores nuevos, después de la demo pública.
+
+## 048 · Un documento con otra fecha también puede ser el de un pedido
+
+Fecha: 2026-12-29 · Estado: borrador
+
+Contexto: un pedido aprobado cuenta como recibido el día que tocaba, hasta que se aprueba su albarán o su factura. Solo
+se emparejaban si sus fechas distaban un día como mucho. Con más diferencia contaban los dos: un pedido de 22 kg con el
+albarán fechado dos días después sumaba 44, y el agente habría pedido de menos.
+
+Decisión:
+- Se mantiene la regla de un día. Si el pedido no tiene ningún documento así, valen los del mismo proveedor de los siete
+  días siguientes que traigan al menos la mitad de sus productos, si no hay un pedido posterior más cercano.
+- Si tampoco los hay, vale uno de hasta tres días antes, si es posterior al día en que se pidió, no es de otro pedido y
+  trae todo lo pedido (con un 10 % de margen).
+- Un albarán posterior cuenta el día de su fecha. Una factura cuenta el día en que tocaba el pedido, porque su fecha no
+  dice cuándo llegó.
+- Un abono resta, pero no hace las veces del albarán.
+
+Alternativas: ampliar sin más el margen a siete días (juntaría compras distintas de un proveedor que reparte varias veces
+por semana); pedir a una persona que una cada documento con su pedido (más trabajo en cada entrega).
+
+Consecuencias: es una estimación. Una compra hecha fuera de la aplicación en los días siguientes puede tomarse por el
+pedido si trae los mismos productos y no se ha subido el albarán. Un albarán y una factura que no se hayan unido en la
+Bandeja siguen contando los dos. Los siete días, los tres y la mitad son valores de partida, sin medir con datos reales.

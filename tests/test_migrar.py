@@ -101,7 +101,7 @@ def test_una_migracion_que_falla_no_deja_nada_y_para(base, tmp_path, capsys):
 
 @con_base
 def test_aplica_las_que_faltan_en_una_base_antigua(base):
-    base.execute("drop table mensaje, pedido_decision, ajuste_producto")
+    base.execute("drop view pedido_documento; drop table mensaje, pedido_decision, ajuste_producto")
     base.execute("drop trigger pedido_enviado_con_mensaje on pedido")
     assert "009_mensajes.sql" in " ".join(r.texto for r in comprobar.comprobar_base(URL))
     assert correr() == 0
