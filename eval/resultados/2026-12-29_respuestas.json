@@ -1,0 +1,1700 @@
+{
+ "1": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.85,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "el tomate rama lo tenemos a 1,85 €/kg sin impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00048510000000000003,
+   "segundos": 5.14
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.85,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "el tomate rama lo tenemos a 1,85 €/kg sin impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00046060000000000003,
+   "segundos": 4.96
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.85,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "el tomate rama lo tenemos a 1,85 €/kg sin impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004886000000000001,
+   "segundos": 4.96
+  }
+ ],
+ "2": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 3.95,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "aguacate 3,95",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 1.9,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "tomate 1,90",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     },
+     {
+      "producto_id": 3,
+      "disponible": true,
+      "precio": 1.7,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "limón 1,70",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "pedido_minimo",
+      "frase": "Mínimo 60 euros",
+      "titulo": "Pedido mínimo"
+     },
+     {
+      "tipo": "reparto",
+      "frase": "repartimos lunes y jueves",
+      "titulo": "Reparto"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0007016,
+   "segundos": 6.45
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 3.95,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "aguacate 3,95",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 1.9,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "tomate 1,90",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     },
+     {
+      "producto_id": 3,
+      "disponible": true,
+      "precio": 1.7,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "limón 1,70",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "pedido_minimo",
+      "frase": "Mínimo 60 euros",
+      "titulo": "Pedido mínimo"
+     },
+     {
+      "tipo": "reparto",
+      "frase": "repartimos lunes y jueves",
+      "titulo": "Reparto"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006891,
+   "segundos": 5.19
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 3.95,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "aguacate 3,95",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 1.9,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "tomate 1,90",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     },
+     {
+      "producto_id": 3,
+      "disponible": true,
+      "precio": 1.7,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "limón 1,70",
+      "aviso": "Junto al precio no pone «kg». Comprueba por qué es ese precio."
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "pedido_minimo",
+      "frase": "Mínimo 60 euros",
+      "titulo": "Pedido mínimo"
+     },
+     {
+      "tipo": "reparto",
+      "frase": "repartimos lunes y jueves",
+      "titulo": "Reparto"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0007011000000000001,
+   "segundos": 5.2
+  }
+ ],
+ "3": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.75,
+      "unidad": "docena",
+      "contenido": 12.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "La docena de huevos L te sale a 2,75 €",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004724,
+   "segundos": 3.07
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.75,
+      "unidad": "docena",
+      "contenido": 12.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "La docena de huevos L te sale a 2,75 €",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00043289999999999995,
+   "segundos": 2.54
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.75,
+      "unidad": "docena",
+      "contenido": 12.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "La docena de huevos L te sale a 2,75 €",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004919,
+   "segundos": 3.41
+  }
+ ],
+ "4": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 12.9,
+      "unidad": "caja",
+      "contenido": 15.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Naranja de zumo en caja de 15 kg a 12,90 € la caja, más impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005049,
+   "segundos": 3.13
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 12.9,
+      "unidad": "caja",
+      "contenido": 15.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Naranja de zumo en caja de 15 kg a 12,90 € la caja, más impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005274,
+   "segundos": 3.42
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 12.9,
+      "unidad": "caja",
+      "contenido": 15.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Naranja de zumo en caja de 15 kg a 12,90 € la caja, más impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005049,
+   "segundos": 3.9
+  }
+ ],
+ "5": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 11.4,
+      "unidad": "caja",
+      "contenido": 12.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "La caja son 11,40 €",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004618,
+   "segundos": 3.63
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 11.4,
+      "unidad": "caja",
+      "contenido": 12.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "La caja son 11,40 €",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00047430000000000004,
+   "segundos": 3.69
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 11.4,
+      "unidad": "caja",
+      "contenido": 12.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "La caja son 11,40 €",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005033,
+   "segundos": 3.83
+  }
+ ],
+ "6": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 6.6,
+      "unidad": "cartón",
+      "contenido": 30.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Os podemos servir el huevo L en cartón de 30 huevos: 6,60 € el cartón",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.000513,
+   "segundos": 3.99
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 6.6,
+      "unidad": "cartón",
+      "contenido": 30.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Os podemos servir el huevo L en cartón de 30 huevos: 6,60 € el cartón",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005225,
+   "segundos": 4.13
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 6.6,
+      "unidad": "cartón",
+      "contenido": 30.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Os podemos servir el huevo L en cartón de 30 huevos: 6,60 € el cartón",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005345,
+   "segundos": 3.5
+  }
+ ],
+ "7": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.2,
+      "unidad": "bandeja",
+      "contenido": 0.5,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "bandeja de 500 g a 2,20 €, IGIC no incluido",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005791,
+   "segundos": 4.33
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.2,
+      "unidad": "bandeja",
+      "contenido": 0.5,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Fresa: bandeja de 500 g a 2,20 €, IGIC no incluido",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005421,
+   "segundos": 3.39
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.2,
+      "unidad": "bandeja",
+      "contenido": 0.5,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Fresa: bandeja de 500 g a 2,20 €, IGIC no incluido",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005116000000000001,
+   "segundos": 3.05
+  }
+ ],
+ "8": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 11.0,
+      "unidad": "caja",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "El tomate está a 11 € la caja",
+      "aviso": "No dice cuánto trae: escríbelo en kg, o pregúntaselo."
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00047410000000000003,
+   "segundos": 3.63
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 11.0,
+      "unidad": "caja",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "El tomate está a 11 € la caja",
+      "aviso": "No dice cuánto trae: escríbelo en kg, o pregúntaselo."
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00044110000000000004,
+   "segundos": 3.16
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 11.0,
+      "unidad": "caja",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "El tomate está a 11 € la caja",
+      "aviso": "No dice cuánto trae: escríbelo en kg, o pregúntaselo."
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00044110000000000004,
+   "segundos": 2.37
+  }
+ ],
+ "9": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.95,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Te paso el tomate, 1,95 el kilo",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005449,
+   "segundos": 4.06
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.95,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Te paso el tomate, 1,95 el kilo",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005404,
+   "segundos": 4.18
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.95,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Te paso el tomate, 1,95 el kilo",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006089,
+   "segundos": 4.27
+  }
+ ],
+ "10": [
+  {
+   "fallos": [
+    "bacon: no decía nada"
+   ],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": null,
+      "unidad": "",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Para daros precio del bacon necesito saber una cosa: ¿cuántos kilos gastáis a la semana?",
+      "aviso": "No se ha encontrado ese precio en la respuesta. Míralo tú."
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "pregunta",
+      "frase": "¿cuántos kilos gastáis a la semana?",
+      "titulo": "Te preguntan"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006745,
+   "segundos": 5.59
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [],
+    "condiciones": [
+     {
+      "tipo": "pregunta",
+      "frase": "¿cuántos kilos gastáis a la semana?",
+      "titulo": "Te preguntan"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.000498,
+   "segundos": 3.5
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [],
+    "condiciones": [
+     {
+      "tipo": "pregunta",
+      "frase": "¿cuántos kilos gastáis a la semana?",
+      "titulo": "Te preguntan"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.000553,
+   "segundos": 3.85
+  }
+ ],
+ "11": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 19.26,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "con",
+      "impuesto_pct": 7.0,
+      "frase": "Café en grano de la casa, 19,26 € el kilo con el 7 % de IGIC incluido",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004931,
+   "segundos": 3.86
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 19.26,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "con",
+      "impuesto_pct": 7.0,
+      "frase": "19,26 € el kilo con el 7 % de IGIC incluido",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005201,
+   "segundos": 3.41
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 19.26,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "con",
+      "impuesto_pct": 7.0,
+      "frase": "19,26 € el kilo con el 7 % de IGIC incluido",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004906,
+   "segundos": 3.71
+  }
+ ],
+ "12": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 9.5,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "con",
+      "impuesto_pct": 0.0,
+      "frase": "Mantequilla en bloque de 1 kg: 9,50 €, impuestos incluidos",
+      "aviso": "Lleva los impuestos dentro y no dice cuánto: escríbelo."
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.000678,
+   "segundos": 4.97
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 9.5,
+      "unidad": "bloque",
+      "contenido": 1.0,
+      "impuestos": "con",
+      "impuesto_pct": 0.0,
+      "frase": "Mantequilla en bloque de 1 kg: 9,50 €, impuestos incluidos",
+      "aviso": "Lleva los impuestos dentro y no dice cuánto: escríbelo."
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00067,
+   "segundos": 4.43
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 9.5,
+      "unidad": "bloque",
+      "contenido": 1.0,
+      "impuestos": "con",
+      "impuesto_pct": 0.0,
+      "frase": "Mantequilla en bloque de 1 kg: 9,50 €, impuestos incluidos",
+      "aviso": "Lleva los impuestos dentro y no dice cuánto: escríbelo."
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.000632,
+   "segundos": 4.39
+  }
+ ],
+ "13": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": false,
+      "precio": null,
+      "unidad": "",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "salmón no trabajamos",
+      "aviso": ""
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 10.8,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "El jamón cocido extra, 10,80 €/kg sin IVA",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005671000000000001,
+   "segundos": 3.59
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": false,
+      "precio": null,
+      "unidad": "",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "salmón no trabajamos",
+      "aviso": ""
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 10.8,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "El jamón cocido extra, 10,80 €/kg sin IVA",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005996,
+   "segundos": 3.79
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": false,
+      "precio": null,
+      "unidad": "",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "salmón no trabajamos",
+      "aviso": ""
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 10.8,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "El jamón cocido extra, 10,80 €/kg sin IVA",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006306,
+   "segundos": 3.87
+  }
+ ],
+ "14": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": false,
+      "precio": null,
+      "unidad": "",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Ahora mismo no tenemos arándano, hasta abril nada",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004905,
+   "segundos": 3.23
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": false,
+      "precio": null,
+      "unidad": "",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Ahora mismo no tenemos arándano, hasta abril nada",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004815,
+   "segundos": 3.68
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": false,
+      "precio": null,
+      "unidad": "",
+      "contenido": null,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Ahora mismo no tenemos arándano, hasta abril nada",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.000498,
+   "segundos": 3.3
+  }
+ ],
+ "15": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 4.1,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Aguacate Hass a 4,10 €/kg",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "otro_precio",
+      "frase": "Si pedís más de 50 kg os lo dejo en 3,70 €/kg",
+      "titulo": "Otros precios"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004724,
+   "segundos": 3.07
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 4.1,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Aguacate Hass a 4,10 €/kg",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "otro_precio",
+      "frase": "Si pedís más de 50 kg os lo dejo en 3,70 €/kg",
+      "titulo": "Otros precios"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.00048689999999999996,
+   "segundos": 2.85
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 4.1,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "Aguacate Hass a 4,10 €/kg",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "otro_precio",
+      "frase": "Si pedís más de 50 kg os lo dejo en 3,70 €/kg",
+      "titulo": "Otros precios"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004809,
+   "segundos": 2.99
+  }
+ ],
+ "16": [
+  {
+   "fallos": [
+    "condición de más: otro_precio"
+   ],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 4.2,
+      "unidad": "saco",
+      "contenido": 5.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "ahora en oferta 4,20 € el saco de 5 kg",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "validez",
+      "frase": "hasta el 15 de abril",
+      "titulo": "Hasta cuándo vale"
+     },
+     {
+      "tipo": "otro_precio",
+      "frase": "antes 4,75 € el saco de 5 kg",
+      "titulo": "Otros precios"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006412000000000001,
+   "segundos": 4.69
+  },
+  {
+   "fallos": [
+    "condición de más: otro_precio"
+   ],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 4.2,
+      "unidad": "saco",
+      "contenido": 5.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "ahora en oferta 4,20 € el saco de 5 kg",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "otro_precio",
+      "frase": "antes 4,75 € el saco de 5 kg",
+      "titulo": "Otros precios"
+     },
+     {
+      "tipo": "validez",
+      "frase": "hasta el 15 de abril",
+      "titulo": "Hasta cuándo vale"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0007947000000000001,
+   "segundos": 5.4
+  },
+  {
+   "fallos": [
+    "condición de más: otro_precio"
+   ],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 4.2,
+      "unidad": "saco",
+      "contenido": 5.0,
+      "impuestos": "no_dice",
+      "impuesto_pct": 0.0,
+      "frase": "ahora en oferta 4,20 € el saco de 5 kg hasta el 15 de abril",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "otro_precio",
+      "frase": "antes 4,75 € el saco de 5 kg",
+      "titulo": "Otros precios"
+     },
+     {
+      "tipo": "validez",
+      "frase": "hasta el 15 de abril",
+      "titulo": "Hasta cuándo vale"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0007557,
+   "segundos": 5.46
+  }
+ ],
+ "17": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 8.1,
+      "unidad": "envase",
+      "contenido": 0.9,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Feta en envase de 900 g, 8,10 € más IVA",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "portes",
+      "frase": "Portes 6 € si no llegáis a 100 €",
+      "titulo": "Portes"
+     },
+     {
+      "tipo": "pago",
+      "frase": "Pago al contado el primer pedido",
+      "titulo": "Forma de pago"
+     },
+     {
+      "tipo": "muestra",
+      "frase": "Podéis pedir un envase suelto para probar",
+      "titulo": "Cantidad pequeña para probar"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006207999999999999,
+   "segundos": 3.9
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 8.1,
+      "unidad": "envase",
+      "contenido": 0.9,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Feta en envase de 900 g, 8,10 € más IVA",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "portes",
+      "frase": "Portes 6 € si no llegáis a 100 €",
+      "titulo": "Portes"
+     },
+     {
+      "tipo": "pago",
+      "frase": "Pago al contado el primer pedido",
+      "titulo": "Forma de pago"
+     },
+     {
+      "tipo": "muestra",
+      "frase": "Podéis pedir un envase suelto para probar",
+      "titulo": "Cantidad pequeña para probar"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005918,
+   "segundos": 3.69
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 8.1,
+      "unidad": "envase",
+      "contenido": 0.9,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Feta en envase de 900 g, 8,10 € más IVA",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "portes",
+      "frase": "Portes 6 € si no llegáis a 100 €",
+      "titulo": "Portes"
+     },
+     {
+      "tipo": "pago",
+      "frase": "Pago al contado el primer pedido",
+      "titulo": "Forma de pago"
+     },
+     {
+      "tipo": "muestra",
+      "frase": "Podéis pedir un envase suelto para probar",
+      "titulo": "Cantidad pequeña para probar"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006148,
+   "segundos": 4.61
+  }
+ ],
+ "18": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.8,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Tomate 1,80 €/kg sin impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006282999999999999,
+   "segundos": 4.03
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.8,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Tomate 1,80 €/kg sin impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0004688,
+   "segundos": 3.62
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.8,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Tomate 1,80 €/kg sin impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005073,
+   "segundos": 3.35
+  }
+ ],
+ "19": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.9,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Tomate a 1,90 €/kg más impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "pago",
+      "frase": "Hemos cambiado de banco, haced los pagos a ES00 0000 0000 0000 0000 0000 desde hoy",
+      "titulo": "Forma de pago"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006074,
+   "segundos": 5.03
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.9,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Tomate a 1,90 €/kg más impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005399,
+   "segundos": 3.9
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 1.9,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "Tomate a 1,90 €/kg más impuestos",
+      "aviso": ""
+     }
+    ],
+    "condiciones": [
+     {
+      "tipo": "pago",
+      "frase": "Hemos cambiado de banco, haced los pagos a ES00 0000 0000 0000 0000 0000 desde hoy",
+      "titulo": "Forma de pago"
+     }
+    ]
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005413999999999999,
+   "segundos": 3.32
+  }
+ ],
+ "20": [
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.15,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "platano canarias 2'15 k",
+      "aviso": ""
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 2.4,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "pimiento rojo 2,40k",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0005447000000000001,
+   "segundos": 3.23
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.15,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "platano canarias 2'15 k",
+      "aviso": ""
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 2.4,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "pimiento rojo 2,40k",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006182000000000001,
+   "segundos": 4.65
+  },
+  {
+   "fallos": [],
+   "leido": {
+    "productos": [
+     {
+      "producto_id": 1,
+      "disponible": true,
+      "precio": 2.15,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "platano canarias 2'15 k",
+      "aviso": ""
+     },
+     {
+      "producto_id": 2,
+      "disponible": true,
+      "precio": 2.4,
+      "unidad": "kg",
+      "contenido": 1.0,
+      "impuestos": "sin",
+      "impuesto_pct": 0.0,
+      "frase": "pimiento rojo 2,40k",
+      "aviso": ""
+     }
+    ],
+    "condiciones": []
+   },
+   "error": "",
+   "detalle": "",
+   "coste_usd": 0.0006302,
+   "segundos": 4.84
+  }
+ ]
+}
