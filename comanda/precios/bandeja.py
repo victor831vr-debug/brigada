@@ -84,8 +84,8 @@ def emparejamientos(filas: list[dict], proveedor_id: int | None, alias: list[Ali
         out[n] = Emparejamiento(producto_id, str(f.get("unidad") or "ud"), factor, prop.nivel, prop.producto_id,
                                 prop.factor, oferta=bool(f.get("oferta")))
     if sin_producto:
-        avisos.append(Aviso("info", "cabecera", f"{sin_producto} línea(s) sin producto: no entrarán en el "
-                            "seguimiento de precios."))
+        avisos.append(Aviso("info", "cabecera", f"{sin_producto} línea(s) sin producto. Puedes aprobar "
+                            "igual y crearlos luego juntos en Pedidos > Fichas."))
     return out, avisos
 
 
