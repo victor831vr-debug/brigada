@@ -43,6 +43,26 @@ def test_comparativa_marca_el_mas_barato_y_solo_trae_ventana_reciente(demo):
     assert cafe["proveedor"].nunique() >= 1
 
 
+def _alerta(**cambios):
+    return {"reglas": "R1", "variacion_pct": 13.51, "precio_ref": 18.5, "precio_nuevo": 21.0, "desde_oferta": False,
+            "mensaje": "Subida de precio: 18.5000 → 21.0000 €/ud base (+13.5 %).", **cambios}
+
+
+def test_la_alerta_destaca_el_porcentaje_y_lo_cuenta_en_una_frase():
+    assert pantalla.resumen_de_alerta(_alerta(), "kg") == (
+        "+13,5 %", "", "De 18,50 a 21,00 € por kg en esta compra.")
+    mensaje = "Subida de precio: acumulado 90 días: 0.7424 → 0.9346 (+25.9 %)."
+    pct, plazo, frase = pantalla.resumen_de_alerta(
+        _alerta(reglas="R2", variacion_pct=-1.5, precio_ref=0.949, precio_nuevo=0.9346, mensaje=mensaje), "l")
+    assert (pct, plazo) == ("+25,9 %", "en 90 días")
+    assert frase == "En 90 días: de 0,74 a 0,93 € por litro. En esta compra: −1,5 %."
+
+
+def test_la_alerta_con_precios_muy_parecidos_ensena_la_diferencia():
+    frase = pantalla.resumen_de_alerta(_alerta(variacion_pct=0.5, precio_ref=1.001, precio_nuevo=1.004), "ud")[2]
+    assert frase == "De 1,0010 a 1,0040 € por unidad en esta compra."
+
+
 def test_metricas_de_un_producto_con_subida():
     s = pd.DataFrame({"fecha": pd.to_datetime(["2026-01-01", "2026-02-15", "2026-04-01"]), "precio": [1.0, 1.0, 1.2],
                       "proveedor_id": 1, "proveedor": "P", "unidad_base": "kg"})

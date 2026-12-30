@@ -13,7 +13,7 @@ import pandas as pd
 
 from comanda.compras.escenario import cargar_escenario
 from comanda.compras.repositorio import recibido_por_semana
-from comanda.precios.reglas import Alerta
+from comanda.precios.reglas import Alerta, acumulado_del_mensaje
 from comanda.precios.reproduccion import reproducir
 from comanda.textos import celda
 
@@ -98,6 +98,49 @@ def resumen_alertas(alertas: pd.DataFrame, compras: pd.DataFrame, dias: int | No
             "revisar": int((alertas["nivel"] == "sospechoso").sum()),
             "subida_media": float(subidas["variacion_pct"].mean()) if len(subidas) else 0.0,
             "productos": int(compras["producto_id"].nunique())}
+
+
+UNIDADES_ESCRITAS = {"kg": "kg", "l": "litro", "ud": "unidad"}
+
+
+def porcentaje(v: float) -> str:
+    return f"{v:+.1f} %".replace(".", ",").replace("-", "−")
+
+
+def _euros(v: float, otro: float) -> str:
+    """Dos decimales, o cuatro si con dos no se vería la diferencia con `otro`."""
+    decimales = 4 if v < 0.1 or f"{v:.2f}" == f"{otro:.2f}" else 2
+    return f"{v:.{decimales}f}".replace(".", ",")
+
+
+def resumen_de_alerta(al, unidad: str) -> tuple[str, str, str]:
+    """(porcentaje destacado, frente a qué es, el detalle en una frase) de una alerta, para leerlo de un vistazo.
+
+    `al` es una fila de las alertas. El porcentaje es el de esta compra, salvo que la subida acumulada en 90 días
+    sea mayor: entonces se destaca esa y se dice.
+    """
+    u = UNIDADES_ESCRITAS.get(unidad, unidad)
+    v, antes, ahora = al["variacion_pct"], al["precio_ref"], al["precio_nuevo"]
+    de, a = _euros(antes, ahora), _euros(ahora, antes)
+    if al["reglas"] == "R4":
+        return porcentaje(v), "sobre lo habitual", (
+            f"{a} € por {u}, cuando lo habitual son {de} €. ¿Se ha confundido la unidad o el formato (caja, docena, "
+            "garrafa)? Revisa el factor.")
+    if al["reglas"] == "R3":
+        return porcentaje(v), "sobre el más barato", f"Aquí cuesta {a} € por {u}; otro proveedor lo vende a {de} €."
+    acum = acumulado_del_mensaje(al["mensaje"])
+    pct, plazo, frase = porcentaje(v), "", f"De {de} a {a} € por {u} en esta compra."
+    if acum and acum[2] > v + 0.05:
+        partida, actual, total = acum
+        cambio = "sin cambios" if abs(v) < 0.05 else porcentaje(v)
+        pct, plazo = porcentaje(total), "en 90 días"
+        frase = (f"En 90 días: de {_euros(partida, actual)} a {_euros(actual, partida)} € por {u}. "
+                 f"En esta compra: {cambio}.")
+    if al["desde_oferta"]:
+        frase += " El precio anterior estaba marcado como oferta o prueba."
+    if "Este precio está marcado" in al["mensaje"]:
+        frase += " Este precio está marcado como oferta o prueba."
+    return pct, plazo, frase
 
 
 def ordenar_alertas(alertas: pd.DataFrame) -> pd.DataFrame:

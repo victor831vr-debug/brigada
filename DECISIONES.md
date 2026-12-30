@@ -1054,3 +1054,24 @@ Consecuencias:
 - La barra pegada abajo y la lista usan nombres internos de Streamlit: si una versión los cambia, se pierde el
   aspecto, no la función.
 
+## 055 · Alertas de precio: primero el producto y el porcentaje, y una sola subida crítica desde el 15 %
+
+Fecha: 2026-12-30 · Estado: borrador
+
+Contexto: las alertas costaban de leer (frase larga, decimales con punto, «reglas R1+R2»). Además, una sola subida
+de entre el 10 % y el 15 % salía como crítica: con el precio quieto, el acumulado de 90 días coincide con esa subida.
+
+Decisión:
+- Cada alerta empieza con producto, proveedor y porcentaje en grande. Si la subida de 90 días es mayor que la de la
+  última compra, se destaca esa y se dice. Debajo, nivel, fecha y una frase con precios por kg, litro o unidad.
+- El acumulado de 90 días (10 % o más) solo cuenta si el precio ha subido en al menos dos escalones, cada uno por
+  encima de todo lo anterior del plazo. Ir y volver entre dos precios, o volver de una oferta, es una sola subida.
+  Una sola subida es crítica desde el 15 %. Precisa lo decidido en 015.
+
+Alternativas: subir el umbral del acumulado al 15 % (se perderían las subidas pequeñas que se suman).
+
+Consecuencias:
+- Una subida única entre el 10 % y el 15 % queda como aviso, sin el botón «Pedir precio a otro proveedor», que solo
+  sale en las críticas. Las compras siguientes al mismo precio ya no repiten la alerta.
+- Las alertas ya guardadas conservan su nivel; la regla vale para las nuevas.
+
