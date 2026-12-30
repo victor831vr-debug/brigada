@@ -635,7 +635,7 @@ def pestana_pedidos(fuente) -> None:
         return
     if not fuente.simulada and not repositorio.dias_especiales(fuente.conn, fuente.hoy):
         st.info("No hay ningún festivo apuntado desde hoy. El cálculo tratará todos los días como normales, también "
-                "para los repartos. Apúntalos en **Fichas**.")
+                "para los repartos. Apúntalos en **Calendario**.")
     urgentes = llegadas(fuente, estado)
     aviso_revision(fuente)
     notas(fuente)
@@ -970,7 +970,7 @@ def ficha_de_producto(fuente) -> None:
 def pestana_fichas(fuente) -> None:
     if fuente.simulada:
         st.info("En la demo las fichas no se cambian. Con tus datos, aquí se rellena cuánto aguanta cada producto, "
-                "cuánto cabe, los días de reparto y los festivos.")
+                "cuánto cabe y los días de reparto.")
         return
     conn = fuente.conn
     st.subheader("Productos")
@@ -1010,23 +1010,7 @@ def pestana_fichas(fuente) -> None:
                     hecho(fuente, f"{r['nombre']}: guardado.")
 
     st.subheader("Festivos y días especiales")
-    for r in repositorio.dias_especiales(conn, fuente.hoy):
-        a, b = st.columns([3, 1.3], vertical_alignment="center")
-        extra = f", {r['extra_pct']:+.0f} %" if r["extra_pct"] else ""
-        a.write(f"{dia_largo(r['fecha'])} · {r['nombre']} ({r['tipo']}{extra})")
-        if b.button("Quitar", key=f"quitar_{r['fecha']}"):
-            repositorio.borrar_dia_especial(conn, r["fecha"])
-            hecho(fuente, "Día quitado.")
-    with st.form("dia_especial", clear_on_submit=True):
-        a, b = st.columns(2)
-        fecha = a.date_input("Fecha", value=fuente.hoy, format="DD/MM/YYYY")
-        tipo = b.selectbox("Tipo", ["festivo", "cerrado", "especial"])
-        nombre = a.text_input("Nombre", placeholder="Por ejemplo, grupo de 20")
-        extra = b.number_input("Cuánto más se espera (%)", value=0.0, step=5.0)
-        st.caption("Festivo: se vende como un fin de semana y no hay reparto. Cerrado: ni ventas ni reparto.")
-        if st.form_submit_button("Añadir día"):
-            repositorio.guardar_dia_especial(conn, fecha, tipo, nombre or tipo, extra)
-            hecho(fuente, "Día añadido.")
+    st.markdown(":material/calendar_month: Se marcan en **Calendario**, en el menú.")
 
 
 # --------------------------------------------------------------------------- pantalla

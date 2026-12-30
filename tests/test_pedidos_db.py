@@ -9,6 +9,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
+from comanda.compras import dias
 from comanda.compras import repositorio as repo
 from comanda.compras.agente import TOPE_DIA_USD, Entendido, entender
 from comanda.compras.mensaje import EnvioNoPermitido, Trato
@@ -150,10 +151,10 @@ def test_avisa_si_las_compras_no_cuadran_con_la_ficha(conn, fuente):
 def test_festivos_y_fichas(conn, fuente):
     viernes = fuente.hoy + timedelta(days=1)
     lunes = viernes + timedelta(days=3)
-    repo.guardar_dia_especial(conn, lunes, "festivo", "Fiesta local")
+    dias.cargar_festivos(conn, [(lunes, "Fiesta local")])
     fuente.recargar()
     assert _propuesta(fuente).siguiente.real == lunes + timedelta(days=2)
-    repo.borrar_dia_especial(conn, lunes)
+    dias.quitar_festivos(conn, lunes, lunes)
     assert repo.dias_especiales(conn, date(2000, 1, 1)) == []
     huerta = next(r for r in repo.fichas_proveedor(conn) if r["nombre"] == HUERTA)
     repo.guardar_ficha_proveedor(conn, huerta["id"], ["viernes", "lunes"], 40, "pedidos@huerta.example")

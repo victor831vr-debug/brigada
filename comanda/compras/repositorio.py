@@ -713,13 +713,3 @@ def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str]
 def dias_especiales(conn, desde: date) -> list[dict]:
     return conn.execute("select fecha, tipo, nombre, extra_pct::float from dia_especial where fecha >= %s "
                         "order by fecha", (desde,)).fetchall()
-
-
-def guardar_dia_especial(conn, fecha: date, tipo: str, nombre: str, extra_pct: float = 0.0) -> None:
-    conn.execute("insert into dia_especial (fecha, tipo, nombre, extra_pct) values (%s, %s, %s, %s) "
-                 "on conflict (fecha) do update set tipo = excluded.tipo, nombre = excluded.nombre, "
-                 "extra_pct = excluded.extra_pct", (fecha, tipo, nombre.strip(), extra_pct))
-
-
-def borrar_dia_especial(conn, fecha: date) -> None:
-    conn.execute("delete from dia_especial where fecha = %s", (fecha,))

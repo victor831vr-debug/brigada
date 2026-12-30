@@ -1106,6 +1106,23 @@ Alternativas: dejarla en el menú (estorba a diario); ocultarla del todo (hace f
 
 Consecuencias: cinco apartados en el menú. Un enlace guardado a la pantalla antigua de métricas ya no existe.
 
+## 058 · Calendario propio para festivos y días especiales (borrador)
+
+Contexto: los festivos se escribían uno a uno en un formulario dentro de Pedidos > Fichas.
+
+Decisión:
+- Apartado «Calendario» en el menú: se pulsa un día o un rango y se dice cuánto más o menos se espera.
+- El día pulsado se abre a la derecha en el ordenador y a pantalla completa en el móvil. Admite varias notas
+  (migración 019), que no entran en el cálculo. Sin horas: los pedidos se calculan por días.
+- Un festivo sigue sin reparto aunque se le apunte un tanto por ciento.
+- Los festivos se suben de un archivo desde la propia pantalla. No van en el repositorio: los de cada municipio dirían
+  dónde está el local.
+
+Alternativas: traer los festivos en el código (delata el municipio); sugerir el tanto por ciento a partir del
+histórico (es previsión: aplazada, y aún no hay ventas).
+
+Consecuencias: el archivo hay que subirlo una vez por año.
+
 ## 059 · Menú lateral estrecho, con el nombre al pasar el ratón (borrador)
 
 Contexto: el menú con nombres ocupaba 300 píxeles que se necesitan para ver el documento y sus campos a la vez.
