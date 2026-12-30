@@ -51,19 +51,20 @@ def test_se_crean_juntos_y_quedan_recordados(conn):
     antes = _sin_producto(conn)
     elegidos = [pendientes.Confirmado(p, p.nombre, p.categoria, p.unidad_base, p.factor or 1.0) for p in lista
                 if len({q.unidad_base for q in lista if q.nombre == p.nombre}) == 1]
-    n = pendientes.crear(conn, elegidos)
-    assert n > 0 and _sin_producto(conn) == antes - n
+    n, saltados = pendientes.crear(conn, elegidos)
+    assert n > 0 and not saltados and _sin_producto(conn) == antes - n
     assert conn.execute("select count(*) as n from producto_proveedor").fetchone()["n"] > 0
     assert len(pendientes.listar(conn)) == len(lista) - len(elegidos)
 
 
 @con_base
-def test_sin_cuanto_trae_no_se_guarda_nada(conn):
+def test_lo_completo_se_crea_y_lo_que_no_queda_pendiente(conn):
     a, b = pendientes.listar(conn)[:2]
-    with pytest.raises(ValueError, match="cuánto trae"):
-        pendientes.crear(conn, [pendientes.Confirmado(a, "uno", "despensa", "ud", 1.0),
-                                pendientes.Confirmado(b, "dos", "despensa", "ud", None)])
-    assert conn.execute("select count(*) as n from producto").fetchone()["n"] == 0
+    _, saltados = pendientes.crear(conn, [pendientes.Confirmado(a, "uno", "despensa", "ud", 1.0),
+                                          pendientes.Confirmado(b, "dos", "despensa", "ud", None)])
+    assert saltados == [(b, "falta cuánto trae")]
+    assert [f["nombre"] for f in conn.execute("select nombre from producto").fetchall()] == ["uno"]
+    assert b.clave in {p.clave for p in pendientes.listar(conn)}
 
 
 @con_base

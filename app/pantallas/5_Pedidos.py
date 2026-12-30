@@ -881,12 +881,18 @@ def productos_pendientes(fuente) -> None:
         primero = st.selectbox("Cuáles ver", range(0, len(todos), POR_TANDA), key=f"pend_desde_{len(todos)}",
                                format_func=lambda i: f"De la {i + 1} a la {min(i + POR_TANDA, len(todos))}")
     tanda = todos[primero:primero + POR_TANDA]
+    sin_crear = st.session_state.setdefault("_pendientes_faltan", {})
+    if faltan := [x for x in todos if x.clave in sin_crear]:
+        st.warning("Se han quedado sin crear:\n\n" + "\n".join(
+            f"- {literal(x.descripcion)}: {sin_crear[x.clave]}." for x in faltan))
     with st.form("pendientes"):
         elegidos = []
         for x in tanda:
             with st.container(border=True):
                 crear = st.checkbox(literal(f"{x.descripcion} · {x.proveedor}"),
                                     value=x.es_producto and x.factor is not None, key=f"pend_{x.clave}")
+                if x.clave in sin_crear:
+                    st.markdown(f":orange[**{sin_crear[x.clave].capitalize()}.**]")
                 if x.unidad:
                     st.caption(literal(f"Se compra por: {x.unidad}"))
                 a, b, c, d = st.columns([3, 2, 1.3, 1.5])
@@ -902,13 +908,10 @@ def productos_pendientes(fuente) -> None:
             if not elegidos:
                 st.warning("Marca al menos uno.")
                 return
-            try:
-                n = pendientes.crear(fuente.conn, elegidos)
-            except ValueError as e:
-                fuente.conn.rollback()
-                st.error(literal(str(e)))
-            else:
-                hecho(fuente, f"Hecho: {n} {'línea ya tiene' if n == 1 else 'líneas ya tienen'} producto.")
+            n, saltados = pendientes.crear(fuente.conn, elegidos)
+            st.session_state["_pendientes_faltan"] = {x.clave: motivo for x, motivo in saltados}
+            resto = f" Quedan {len(saltados)} a los que les falta algo." if saltados else ""
+            hecho(fuente, f"Hecho: {n} {'línea ya tiene' if n == 1 else 'líneas ya tienen'} producto.{resto}")
 
 
 def producto_a_mano(fuente) -> None:
@@ -1008,9 +1011,6 @@ def pestana_fichas(fuente) -> None:
                     st.error(str(e))
                 else:
                     hecho(fuente, f"{r['nombre']}: guardado.")
-
-    st.subheader("Festivos y días especiales")
-    st.markdown(":material/calendar_month: Se marcan en **Calendario**, en el menú.")
 
 
 # --------------------------------------------------------------------------- pantalla
