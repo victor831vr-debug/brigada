@@ -39,6 +39,8 @@ from comanda.compras.propuesta import (
 )
 from comanda.compras.recepcion import proponer_urgente, puede_venir
 from comanda.compras.revision import FRECUENCIAS, Conteo
+from comanda.precios import pendientes
+from comanda.precios.repositorio import UNIDADES_BASE, crear_producto
 from comanda.textos import literal
 
 PASO = {"kg": 0.5, "l": 1.0, "ud": 1.0}
@@ -862,11 +864,74 @@ def pestana_revision(fuente) -> None:
 
 # --------------------------------------------------------------------------- fichas
 
+POR_TANDA = 10
+
+
+def productos_pendientes(fuente) -> None:
+    """Lo que ya está aprobado y sin producto, propuesto para crearlo de una vez."""
+    todos = pendientes.listar(fuente.conn)
+    if not todos:
+        return
+    st.markdown(f"**{len(todos)} {'compra' if len(todos) == 1 else 'compras distintas'} sin producto.** Sin él no "
+                "cuentan para precios ni pedidos. Revisa la propuesta y desmarca lo que no sea un producto.")
+    st.caption("«Trae» es cuántos kg, l o unidades vienen en cada unidad que compras: una caja de 6 botellas de 1 l "
+               "trae 6.")
+    primero = 0
+    if len(todos) > POR_TANDA:
+        primero = st.selectbox("Cuáles ver", range(0, len(todos), POR_TANDA), key=f"pend_desde_{len(todos)}",
+                               format_func=lambda i: f"De la {i + 1} a la {min(i + POR_TANDA, len(todos))}")
+    tanda = todos[primero:primero + POR_TANDA]
+    with st.form("pendientes"):
+        elegidos = []
+        for x in tanda:
+            with st.container(border=True):
+                crear = st.checkbox(literal(f"{x.descripcion} · {x.proveedor}"),
+                                    value=x.es_producto and x.factor is not None, key=f"pend_{x.clave}")
+                if x.unidad:
+                    st.caption(literal(f"Se compra por: {x.unidad}"))
+                a, b, c, d = st.columns([3, 2, 1.3, 1.5])
+                nombre = a.text_input("Producto", value=x.nombre, max_chars=120, key=f"pend_n_{x.clave}")
+                categoria = b.text_input("Categoría", value=x.categoria, max_chars=60, key=f"pend_c_{x.clave}")
+                base = c.selectbox("Unidad", UNIDADES_BASE, index=UNIDADES_BASE.index(x.unidad_base),
+                                   key=f"pend_u_{x.clave}")
+                factor = d.number_input("Trae", min_value=0.0, value=x.factor, format="%g", placeholder="¿Cuánto?",
+                                        key=f"pend_f_{x.clave}")
+                if crear:
+                    elegidos.append(pendientes.Confirmado(x, nombre, categoria, base, factor))
+        if st.form_submit_button("Crear los marcados", type="primary"):
+            if not elegidos:
+                st.warning("Marca al menos uno.")
+                return
+            try:
+                n = pendientes.crear(fuente.conn, elegidos)
+            except ValueError as e:
+                fuente.conn.rollback()
+                st.error(literal(str(e)))
+            else:
+                hecho(fuente, f"Hecho: {n} {'línea ya tiene' if n == 1 else 'líneas ya tienen'} producto.")
+
+
+def producto_a_mano(fuente) -> None:
+    with st.expander("Añadir un producto a mano", icon=":material/add:"):
+        with st.form("producto_a_mano", clear_on_submit=True, border=False):
+            a, b, c = st.columns([3, 2, 1.3])
+            nombre = a.text_input("Nombre del producto", max_chars=120)
+            categoria = b.text_input("Categoría del producto", max_chars=60, placeholder="despensa, bebidas…")
+            base = c.selectbox("Se mide en", UNIDADES_BASE)
+            if st.form_submit_button("Añadir"):
+                try:
+                    crear_producto(fuente.conn, nombre, categoria, base)
+                except ValueError as e:
+                    st.error(str(e))
+                else:
+                    hecho(fuente, "Producto añadido.")
+
+
 def ficha_de_producto(fuente) -> None:
     """Un producto cada vez y con casillas: en la tabla que había antes no siempre se podía escribir."""
     productos = {r["id"]: r for r in repositorio.fichas_producto(fuente.conn)}
     if not productos:
-        st.info("Todavía no hay productos. Salen al aprobar albaranes y facturas en la Bandeja.")
+        st.info("Todavía no hay productos. Créalos desde tus compras ya aprobadas, aquí encima, o añade uno a mano.")
         return
     sin_rellenar = {i for i, r in productos.items() if r["vida_util_dias"] is None or r["maximo_almacen"] is None}
     st.caption(f"Sin rellenar: {len(sin_rellenar)} de {len(productos)}. Lo que no sepas, déjalo vacío.")
@@ -909,7 +974,9 @@ def pestana_fichas(fuente) -> None:
         return
     conn = fuente.conn
     st.subheader("Productos")
+    productos_pendientes(fuente)
     ficha_de_producto(fuente)
+    producto_a_mano(fuente)
     for p, factor in sorted(fuente.estado.ajustes.items()):
         if factor != 1:
             a, b = st.columns([3, 1.3], vertical_alignment="center")
@@ -921,7 +988,8 @@ def pestana_fichas(fuente) -> None:
     st.subheader("Proveedores")
     for r in repositorio.fichas_proveedor(conn):
         with st.expander(r["nombre"] + ("" if r["dias_reparto"] else " · faltan sus días de reparto")):
-            dias = st.multiselect("Días de reparto", DIAS_SEMANA, default=r["dias_reparto"], key=f"dias_{r['id']}")
+            dias = st.multiselect("Días de reparto", DIAS_SEMANA, default=r["dias_reparto"], key=f"dias_{r['id']}",
+                                  placeholder="Elige uno o varios")
             minimo = st.number_input("Pedido mínimo (€)", min_value=0.0, value=r["pedido_minimo"], key=f"min_{r['id']}")
             correo = st.text_input("Correo para pedidos", value=r["email_pedidos"] or "", key=f"correo_{r['id']}")
             contacto = st.text_input("Persona de contacto", value=r["contacto"], max_chars=SALUDO_MAXIMO,
