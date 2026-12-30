@@ -26,6 +26,7 @@ APARTADOS = {
     "Bandeja": ("pantallas/1_Bandeja.py", ":material/inbox:"),
     "Precios": ("pantallas/4_Precios.py", ":material/sell:"),
     "Pedidos": ("pantallas/5_Pedidos.py", ":material/shopping_cart:"),
+    "Calendario": ("pantallas/6_Calendario.py", ":material/calendar_month:"),
     "Ajustes": ("pantallas/2_Ajustes.py", ":material/settings:"),
 }
 

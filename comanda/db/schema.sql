@@ -109,6 +109,15 @@ create table dia_especial (
     extra_pct             numeric(6,1) not null default 0   -- cuánto más se espera que un día así
 );
 
+-- Apuntes libres de un día del calendario: puede haber varios. No entran en ningún cálculo.
+create table dia_nota (
+    id                    serial primary key,
+    fecha                 date not null,
+    texto                 text not null,
+    creado_en             timestamptz not null default now()
+);
+create index dia_nota_fecha on dia_nota (fecha);
+
 -- Lo que una persona dijo que había al cerrar un día, y lo que se estimaba en ese momento.
 create table existencia_confirmada (
     id                    serial primary key,
