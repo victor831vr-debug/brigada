@@ -1010,3 +1010,21 @@ Alternativas: agrupar por modelo (cada uno con documentos distintos, no comparab
 (sale mejor de lo que fue al subir el documento).
 
 Consecuencias: un error que la persona no corrige sigue contando como acierto.
+
+## 053 · La foto se mira con lupa
+
+Fecha: 2026-12-30 · Estado: borrador
+
+Contexto: el botón de pantalla completa de la foto quedaba tapado por los campos y no tenía forma de volver. Además, en
+un documento las líneas van antes que los totales, y la bandeja los pedía al revés.
+
+Decisión:
+- La foto se amplía con botones o con doble clic y se recorre arrastrando, sin salir de la página. Se quita la pantalla
+  completa.
+- En la bandeja, las líneas van antes de la base imponible, el impuesto y el total.
+- Tras pulsar Enter en una celda o un campo, si la página salta sola, vuelve donde estaba.
+
+Alternativas: arreglar la pantalla completa (no deja ver los campos a la vez, que es para lo que están al lado).
+
+Consecuencias: la lupa y la vuelta al sitio son guiones propios que se apoyan en nombres internos de Streamlit. El salto
+al pulsar Enter no se ha podido reproducir: la vuelta al sitio es una protección y hay que confirmar que basta.

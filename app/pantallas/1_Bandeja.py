@@ -3,8 +3,10 @@
 from pathlib import Path
 
 import pandas as pd
+import quieta
 import separador
 import streamlit as st
+import visor
 from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar, titulo
 
 from comanda.captura import enlaces, etiquetas, imagen, repositorio, servicio
@@ -85,12 +87,10 @@ ruta = paginas[0] if paginas else None
 izquierda, derecha = st.columns(2, gap="medium")            # el reparto lo pone separador.py
 with izquierda, st.container(key="bandeja_foto"):
     separador.tirador()
+    quieta.vigilar()
     with st.expander(f"Foto{'s' if d['paginas'] else ''}", expanded=True):
         if ruta:
-            for n, pagina in enumerate(paginas, start=1):
-                if d["paginas"]:
-                    st.caption(f"Página {n} de {1 + len(d['paginas'])}")
-                st.image(imagen.para_mostrar(pagina), use_container_width=True)
+            visor.mostrar(str(elegido), [imagen.para_mostrar(p) for p in paginas], 1 + len(d["paginas"]))
             if len(paginas) < 1 + len(d["paginas"]):
                 st.warning("Falta alguna página: no está en este equipo ni se pudo bajar de Drive.")
         else:
@@ -141,19 +141,6 @@ with derecha:
         vencimiento = st.date_input("Vencimiento", d["fecha_vencimiento"], format="DD/MM/YYYY", key=k + "venc")
 
 
-    def importe(etiqueta_: str, valor, clave_: str):
-        return st.number_input(etiqueta_, value=float(valor) if valor is not None else None,
-                               step=0.01, format="%.2f", key=k + clave_)
-
-
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        base = importe("Base imponible", d["base_imponible"], "base")
-    with c2:
-        iva = importe("IVA", d["total_iva"], "iva")
-    with c3:
-        total = importe("Total", d["total"], "total")
-
     # --- líneas -----------------------------------------------------------------------------
     st.subheader("Líneas")
     with conexion() as conn:
@@ -195,6 +182,20 @@ with derecha:
                 base_p = c3.selectbox("Unidad base", list(precios.UNIDADES_BASE), key=f"{k}pb{n}",
                                       help="kg para lo que se pesa, l para líquidos, ud para lo que se cuenta.")
                 nuevos[n] = (nombre_p, categoria_p or "sin categoría", base_p)
+
+    # --- totales ----------------------------------------------------------------------------
+    def importe(etiqueta_: str, valor, clave_: str):
+        return st.number_input(etiqueta_, value=float(valor) if valor is not None else None,
+                               step=0.01, format="%.2f", key=k + clave_)
+
+
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        base = importe("Base imponible", d["base_imponible"], "base")
+    with c2:
+        iva = importe("IVA", d["total_iva"], "iva")
+    with c3:
+        total = importe("Total", d["total"], "total")
 
     # --- albarán y factura ---------------------------------------------------------------------
     def enlace(lineas_doc: list) -> tuple[list[int], int | None, list, list[Aviso]]:
