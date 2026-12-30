@@ -97,9 +97,9 @@ borrar; sin esa variable el test se salta.
 
 ## Probar la app de captura
 
-La app (Streamlit) tiene seis pantallas: **Subir** (foto, lectura), **Bandeja** (revisar,
-corregir y aprobar), **Métricas** (tiempo, coste, fallos y correcciones de cada lectura), **Ajustes**
-(Google Drive), **Precios** (alertas, evolución y petición de precio y pedido de prueba a otro proveedor) y **Pedidos**
+La app (Streamlit) tiene cinco pantallas: **Subir** (foto, lectura), **Bandeja** (revisar,
+corregir y aprobar), **Ajustes** (Google Drive y, en otra pestaña, métricas: tiempo, coste, fallos y
+correcciones de cada lectura), **Precios** (alertas, evolución y petición de precio y pedido de prueba a otro proveedor) y **Pedidos**
 (propuesta por proveedor, notas escritas o dictadas, mensaje, si llegó todo y pedido urgente cuando no, aviso de «queda poco» y conteo semanal; se puede probar entera con un
 restaurante ficticio). Hasta que apruebas un documento no cuenta en ningún coste. El lector distingue
 facturas, albaranes, presupuestos y otros documentos: solo las facturas y los albaranes se pueden

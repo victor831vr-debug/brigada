@@ -1093,3 +1093,15 @@ menos del 5 % (se quiere ver cualquier subida, ver 015).
 Consecuencias: el nivel interno (aviso, crítico) se sigue guardando, pero la pantalla ya no lo enseña. Las bajadas
 salen solo en las compras que se aprueben a partir de ahora.
 
+
+## 057 · Las métricas, dentro de Ajustes (borrador)
+
+Contexto: «Métricas» ocupaba un sitio en el menú, pero no se usa para llevar el restaurante: sirve a quien mantiene la
+aplicación.
+
+Decisión: pasa a ser una pestaña de «Ajustes», junto a Google Drive. Solo se consultan sus datos cuando la pestaña
+está abierta.
+
+Alternativas: dejarla en el menú (estorba a diario); ocultarla del todo (hace falta para medir aciertos y coste).
+
+Consecuencias: cinco apartados en el menú. Un enlace guardado a la pantalla antigua de métricas ya no existe.

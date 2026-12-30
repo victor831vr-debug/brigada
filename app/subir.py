@@ -111,5 +111,4 @@ with conexion() as conn:
     n = len(repositorio.pendientes(conn))
 st.page_link("pantallas/1_Bandeja.py", label=f"Bandeja: {n} pendiente{'s' if n != 1 else ''}",
              icon=APARTADOS["Bandeja"][1])
-st.page_link("pantallas/3_Metricas.py", label="Métricas: tiempos, costes y correcciones", icon=APARTADOS["Métricas"][1])
-st.page_link("pantallas/2_Ajustes.py", label="Ajustes: Google Drive", icon=APARTADOS["Ajustes"][1])
+st.page_link("pantallas/2_Ajustes.py", label="Ajustes: Google Drive y métricas", icon=APARTADOS["Ajustes"][1])

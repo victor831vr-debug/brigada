@@ -25,7 +25,6 @@ APARTADOS = {
     "Subir": ("subir.py", ":material/upload:"),
     "Bandeja": ("pantallas/1_Bandeja.py", ":material/inbox:"),
     "Ajustes": ("pantallas/2_Ajustes.py", ":material/settings:"),
-    "Métricas": ("pantallas/3_Metricas.py", ":material/bar_chart:"),
     "Precios": ("pantallas/4_Precios.py", ":material/sell:"),
     "Pedidos": ("pantallas/5_Pedidos.py", ":material/shopping_cart:"),
 }
