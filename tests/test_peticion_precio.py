@@ -642,3 +642,34 @@ def test_la_pantalla_con_compras_propias_llega_hasta_decidir(conn, propia):
     pulsar(propia, "Nos lo quedamos")
     assert any("aprobar en la **Bandeja**" in c.value for c in propia.caption)
     assert conn.execute("select decision from prueba_producto").fetchone()["decision"] == "si"
+
+
+def _rellenar_otro(app, nombre, correo):
+    next(t for t in app.text_input if t.label == "Nombre del proveedor").set_value(nombre)
+    next(t for t in app.text_input if t.label == "Su correo").set_value(correo)
+    return pulsar(app, "Añadir")
+
+
+def test_un_proveedor_encontrado_queda_elegido_y_con_el_correo_listo(demo):
+    pulsar(demo, "Pedir precio a otro proveedor")
+    _rellenar_otro(demo, "Huerta Nueva", "no es un correo")
+    assert any("no parece un correo" in e.value.replace("\\", "") for e in demo.error)
+    _rellenar_otro(demo, "Huerta Nueva", "pedidos@huertanueva.example")
+    quien = next(r for r in demo.radio if r.label == "¿A quién?")
+    assert quien.value.proveedor == "Huerta Nueva"
+    assert any("pedidos@huertanueva.example" in m.value for m in demo.markdown)
+
+
+@con_base
+def test_en_la_base_el_proveedor_nuevo_crea_su_ficha_sin_pisar_las_que_hay(conn, reales):
+    i, ya = reales.anadir_proveedor("Huerta Nueva", "pedidos@huertanueva.example", "Ana")
+    assert not ya
+    fila = conn.execute("select email_pedidos, contacto, es_simulado from proveedor where id = %s", (i,)).fetchone()
+    assert fila == {"email_pedidos": "pedidos@huertanueva.example", "contacto": "Ana", "es_simulado": False}
+    tomate, _ = _tomate(reales)
+    assert i in {c.proveedor_id for c in reales.candidatos(tomate)}
+    assert reales.redactar(i, [tomate]).destinatario == "pedidos@huertanueva.example"
+    assert reales.anadir_proveedor("huerta nueva", "Pedidos@huertanueva.example", "Luis") == (i, True)
+    assert conn.execute("select contacto from proveedor where id = %s", (i,)).fetchone()["contacto"] == "Ana"
+    with pytest.raises(ValueError, match="otro correo"):
+        reales.anadir_proveedor("Huerta Nueva", "otro@huertanueva.example")

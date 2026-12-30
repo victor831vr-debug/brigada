@@ -688,14 +688,19 @@ def fichas_proveedor(conn) -> list[dict]:
                         "despedida, texto_fijo from proveedor order by nombre").fetchall()
 
 
+def revisar_correo(texto: str | None) -> str | None:
+    """Una sola dirección, o None si está vacío."""
+    correo = (texto or "").strip() or None
+    if correo and (correo != una_linea(correo) or not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", correo)):
+        raise ValueError(f"«{correo}» no parece un correo. Escribe solo uno.")
+    return correo
+
+
 def guardar_ficha_proveedor(conn, proveedor_id: int, dias_reparto: Sequence[str], pedido_minimo: float,
                             email_pedidos: str | None, trato: Trato | None = None) -> None:
     if raros := set(dias_reparto) - set(DIAS_SEMANA):
         raise ValueError(f"Día de reparto desconocido: {', '.join(sorted(raros))}")
-    correo = (email_pedidos or "").strip() or None
-    if correo and (correo != una_linea(correo)
-                   or not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", correo)):
-        raise ValueError(f"«{correo}» no parece un correo. Escribe solo uno.")
+    correo = revisar_correo(email_pedidos)
     conn.execute("update proveedor set dias_reparto = %s, pedido_minimo = %s, email_pedidos = %s where id = %s",
                  ([d for d in DIAS_SEMANA if d in dias_reparto], pedido_minimo, correo, proveedor_id))
     if trato:

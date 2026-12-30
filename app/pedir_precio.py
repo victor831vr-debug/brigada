@@ -13,7 +13,7 @@ import streamlit as st
 from comun import almacen_local, boton_con_bloqueo, cliente_agente, conexion_propia, liberar
 
 from comanda.captura import imagen
-from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido, parece_una_cantidad
+from comanda.compras.mensaje import NOTA_MAXIMA, SALUDO_MAXIMO, EnvioNoPermitido, parece_una_cantidad
 from comanda.compras.propuesta import dia_largo, dias
 from comanda.compras.situaciones import ClienteGuionado
 from comanda.precios.peticion import (
@@ -66,6 +66,7 @@ class _Pantalla:
         self.f, self.al_cambiar = fuente, al_cambiar
         # Los números de la demo y los de la base no son los mismos: lo elegido en una no vale en la otra.
         self.elegidos, self.alerta = f"_pedir_productos_{fuente.simulada}", f"_pedir_alerta_{fuente.simulada}"
+        self.nuevo = f"_pedir_nuevo_{fuente.simulada}"
 
     def dibujar(self) -> None:
         if aviso := st.session_state.pop("_pedir_aviso", None):
@@ -136,12 +137,18 @@ class _Pantalla:
             p = self.f.pagados[i]
             st.caption(literal(f"{p.producto}: pagas {euros(p.precio, p.unidad)} a {p.proveedor} "
                                f"(compra del {p.fecha:%d/%m/%Y})."))
+        clave_quien = f"_pedir_quien_{'_'.join(map(str, elegidos))}"
+        if (nuevo := st.session_state.pop(self.nuevo, None)) is not None:        # antes de dibujar la lista
+            if otro := next((c for c in otros if c.proveedor_id == nuevo), None):
+                st.session_state[clave_quien] = otro
+            else:
+                st.info("A ese proveedor ya se lo compras.")
+        self.otro_proveedor()
         if not otros:
             st.info("No hay ningún otro proveedor conocido a quien pedírselo.")
             return
         quien = st.radio("¿A quién?", otros, format_func=lambda c: c.proveedor,
-                         captions=[c.motivo.capitalize() for c in otros],
-                         key=f"_pedir_quien_{'_'.join(map(str, elegidos))}")
+                         captions=[c.motivo.capitalize() for c in otros], key=clave_quien)
         con_cantidades = st.checkbox("Decir cuánto gastamos a la semana", value=True, key="_pedir_cantidades",
                                      help="Suele ayudar a que ajusten el precio.")
         base = self.f.redactar(quien.proveedor_id, elegidos, con_cantidades=con_cantidades)
@@ -163,6 +170,24 @@ class _Pantalla:
                 st.session_state["_pedir_vaciar"] = True
                 self.hecho()
         st.caption("Aprobarlo no lo envía.")
+
+    def otro_proveedor(self) -> None:
+        """Uno que la persona ha encontrado por su cuenta: con el nombre y el correo se crea su ficha."""
+        with st.expander("He encontrado otro", icon=":material/person_add:"):
+            with st.form(f"otro_proveedor_{self.f.simulada}", border=False, enter_to_submit=False):
+                a, b = st.columns(2)
+                nombre = a.text_input("Nombre del proveedor", max_chars=120)
+                correo = b.text_input("Su correo", max_chars=200)
+                contacto = a.text_input("Persona de contacto", max_chars=SALUDO_MAXIMO, placeholder="Opcional")
+                if st.form_submit_button("Añadir"):
+                    try:
+                        i, ya = self.f.anadir_proveedor(nombre, correo, contacto)
+                    except ValueError as e:
+                        st.error(literal(str(e)))
+                    else:
+                        st.session_state[self.nuevo] = i
+                        self.hecho("Ya lo tenías: queda elegido." if ya else
+                                   "Ficha creada. Revisa el correo de abajo y apruébalo.")
 
     def texto(self, base, clave: str):
         """El correo, que se puede cambiar entero: aquí no se pide nada, solo se pregunta."""
