@@ -17,8 +17,11 @@ from comanda.precios.reglas import Alerta, acumulado_del_mensaje
 from comanda.precios.reproduccion import reproducir
 from comanda.textos import celda
 
-NIVELES = {"critico": "CRÍTICA", "sospechoso": "REVISAR", "aviso": "Aviso", "info": "Info"}
-ORDEN_NIVEL = {"sospechoso": 0, "critico": 1, "aviso": 2, "info": 3}
+# Las etiquetas de la pantalla, de lo que antes hay que mirar a lo último: primero un posible error de lectura,
+# luego las subidas de más a menos, las bajadas y los avisos de otro proveedor más barato.
+TRAMOS = {"revisar": "Revisar", "20": "+20 %", "15": "+15 %", "10": "+10 %", "5": "+5 %", "menos": "Menos de 5 %",
+          "bajada": "Bajada", "barato": "Otro más barato"}
+ORDEN_TRAMO = {t: i for i, t in enumerate(TRAMOS)}
 COLUMNAS_COMPRAS = ["producto_id", "producto", "categoria", "unidad_base", "proveedor_id", "proveedor", "fecha",
                     "precio", "oferta", "documento_id", "numero", "foto_url"]
 COLUMNAS_ALERTAS = ["id", "fecha", "nivel", "reglas", "producto_id", "producto", "proveedor_id", "proveedor",
@@ -85,7 +88,28 @@ def _fila_alerta(i: int, a: Alerta, nombres: dict[int, str], provs: dict[int, st
 def _tipos(d: Datos) -> Datos:
     for df in (d.compras, d.alertas):
         df["fecha"] = pd.to_datetime(df["fecha"])
+    d.alertas["tramo"] = pd.Series([tramo(a) for a in d.alertas.to_dict("records")], index=d.alertas.index, dtype=str)
     return d
+
+
+def _porcentaje_destacado(al) -> tuple[float, tuple[float, float, float] | None]:
+    """El porcentaje que manda en la alerta y, si es el de 90 días, ese tramo.
+
+    Es el de esta compra, salvo que la subida acumulada sea mayor.
+    """
+    acum = None if al["reglas"] in ("R3", "R4", "R5") else acumulado_del_mensaje(al["mensaje"])
+    if acum and acum[2] > al["variacion_pct"] + 0.05:
+        return acum[2], acum
+    return al["variacion_pct"], None
+
+
+def tramo(al) -> str:
+    """La etiqueta de una alerta (una clave de `TRAMOS`), según el porcentaje que se enseña en grande."""
+    fijo = {"R3": "barato", "R4": "revisar", "R5": "bajada"}.get(al["reglas"])
+    if fijo:
+        return fijo
+    pct = round(_porcentaje_destacado(al)[0], 1)                # el mismo redondeo con el que se escribe
+    return next((t for t in ("20", "15", "10", "5") if pct >= int(t)), "menos")
 
 
 def resumen_alertas(alertas: pd.DataFrame, compras: pd.DataFrame, dias: int | None = 30) -> dict:
@@ -94,8 +118,8 @@ def resumen_alertas(alertas: pd.DataFrame, compras: pd.DataFrame, dias: int | No
         desde = compras["fecha"].max() - pd.Timedelta(days=dias)
         alertas = alertas[alertas["fecha"] >= desde]
     subidas = alertas[alertas["reglas"].str.contains("R1|R2", regex=True)]
-    return {"alertas": len(alertas), "criticas": int((alertas["nivel"] == "critico").sum()),
-            "revisar": int((alertas["nivel"] == "sospechoso").sum()),
+    return {"alertas": len(alertas), "de_15_o_mas": int(alertas["tramo"].isin(["20", "15"]).sum()),
+            "revisar": int((alertas["tramo"] == "revisar").sum()),
             "subida_media": float(subidas["variacion_pct"].mean()) if len(subidas) else 0.0,
             "productos": int(compras["producto_id"].nunique())}
 
@@ -128,9 +152,9 @@ def resumen_de_alerta(al, unidad: str) -> tuple[str, str, str]:
             "garrafa)? Revisa el factor.")
     if al["reglas"] == "R3":
         return porcentaje(v), "sobre el más barato", f"Aquí cuesta {a} € por {u}; otro proveedor lo vende a {de} €."
-    acum = acumulado_del_mensaje(al["mensaje"])
+    _, acum = _porcentaje_destacado(al)
     pct, plazo, frase = porcentaje(v), "", f"De {de} a {a} € por {u} en esta compra."
-    if acum and acum[2] > v + 0.05:
+    if acum:
         partida, actual, total = acum
         cambio = "sin cambios" if abs(v) < 0.05 else porcentaje(v)
         pct, plazo = porcentaje(total), "en 90 días"
@@ -144,7 +168,7 @@ def resumen_de_alerta(al, unidad: str) -> tuple[str, str, str]:
 
 
 def ordenar_alertas(alertas: pd.DataFrame) -> pd.DataFrame:
-    return alertas.assign(_o=alertas["nivel"].map(ORDEN_NIVEL)).sort_values(
+    return alertas.assign(_o=alertas["tramo"].map(ORDEN_TRAMO)).sort_values(
         ["_o", "fecha"], ascending=[True, False]).drop(columns="_o")
 
 

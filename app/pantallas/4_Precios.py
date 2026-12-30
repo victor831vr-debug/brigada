@@ -46,17 +46,17 @@ with tab_alertas:
     c1, c2 = st.columns(2)
     periodo = c1.selectbox("Periodo", ["7 días", "30 días", "90 días", "Todo"], index=1)
     estado = c2.selectbox("Estado", ["pendiente", "vista", "descartada", "todas"])
-    niveles = st.pills("Nivel", list(pantalla.NIVELES), default=["sospechoso", "critico", "aviso"],
-                       selection_mode="multi", format_func=pantalla.NIVELES.get)
+    tramos = st.pills("Subida", list(pantalla.TRAMOS), default=[t for t in pantalla.TRAMOS if t != "barato"],
+                      selection_mode="multi", format_func=lista_alertas.rotulo)
     dias = {"7 días": 7, "30 días": 30, "90 días": 90, "Todo": None}[periodo]
     r = pantalla.resumen_alertas(alertas, compras, dias)
     a, b, c, d = st.columns(4)
     a.metric("Alertas", r["alertas"])
-    b.metric("Críticas", r["criticas"])
+    b.metric("De +15 % o más", r["de_15_o_mas"])
     c.metric("Subida media", f"{r['subida_media']:.1f} %".replace(".", ","))
     d.metric("Productos vigilados", r["productos"])
 
-    vista = alertas[alertas["nivel"].isin(niveles)]
+    vista = alertas[alertas["tramo"].isin(tramos)]
     if dias and not compras.empty:
         vista = vista[vista["fecha"] >= compras["fecha"].max() - pd.Timedelta(days=dias)]
     if estado != "todas":
@@ -70,7 +70,7 @@ with tab_alertas:
         with st.container(key=f"fila_alerta_{al['id']}"):
             lista_alertas.mostrar(al, unidades.get(al["producto_id"], "ud"))
         with st.container(key=f"acciones_alerta_{al['id']}"):
-            if al["nivel"] == "critico" and al["variacion_pct"] > 0:
+            if al["tramo"] in ("20", "15", "10"):
                 st.button("Pedir precio a otro proveedor", key=f"pedir{al['id']}", on_click=proponer_desde_alerta,
                           args=(datos.simulado, int(al["id"]), int(al["producto_id"])))
             if not datos.simulado and al["estado"] == "pendiente":
@@ -88,13 +88,13 @@ with tab_alertas:
                     reales.clear()
                     st.rerun()
     if len(vista) > 50:
-        st.caption(f"Se muestran 50 de {len(vista)}. Acota por periodo o nivel.")
+        st.caption(f"Se muestran 50 de {len(vista)}. Acota por periodo o subida.")
 
 # --- evolución --------------------------------------------------------------------------
 with tab_evolucion:
     productos = compras[["producto_id", "producto"]].drop_duplicates().sort_values("producto")
     lista = productos["producto"].tolist()
-    recientes = pantalla.ordenar_alertas(alertas[alertas["nivel"].isin(["critico", "sospechoso"])])
+    recientes = pantalla.ordenar_alertas(alertas[alertas["tramo"].isin(["revisar", "20", "15", "10"])])
     inicial = lista.index(recientes.iloc[0]["producto"]) if not recientes.empty else 0  # el de la alerta más grave
     nombre = st.selectbox("Producto", lista, index=inicial)
     meses = st.selectbox("Desde", [3, 6, 12, None], index=2, format_func=lambda m: "Todo" if m is None

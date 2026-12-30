@@ -1075,3 +1075,21 @@ Consecuencias:
   sale en las críticas. Las compras siguientes al mismo precio ya no repiten la alerta.
 - Las alertas ya guardadas conservan su nivel; la regla vale para las nuevas.
 
+## 056 · Alertas de precio: etiquetas por porcentaje de subida y aviso de bajadas
+
+Fecha: 2026-12-30 · Estado: borrador
+
+Contexto: las etiquetas «Crítica», «Aviso» o «Info» no decían cuánto había subido un precio.
+
+Decisión:
+- La etiqueta es el tramo del porcentaje que se enseña en grande: menos de 5 %, +5 %, +10 %, +15 % o +20 %, de gris y
+  amarillo a naranja y rojo. «Revisar» (posible error de unidad) y «Otro más barato» siguen aparte: no son subidas.
+- Una bajada del 5 % o más frente a la compra anterior también se anota, como informativa (R5).
+- «Pedir precio a otro proveedor» sale desde el tramo +10 %.
+
+Alternativas: avisar de cualquier bajada (mucho ruido con fruta y verdura); no mostrar etiqueta a las subidas de
+menos del 5 % (se quiere ver cualquier subida, ver 015).
+
+Consecuencias: el nivel interno (aviso, crítico) se sigue guardando, pero la pantalla ya no lo enseña. Las bajadas
+salen solo en las compras que se aprueben a partir de ahora.
+

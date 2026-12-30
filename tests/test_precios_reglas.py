@@ -51,7 +51,9 @@ def test_caso_12_producto_nuevo_con_una_sola_compra_no_hace_nada():
 
 
 def test_una_bajada_no_avisa():
-    assert evaluar(obs(0.9, 30), [obs(1.0)]) == []
+    a = evaluar(obs(0.9, 30), [obs(1.0)])
+    assert [(x.nivel, x.reglas) for x in a] == [("info", ("R5",))] and "Bajada de precio" in a[0].mensaje
+    assert evaluar(obs(0.96, 30), [obs(1.0)]) == []          # menos de un 5 % de bajada no dice nada
 
 
 def test_el_mismo_precio_no_avisa_ni_el_ruido_de_redondeo():
