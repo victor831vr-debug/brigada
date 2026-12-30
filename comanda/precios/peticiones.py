@@ -8,14 +8,16 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, replace
 from datetime import date, timedelta
+from types import SimpleNamespace
 from typing import Protocol
 
 from psycopg.types.json import Jsonb
 
+from comanda.captura.repositorio import crear_proveedor, emparejar_proveedor
 from comanda.compras.agente import TOPE_DIA_USD
 from comanda.compras.escenario import UN_DIA
-from comanda.compras.mensaje import NOTA_MAXIMA, EnvioNoPermitido, Trato, limpiar
-from comanda.compras.repositorio import gastado_hoy
+from comanda.compras.mensaje import NOTA_MAXIMA, SALUDO_MAXIMO, EnvioNoPermitido, Trato, limpiar
+from comanda.compras.repositorio import gastado_hoy, revisar_correo
 from comanda.precios.pantalla import Datos
 from comanda.precios.peticion import (
     Candidato,
@@ -35,6 +37,7 @@ from comanda.precios.peticion import (
     redactar_recordatorio,
 )
 from comanda.precios.respuesta import Lectura, como_json
+from comanda.textos import nombre_propio
 
 YA_PEDIDO = "Ya le has pedido precio de {}. Mira esa petición más abajo."
 CON_PRUEBA = "Ya hay un pedido de prueba con esos precios: no se pueden cambiar."
@@ -50,6 +53,7 @@ class Peticiones(Protocol):
     tope: float                                       # lo máximo que se gasta al día en leer notas y respuestas
 
     def candidatos(self, producto_id: int) -> list[Candidato]: ...
+    def anadir_proveedor(self, nombre: str, correo: str, contacto: str = "") -> tuple[int, bool]: ...
     def redactar(self, proveedor_id: int, productos: Sequence[int], *, con_cantidades: bool = True) -> Correo: ...
     def recordatorio(self, peticion: Peticion) -> Correo: ...
     def lista(self) -> list[Peticion]: ...
@@ -69,6 +73,17 @@ class Peticiones(Protocol):
                        propuesto: Correo) -> None: ...
     def decidir(self, prueba: Prueba, decision: str | None, nota: str = "") -> None: ...
     def falta_para_pedirle(self, proveedor_id: int, producto_id: int) -> list[str]: ...
+
+
+OTRO_CORREO = "Ya tienes a {} con otro correo. Si ha cambiado, corrígelo en Pedidos > Fichas."
+
+
+def _datos_nuevos(nombre: str, correo: str, contacto: str) -> tuple[str, str, str]:
+    """Lo que la persona escribe de un proveedor que ha encontrado, ya revisado."""
+    nombre, correo = nombre_propio(nombre), revisar_correo(correo)
+    if not nombre or not correo:
+        raise ValueError("Pon el nombre del proveedor y su correo.")
+    return nombre, correo, limpiar(contacto, SALUDO_MAXIMO, lineas=False)
 
 
 def comprobar(peticion: Peticion, ofertas: Sequence[Oferta]) -> None:
@@ -118,10 +133,29 @@ class PeticionesReales:
         self.festivos = frozenset(r["fecha"] for r in conn.execute(
             "select fecha from dia_especial where tipo = 'festivo'").fetchall())
         self._semana = datos.semana
-        self._proveedores = {r["id"]: r for r in conn.execute(
-            "select id, nombre, email_pedidos, contacto, saludo, dias_reparto from proveedor order by nombre")
-            .fetchall()}
+        self._leer_proveedores()
         self._leer_veredictos()
+
+    def _leer_proveedores(self) -> None:
+        self._proveedores = {r["id"]: r for r in self.conn.execute(
+            "select id, nombre, cif, email_pedidos, contacto, saludo, dias_reparto from proveedor order by nombre")
+            .fetchall()}
+
+    def anadir_proveedor(self, nombre: str, correo: str, contacto: str = "") -> tuple[int, bool]:
+        """Crea su ficha, o usa la que ya tiene ese nombre. Devuelve su número y si ya estaba.
+
+        De una ficha que ya existe solo se rellena lo que esté vacío.
+        """
+        nombre, correo, contacto = _datos_nuevos(nombre, correo, contacto)
+        self._leer_proveedores()
+        ya = emparejar_proveedor(list(self._proveedores.values()), nombre, None)
+        if ya and (self._proveedores[ya]["email_pedidos"] or correo).casefold() != correo.casefold():
+            raise ValueError(OTRO_CORREO.format(self._proveedores[ya]["nombre"]))
+        i = ya or crear_proveedor(self.conn, nombre, None)
+        self.conn.execute("update proveedor set email_pedidos = coalesce(nullif(email_pedidos, ''), %s), "
+                          "contacto = coalesce(nullif(contacto, ''), %s) where id = %s", (correo, contacto, i))
+        self._leer_proveedores()
+        return i, ya is not None
 
     def _leer_veredictos(self) -> None:
         self.veredictos = {(r["producto_id"], r["proveedor_id"]): Veredicto(r["decision"], r["nota"], r["orden"] or 0.0)
@@ -384,6 +418,19 @@ class PeticionesFicticias:
         self.veredictos: dict[tuple[int, int], Veredicto] = {}
         self._lista: dict[int, Peticion] = {}
         self._gastado, self._ultimo = 0.0, 0
+
+    def anadir_proveedor(self, nombre: str, correo: str, contacto: str = "") -> tuple[int, bool]:
+        """En la demo la ficha solo vive mientras dura la visita."""
+        nombre, correo, contacto = _datos_nuevos(nombre, correo, contacto)
+        fichas = [{"id": i, "nombre": p.nombre, "cif": None} for i, p in self._proveedores.items()]
+        ya = emparejar_proveedor(fichas, nombre, None)
+        if ya:
+            if (self._proveedores[ya].email_pedidos or "").casefold() != correo.casefold():
+                raise ValueError(OTRO_CORREO.format(self._proveedores[ya].nombre))
+            return ya, True
+        i = max(self._proveedores, default=0) + 1
+        self._proveedores[i] = SimpleNamespace(nombre=nombre, email_pedidos=correo, contacto=contacto)
+        return i, False
 
     def _id(self) -> int:
         self._ultimo += 1
