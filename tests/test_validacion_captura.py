@@ -82,6 +82,12 @@ def test_campos_corregidos():
     assert campos_corregidos(a, a) == []
 
 
+def test_el_cif_con_otra_puntuacion_no_es_una_correccion():
+    assert campos_corregidos({"proveedor_cif": "B-12.345.678"}, {"proveedor_cif": "b12345678"}) == []
+    assert campos_corregidos({"proveedor_cif": "B12345678"}, {"proveedor_cif": "B12345679"}) == ["proveedor_cif"]
+    assert campos_corregidos({"proveedor_cif": None}, {"proveedor_cif": "B12345678"}) == ["proveedor_cif"]
+
+
 def test_sin_totales_no_da_el_visto_bueno():
     # Caso real: la foto cubría solo parte del documento y base, IVA y total estaban vacíos.
     d = doc(base_imponible=None, total_iva=None, total=None)
