@@ -67,6 +67,7 @@ def test_consulta_de_acierto_con_la_base(tmp_path):
     from comanda.captura import metricas, servicio
     from comanda.captura import repositorio as repo
     from comanda.captura.lectores import LectorDemo
+    from comanda.lector.extraer import Lectura
     from comanda.sinteticos import facturas
 
     esquema = Path(__file__).resolve().parents[1] / "comanda" / "db" / "schema.sql"
@@ -80,9 +81,21 @@ def test_consulta_de_acierto_con_la_base(tmp_path):
         final = DocumentoLeido.model_validate(repo.cargar(c, doc)["propuesta"])
         final.total = (final.total or 0) + 1  # la persona corrige el total
         pid = repo.crear_proveedor(c, final.proveedor_nombre, final.proveedor_cif)
+        # Una relectura antes de aprobar, ya sin el fallo, y otra después (una comparación de modelos).
+        releida = Lectura(final, "demo-sonnet", 1, 1, 0.1, 0.0)
+        repo.anotar_intento(c, doc, releida, "sonnet")
+        c.commit()
         repo.aprobar(c, doc, final, pid)
         c.commit()
+        repo.anotar_intento(c, doc, Lectura(final.model_copy(update={"numero": "otro"}), "demo-opus", 1, 1, 0.1, 0.0),
+                            "opus")
+        c.commit()
+        dos = metricas.acierto_primera_y_ultima(c, None, con_demo=True)
         r = metricas.acierto_por_campo(c, None, con_demo=True)
+    primera, ultima = dos["lecturas"][metricas.PRIMERA], dos["lecturas"][metricas.ULTIMA]
+    assert dos["documentos"] == 1
+    assert primera["campos_ok"] == primera["campos_total"] - 1
+    assert ultima["campos_ok"] == ultima["campos_total"]
     m = r["modelos"]["haiku"]
     assert r["documentos_comparados"] == 1
     assert m["por_campo"]["total"] == (0, 1)

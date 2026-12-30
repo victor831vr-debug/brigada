@@ -21,7 +21,8 @@ with conexion() as conn:
     dias = metricas.por_dia(conn, desde, con_demo)
     corr = metricas.correcciones(conn, desde)
     lentas = metricas.mas_lentas(conn, desde, con_demo)
-    acierto = metricas.acierto_por_campo(conn, desde, con_demo)
+    acierto = metricas.acierto_primera_y_ultima(conn, desde, con_demo)
+    comparacion = metricas.acierto_por_campo(conn, desde, con_demo)
 
 if not r["lecturas"]:
     st.info("Todavía no hay lecturas en este periodo. Haz una foto en **Subir**."
@@ -68,31 +69,41 @@ else:
         st.dataframe(pd.DataFrame(corr["campos"], columns=["Campo", "Veces corregido"]),
                      hide_index=True, use_container_width=True)
 
-st.subheader("Acierto por campo")
-st.caption("Cada campo leído se compara con lo que dejaste al aprobar el documento (tras tus correcciones). "
-           "Si no corriges algo que estaba mal, cuenta como acierto: revisa con el papel delante. "
-           "Con varios modelos solo se comparan los documentos que leyeron todos.")
-if not acierto["modelos"]:
-    st.caption("Todavía no hay documentos aprobados con su lectura guardada (las lecturas anteriores a esta "
-               "versión no la guardaron).")
-else:
-    st.write(f"Documentos comparados: **{acierto['documentos_comparados']}**.")
-    mods = acierto["modelos"]
-    filas = [{"Modelo": k, "Documentos": m["documentos"],
+
+def tablas(grupos: dict, nombre_columna: str) -> None:
+    """Resumen y detalle por campo de cada grupo (una lectura o un modelo)."""
+    filas = [{nombre_columna: k, "Documentos": m["documentos"],
               "Campos acertados": f"{m['campos_ok']} de {m['campos_total']}",
               "Acierto": m["campos_ok"] / m["campos_total"] if m["campos_total"] else None,
               "Documentos sin ningún fallo": f"{m['perfectos']} de {m['documentos']}",
-              "Líneas inventadas": m["lineas_inventadas"]} for k, m in mods.items()]
+              "Líneas inventadas": m["lineas_inventadas"]} for k, m in grupos.items()]
     st.dataframe(pd.DataFrame(filas), hide_index=True, use_container_width=True,
                  column_config={"Acierto": st.column_config.ProgressColumn(format="percent", min_value=0,
                                                                          max_value=1)})
-    campos = sorted({c for m in mods.values() for c in m["por_campo"]})
+    campos = sorted({c for m in grupos.values() for c in m["por_campo"]})
     tabla = pd.DataFrame({"Campo": campos})
-    for k, m in mods.items():
+    for k, m in grupos.items():
         tabla[k] = [m["por_campo"][c][0] / m["por_campo"][c][1] if c in m["por_campo"] else None for c in campos]
-    st.dataframe(tabla.sort_values(list(mods)[0]), hide_index=True, use_container_width=True,
+    st.dataframe(tabla.sort_values(list(grupos)[0]), hide_index=True, use_container_width=True,
                  column_config={k: st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1)
-                                for k in mods})
-    if len(mods) < 2:
-        st.info("Para comparar modelos, lee los mismos documentos con el otro: "
-                "`python -m comanda.captura.comparar_modelos --modelo sonnet` (en el Codespace).")
+                                for k in grupos})
+
+
+st.subheader("Acierto por campo")
+st.caption("Cada campo leído se compara con lo que dejaste al aprobar el documento (tras tus correcciones). "
+           "Si no corriges algo que estaba mal, cuenta como acierto: revisa con el papel delante. "
+           "La primera lectura es lo que salió al subir el documento; la última incluye las relecturas.")
+if not acierto["documentos"]:
+    st.caption("Todavía no hay documentos aprobados con su lectura guardada (las lecturas anteriores a esta "
+               "versión no la guardaron).")
+else:
+    st.write(f"Documentos aprobados con lectura: **{acierto['documentos']}**.")
+    tablas(acierto["lecturas"], "Lectura")
+
+st.subheader("Comparación de modelos")
+if len(comparacion["modelos"]) > 1:
+    st.caption(f"Solo los **{comparacion['documentos_comparados']}** documentos que han leído todos los modelos.")
+    tablas(comparacion["modelos"], "Modelo")
+else:
+    st.info("Para comparar modelos hacen falta documentos leídos por los dos: "
+            "`python -m comanda.captura.comparar_modelos --modelo sonnet` (en el Codespace).")

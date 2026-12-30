@@ -10,6 +10,8 @@ import re
 from collections import Counter
 from datetime import date, timedelta
 
+from comanda.captura.validacion import campos_corregidos
+
 ZONA = "Europe/Madrid"
 
 
@@ -79,14 +81,17 @@ def correcciones(conn, desde: date | None = None) -> dict:
         cond += " and a.decidido_en >= %s"
         params.append(desde)
     filas = conn.execute(
-        "select a.estado, a.decision->'campos_corregidos' as campos "
+        "select a.propuesta, a.decision->'documento' as final, a.decision->'campos_corregidos' as campos "
         f"from aprobacion a join documento_compra d on d.id = a.entidad_id and a.tipo = 'documento' "
         f"where {cond}", params).fetchall()
     contador: Counter[str] = Counter()
+    editados = 0
     for f in filas:
-        for campo in f["campos"] or []:
+        # Se recalcula con la regla actual, para que las aprobaciones ya guardadas se cuenten igual que las nuevas.
+        campos = campos_corregidos(f["propuesta"], f["final"]) if f["propuesta"] and f["final"] else f["campos"] or []
+        editados += bool(campos)
+        for campo in campos:
             contador[_campo_general(campo)] += 1
-    editados = sum(1 for f in filas if f["estado"] == "editado")
     return {"aprobados": len(filas), "con_correcciones": editados,
             "campos": contador.most_common(10)}
 
@@ -123,6 +128,39 @@ def acierto_por_campo(conn, desde: date | None = None, con_demo: bool = False) -
         "from lectura_intento li join documento_compra d on d.id = li.documento_id "
         f"where {' and '.join(cond)} order by li.documento_id, li.clave, li.id desc", params).fetchall()
     return resumir_aciertos([f for f in filas if f["final"]])
+
+
+PRIMERA, ULTIMA = "Primera lectura", "Última antes de aprobar"
+
+
+def acierto_primera_y_ultima(conn, desde: date | None = None, con_demo: bool = False) -> dict:
+    """Acierto del lector en todos los documentos aprobados, lo haya leído el modelo que sea.
+
+    De cada documento se toman la primera lectura que dio resultado y la última anterior a la aprobación. Las
+    lecturas hechas después (para comparar modelos) no cuentan.
+    """
+    cond = ["d.estado = 'validado'", "li.resultado = 'leida'", "li.lectura is not null",
+            "li.creado_en <= d.validado_en"]
+    params = []
+    if desde:
+        cond.append("d.validado_en >= %s")
+        params.append(desde)
+    if not con_demo:
+        cond.append("li.modelo not like 'demo-%%'")
+    filas = conn.execute(
+        "select li.documento_id, li.lectura, "
+        "  (select a.decision->'documento' from aprobacion a where a.tipo = 'documento' "
+        "   and a.entidad_id = d.id and a.decision is not null order by a.id desc limit 1) as final "
+        "from lectura_intento li join documento_compra d on d.id = li.documento_id "
+        f"where {' and '.join(cond)} order by li.documento_id, li.id", params).fetchall()
+    por_doc: dict[int, list[dict]] = {}
+    for f in filas:
+        if f["final"]:
+            por_doc.setdefault(f["documento_id"], []).append(f)
+    elegidas = [{**lecturas[i], "clave": nombre}
+                for nombre, i in ((PRIMERA, 0), (ULTIMA, -1)) for lecturas in por_doc.values()]
+    res = resumir_aciertos(elegidas)
+    return {"documentos": len(por_doc), "lecturas": res["modelos"]}
 
 
 def resumir_aciertos(filas: list[dict]) -> dict:

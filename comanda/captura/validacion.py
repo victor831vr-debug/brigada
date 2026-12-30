@@ -176,7 +176,7 @@ def campos_corregidos(propuesta: dict, final: dict) -> list[str]:
     for k, v in final.items():
         if k == "lineas":
             continue
-        if propuesta.get(k) != v:
+        if not _mismo_valor(k, propuesta.get(k), v):
             cambios.append(k)
     pl, fl = propuesta.get("lineas", []), final.get("lineas", [])
     if len(pl) != len(fl):
@@ -186,6 +186,13 @@ def campos_corregidos(propuesta: dict, final: dict) -> list[str]:
             if a.get(k) != v:
                 cambios.append(f"linea {n}.{k}")
     return cambios
+
+
+def _mismo_valor(campo: str, leido, final) -> bool:
+    """Un CIF escrito con puntos, guiones, espacios o minúsculas es el mismo CIF: no es una corrección."""
+    if campo == "proveedor_cif" and leido and final:
+        return normalizar(leido) == normalizar(final)
+    return leido == final
 
 
 def normalizar_numero(numero: str | None) -> str:
