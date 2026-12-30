@@ -379,3 +379,29 @@ def test_si_lo_traen_otro_dia_no_hace_falta_un_urgente(app):
     assert not app.exception and any("viene el viernes 6 de marzo" in s.value for s in app.success)
     assert not any(t.startswith("Urgente") for t in titulos(app))
     assert not [r for r in app.radio if r.label == "¿Llegó todo?"]
+
+
+@pytest.mark.skipif(not os.environ.get("COMANDA_TEST_DATABASE_URL"), reason="sin COMANDA_TEST_DATABASE_URL")
+def test_la_ficha_de_un_producto_se_rellena_en_casillas(app, monkeypatch):
+    url = os.environ["COMANDA_TEST_DATABASE_URL"]
+    monkeypatch.setenv("DATABASE_URL", url)
+    with psycopg.connect(url, autocommit=True) as c:
+        c.execute("drop schema public cascade; create schema public;")
+        c.execute((PANTALLA.parents[2] / "comanda" / "db" / "schema.sql").read_text(encoding="utf-8"))
+        c.execute(generar_sql())
+        app.radio[0].set_value("Mis datos").run()
+
+        def casilla(principio):
+            return next(n for n in app.number_input if n.label.startswith(principio))
+
+        quien = next(s for s in app.selectbox if s.label == "Producto")
+        quien.select_index(1).run()
+        casilla("Aguanta").set_value(5)
+        casilla("Cabe como mucho").set_value(12.5)
+        boton(app, "Guardar").click().run()
+        assert not app.exception and any("guardado" in s.value for s in app.success)
+        guardado = c.execute("select nombre, vida_util_dias, maximo_almacen::float, consumo_semana "
+                             "from producto where vida_util_dias is not null").fetchall()
+        assert [f[1:] for f in guardado] == [(5, 12.5, None)]
+        quien = next(s for s in app.selectbox if s.label == "Producto")
+        assert quien.value is not None and casilla("Aguanta").value == 5      # sigue en el mismo producto
