@@ -13,6 +13,7 @@ from comanda.acceso import PuertaPin
 from comanda.almacen import google_auth
 from comanda.almacen.drive import AlmacenGoogleDrive, credenciales, servicio_drive
 from comanda.almacen.fotos import AlmacenFotos, AlmacenLocal
+from comanda.captura import repositorio
 from comanda.captura.lectores import Lector, lector_por_defecto
 from comanda.db.conexion import conectar
 from comanda.db.reserva import SEGUNDOS_EN_REPOSO, Reserva
@@ -49,6 +50,7 @@ def configurar(titulo: str, ancho: bool = False) -> None:
     if aspecto.css:
         st.html(f"<style>{aspecto.css}</style>")
     st.session_state["_pasada"] = _pasada() + 1
+    st.session_state["_pasada_entera"] = True
     _acceso(aspecto)
     if st.session_state.get("_lector_demo", None) is None:
         st.session_state["_lector_demo"] = lector().nombre == "demo"
@@ -185,6 +187,25 @@ def _huella(contenido) -> str:
 def _pasada() -> int:
     """Cuántas veces se ha dibujado una pantalla en esta sesión. La cuenta `configurar`."""
     return st.session_state.get("_pasada", 0)
+
+
+def parte_redibujada() -> None:
+    """La llama al empezar una parte de la pantalla que se redibuja sola (`st.fragment`).
+
+    Esa pasada también cuenta, para que una pulsación cortada no siga valiendo. Cuando se dibuja la pantalla
+    entera, ya la ha contado `configurar`.
+    """
+    if not st.session_state.pop("_pasada_entera", False):
+        st.session_state["_pasada"] = _pasada() + 1
+
+
+def cuantos_pendientes() -> int:
+    """Documentos por revisar, para el menú. Si no se puede saber, el menú sale sin número."""
+    try:
+        with conexion() as conn:
+            return repositorio.cuantos_pendientes(conn)
+    except Exception:  # noqa: BLE001 - el fallo, si lo hay, ya lo dirá la pantalla
+        return 0
 
 
 def liberar(clave: str) -> None:

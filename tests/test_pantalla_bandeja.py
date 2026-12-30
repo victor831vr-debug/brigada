@@ -64,6 +64,23 @@ def boton(app, trozo):
     return next(b for b in app.button if trozo in b.label)
 
 
+def lista_de_avisos(app):
+    return "".join(e.proto.body for e in app.get("html") if 'class="avisos"' in e.proto.body)
+
+
+def test_tras_aprobar_se_pasa_al_documento_que_venia_despues(base, abrir):
+    ids = [guardar(base, documento(f"F-{n}", producto)) for n, producto in enumerate(("Tomate", "Aceite", "Pan"), 1)]
+    app = abrir()
+    boton(app, "Siguiente").click().run()
+    assert app.selectbox[0].value == ids[1]
+    boton(app, "Aprobar").click().run()
+    assert not app.exception
+    assert app.selectbox[0].value == ids[2]
+    assert any("Documento 2 de 2" in m.value for m in app.markdown)
+    boton(app, "Anterior").click().run()
+    assert app.selectbox[0].value == ids[0]
+
+
 def test_aprobar_valida_el_documento_que_se_ve(base, abrir):
     guardar(base, documento("F-1"))
     guardar(base, documento("F-2", "Aceite"))
@@ -120,8 +137,8 @@ def test_los_textos_de_la_factura_se_ven_como_texto(base, abrir):
     doc.lineas[0].importe = 999                             # para que salga un aviso con la descripción
     guardar(base, doc)
     app = abrir()
-    assert "x](" in "".join(w.value.replace("\\", "") for w in app.warning)
-    assert not any("![x](" in w.value for w in app.warning)
+    lista = lista_de_avisos(app)
+    assert "![x](https://malo.example/i.png)" in lista and "<img" not in lista   # es texto, no una imagen
 
 
 def test_la_bandeja_propone_el_albaran_de_la_factura_y_lo_enlaza(base, abrir):
@@ -143,7 +160,7 @@ def test_un_albaran_que_llega_despues_se_enlaza_con_su_factura(base, abrir):
     guardar(base, documento("F-1"))
     guardar(base, documento("A-7").model_copy(update={"tipo": "A"}))
     app = abrir()
-    assert any("parece de esta factura" in w.value for w in app.warning)
+    assert "parece de esta factura" in lista_de_avisos(app)
     boton(app, "Aprobar").click().run()
     app = abrir()
     assert next(s for s in app.selectbox if s.label.startswith("Factura que ya incluye")).value == 1

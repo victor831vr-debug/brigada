@@ -2,12 +2,24 @@
 
 from pathlib import Path
 
+import barra
+import lista_avisos
 import pandas as pd
 import quieta
 import separador
 import streamlit as st
 import visor
-from comun import almacen_nube, boton_con_bloqueo, conexion, configurar, esta_ocupado, lector, liberar, titulo
+from comun import (
+    almacen_nube,
+    boton_con_bloqueo,
+    conexion,
+    configurar,
+    esta_ocupado,
+    lector,
+    liberar,
+    parte_redibujada,
+    titulo,
+)
 
 from comanda.captura import enlaces, etiquetas, imagen, repositorio, servicio
 from comanda.captura.formulario import COLUMNAS_LINEA, fecha_iso, filas_desde_db, imposibles, lineas_desde_filas
@@ -33,7 +45,10 @@ if st.session_state.pop("_arriba", False):
     subir(); setTimeout(subir, 300);</script>""", unsafe_allow_javascript=True)
 # En pantalla ancha, la foto se queda a la vista a la izquierda mientras se revisa a la derecha.
 separador.estilo()
-titulo("Bandeja")
+barra.estilo()
+cabecera_titulo, cabecera_paso = st.columns([2, 3], vertical_alignment="bottom")
+with cabecera_titulo:
+    titulo("Bandeja")
 if "_mensaje" in st.session_state:
     st.toast(st.session_state.pop("_mensaje"))
 if "_error" in st.session_state:
@@ -73,7 +88,16 @@ if not pendientes:
 
 por_id = {p["id"]: p for p in pendientes}
 nombres_lista = etiquetas.distintas(pendientes)
-elegido = st.selectbox("Documento", list(por_id), format_func=nombres_lista.get)
+ids = list(por_id)
+# El documento elegido va en la sesión, para poder pasar al anterior, al siguiente o al que toque tras decidir.
+if "_ir_a" in st.session_state:
+    st.session_state["_documento"] = st.session_state.pop("_ir_a")
+if st.session_state.get("_documento") not in por_id:
+    st.session_state.pop("_documento", None)
+elegido = st.selectbox("Documento", ids, format_func=nombres_lista.get, key="_documento")
+posicion = ids.index(elegido)
+with cabecera_paso:
+    barra.paso(ids, posicion)
 with conexion() as conn:
     d = repositorio.cargar(conn, elegido)
 
@@ -86,8 +110,6 @@ paginas = servicio.asegurar_paginas_locales(d, nube, Path("/tmp/comanda/cache"))
 ruta = paginas[0] if paginas else None
 izquierda, derecha = st.columns(2, gap="medium")            # el reparto lo pone separador.py
 with izquierda, st.container(key="bandeja_foto"):
-    separador.tirador()
-    quieta.vigilar()
     with st.expander(f"Foto{'s' if d['paginas'] else ''}", expanded=True):
         if ruta:
             visor.mostrar(str(elegido), [imagen.para_mostrar(p) for p in paginas], 1 + len(d["paginas"]))
@@ -103,8 +125,16 @@ with izquierda, st.container(key="bandeja_foto"):
                     ok = servicio.reintentar_subida(conn, elegido, nube)
                 st.session_state["_mensaje"] = "Foto subida a Drive." if ok else "No se pudo subir todo a Drive."
                 st.rerun()
+    # Los guiones van al final: aunque no se ven, ocupan un hueco y bajarían la foto respecto de los avisos.
+    separador.tirador()
+    quieta.vigilar()
 
-with derecha:
+
+@st.fragment
+def revisar() -> None:
+    """Los campos, los avisos y las decisiones. Al corregir algo se redibuja solo esto, sin volver a la foto."""
+    parte_redibujada()
+    hueco_avisos = st.container()
     if ultimo:
         if ultimo.get("error"):
             st.error(f"La última lectura falló: {literal(ultimo['error'])}")
@@ -258,17 +288,8 @@ with derecha:
             otro = etiquetas.nombre(repositorio.cargar(conn, rep["id"]))
             avisos.append(Aviso("aviso", "cabecera", f"Esta misma foto ya estaba en otro documento: {otro}.", "V6"))
 
-    for a in avisos:
-        {"error": st.error, "aviso": st.warning, "info": st.info}[a.nivel](
-            f"**{a.campo.capitalize()}**: {literal(a.mensaje)}")
-    hechas = comprobaciones(final)
-    if not any(a.nivel in ("error", "aviso") for a in avisos):
-        if hechas:
-            cuantas = f"{len(hechas)} comprobaciones" if len(hechas) != 1 else "1 comprobación"
-            with st.expander(f"Todo cuadra ({cuantas}).", icon="✅"):
-                st.markdown("\n".join(f"- {literal(h)}" for h in hechas))
-        elif not any(a.nivel == "info" for a in avisos):
-            st.info("No se ha podido comprobar nada: no hay importes que cuadrar.")
+    with hueco_avisos:  # arriba del todo, aunque se calculen después de leer los campos
+        lista_avisos.mostrar(avisos, comprobaciones(final))
 
     # --- decisiones --------------------------------------------------------------------------
     # Cada botón se desactiva al pulsarlo (y los demás mientras tanto): releer puede tardar hasta medio minuto
@@ -290,9 +311,12 @@ with derecha:
 
 
     def siguiente(mensaje: str) -> None:
-        """Deja el aviso para la pasada siguiente, que empieza arriba del todo."""
-        if mensaje:
+        """Deja el aviso para la pasada siguiente, que empieza arriba del todo, en el documento que venía después."""
+        if mensaje:  # sin mensaje no se ha decidido nada: se sigue en este
             st.session_state["_mensaje"] = mensaje
+            otros = ids[posicion + 1:] or ids[:posicion]
+            if otros:
+                st.session_state["_ir_a"] = otros[0]
         st.session_state["_arriba"] = True
 
 
@@ -308,23 +332,31 @@ with derecha:
         return ""
 
 
-    if tipo in TIPOS_NO_COMPRA:
-        if boton_con_bloqueo("📁 Archivar (no cuenta como compra)", CLAVES["archivar"],
-                             disabled=otra_en_curso("archivar"), visto=visto, escrito=escrito, type="primary",
-                             use_container_width=True):
-            try:
-                with conexion() as conn:
-                    repositorio.archivar(conn, elegido, final, prov_id)
-                mensaje = f"Archivado: {este_documento}." + mover_foto_a_drive()
-            except repositorio.DocumentoYaTratado:
-                mensaje = YA_TRATADO
-            finally:
-                liberar(CLAVES["archivar"])
-            siguiente(mensaje)
-            st.rerun()
-    elif boton_con_bloqueo("✅ Aprobar", CLAVES["aprobar"], visto=visto, escrito=escrito,
-                           disabled=hay_errores(avisos) or otra_en_curso("aprobar"), type="primary",
-                           use_container_width=True):
+    archivar_ahora = aprobar_ahora = False
+    with st.container(key="acciones"), st.container(horizontal=True):
+        if tipo in TIPOS_NO_COMPRA:
+            archivar_ahora = boton_con_bloqueo(
+                "Archivar (no cuenta como compra)", CLAVES["archivar"], disabled=otra_en_curso("archivar"),
+                visto=visto, escrito=escrito, type="primary", width="stretch")
+        else:
+            aprobar_ahora = boton_con_bloqueo(
+                "Aprobar y pasar al siguiente", CLAVES["aprobar"], visto=visto, escrito=escrito,
+                disabled=hay_errores(avisos) or otra_en_curso("aprobar"), type="primary", width="stretch")
+        releer_ahora = boton_con_bloqueo("Releer con Sonnet", CLAVES["releer"], disabled=otra_en_curso("releer"))
+        rechazar_ahora = boton_con_bloqueo("Rechazar", CLAVES["rechazar"], disabled=otra_en_curso("rechazar"))
+
+    if archivar_ahora:
+        try:
+            with conexion() as conn:
+                repositorio.archivar(conn, elegido, final, prov_id)
+            mensaje = f"Archivado: {este_documento}." + mover_foto_a_drive()
+        except repositorio.DocumentoYaTratado:
+            mensaje = YA_TRATADO
+        finally:
+            liberar(CLAVES["archivar"])
+        siguiente(mensaje)
+        st.rerun()
+    if aprobar_ahora:
         mensaje = ""
         try:
             with conexion() as conn:
@@ -343,14 +375,6 @@ with derecha:
             liberar(CLAVES["aprobar"])
         siguiente(mensaje)
         st.rerun()
-
-    c1, c2 = st.columns(2)
-    with c1:
-        releer_ahora = boton_con_bloqueo("🔁 Releer con Sonnet", CLAVES["releer"], disabled=otra_en_curso("releer"),
-                                         use_container_width=True)
-    with c2:
-        rechazar_ahora = boton_con_bloqueo("🗑️ Rechazar", CLAVES["rechazar"], disabled=otra_en_curso("rechazar"),
-                                           use_container_width=True)
     if releer_ahora:
         try:
             with st.spinner("Leyendo con Sonnet… puede tardar hasta medio minuto."), conexion() as conn:
@@ -370,5 +394,9 @@ with derecha:
         finally:
             liberar(CLAVES["rechazar"])
         st.rerun()
+
+
+with derecha, st.container(key="bandeja_campos"):
+    revisar()
 
 mostrar_archivados()
