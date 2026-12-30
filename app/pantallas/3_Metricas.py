@@ -79,7 +79,13 @@ def tablas(grupos: dict, nombre_columna: str) -> None:
               "Líneas inventadas": m["lineas_inventadas"]} for k, m in grupos.items()]
     st.dataframe(pd.DataFrame(filas), hide_index=True, use_container_width=True,
                  column_config={"Acierto": st.column_config.ProgressColumn(format="percent", min_value=0,
-                                                                         max_value=1)})
+                                                                         max_value=1),
+                                # Rótulos cortos: con los largos no se leían enteros.
+                                "Documentos": st.column_config.NumberColumn("Docs.", help="Documentos."),
+                                "Documentos sin ningún fallo": st.column_config.TextColumn(
+                                    "Sin fallos", help="Documentos sin ningún campo que corregir."),
+                                "Líneas inventadas": st.column_config.NumberColumn(
+                                    "Inventadas", help="Líneas leídas que no estaban en el documento.")})
     campos = sorted({c for m in grupos.values() for c in m["por_campo"]})
     tabla = pd.DataFrame({"Campo": campos})
     for k, m in grupos.items():

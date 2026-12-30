@@ -187,6 +187,10 @@ def marcar_foto_nube(conn, doc_id: int, drive_id: str) -> None:
 
 # --------------------------------------------------------------------------- bandeja
 
+def cuantos_pendientes(conn) -> int:
+    return conn.execute("select count(*) as n from documento_compra where estado = 'pendiente'").fetchone()["n"]
+
+
 def pendientes(conn) -> list[dict]:
     return conn.execute(
         "select d.id, d.tipo, d.numero, d.fecha, d.creado_en, d.proveedor_leido, p.nombre as proveedor, "

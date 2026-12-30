@@ -1028,3 +1028,29 @@ Alternativas: arreglar la pantalla completa (no deja ver los campos a la vez, qu
 
 Consecuencias: la lupa y la vuelta al sitio son guiones propios que se apoyan en nombres internos de Streamlit. El salto
 al pulsar Enter no se ha podido reproducir: la vuelta al sitio es una protección y hay que confirmar que basta.
+
+## 054 · Bandeja: avisos en lista arriba, decisiones siempre a la vista y redibujado parcial
+
+Fecha: 2026-12-30 · Estado: borrador
+
+Contexto: los avisos se veían como un recuadro más entre los campos, había que bajar hasta el final para aprobar y
+cada corrección redibujaba la pantalla entera, foto incluida.
+
+Decisión:
+- Los avisos forman una lista arriba de los campos, entre dos rayas gruesas y con un símbolo redondo por fila. Una
+  flecha la recoge. Las comprobaciones que salen bien quedan plegadas.
+- «Aprobar», «Releer» y «Rechazar» van en una barra pegada abajo. Arriba se ve en qué documento se está, cuántos hay
+  y se pasa al anterior o al siguiente. Al decidir uno se abre el que venía después.
+- El menú enseña cuántos documentos quedan por revisar.
+- La parte de los campos es un fragmento (`st.fragment`): al corregir algo se redibuja solo ella.
+- La lupa usa símbolos en vez de palabras, con el nombre como texto de ayuda.
+
+Alternativas: seguir con los recuadros de Streamlit cambiando solo su color (se siguen confundiendo con los campos);
+guardar en caché la foto preparada sin dividir la pantalla (ahorra menos consultas).
+
+Consecuencias:
+- Corregir un campo pasa de unas 15 consultas a 7 y no vuelve a preparar la foto.
+- La protección contra la doble pulsación cuenta también las pasadas del fragmento (`parte_redibujada`).
+- La barra pegada abajo y la lista usan nombres internos de Streamlit: si una versión los cambia, se pierde el
+  aspecto, no la función.
+
