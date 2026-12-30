@@ -26,8 +26,8 @@ CATEGORIAS = {      # palabras que delatan la categoría; la primera que encaje
     "fruta y verdura": "aguacate tomate naranja fresa platano limon lima cebolla lechuga rucula espinaca patata "
                        "zanahoria pepino pimiento mango pina manzana arandano frambuesa kiwi papaya seta champinon "
                        "calabacin berenjena ajo perejil cilantro hierbabuena albahaca",
-    "despensa": "cafe te cacao azucar harina arroz aceite aove vinagre sal especia miel avena granola chocolate mermelada "
-                "salsa pasta legumbre garbanzo almendra nuez semilla levadura sirope",
+    "despensa": "cafe te cacao azucar harina arroz aceite aove vinagre sal especia miel avena granola chocolate "
+                "mermelada salsa pasta legumbre garbanzo almendra nuez semilla levadura sirope",
 }
 NO_SON_PRODUCTO = {"porte", "portes", "transporte", "envase", "fianza", "recargo", "descuento", "abono"}
 FORMATOS = {"caja", "cajas", "cja", "saco", "cubo", "garrafa", "pack", "bandeja", "bote", "botella", "paquete", "bolsa",
