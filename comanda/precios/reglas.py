@@ -5,7 +5,8 @@ Las reglas y sus umbrales iniciales salen de las decisiones de Victor (DECISIONE
 
 - R1 subida puntual: cualquier subida avisa, con el precio nuevo, el anterior y el porcentaje;
   desde un 15 % el aviso es crítico.
-- R2 subida acumulada: subida de 10 % o más frente al precio de hace 90 días (crítico).
+- R2 subida acumulada: subida de 10 % o más frente al precio de hace 90 días, hecha en al menos dos escalones
+  (crítico). Una sola subida la juzga R1; ir y volver entre dos precios es una sola.
 - R3 proveedor caro: otro proveedor vende el mismo producto un 10 % más barato (informativo).
 - R4 precio sospechoso: a más de 3 veces o menos de un tercio de la mediana (error de unidad o de lectura).
   Una compra así no se usa para comparar las siguientes, salvo que se repita tres veces seguidas: entonces es el
@@ -16,6 +17,7 @@ Las reglas y sus umbrales iniciales salen de las decisiones de Victor (DECISIONE
 
 from __future__ import annotations
 
+import re
 import statistics
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -31,6 +33,7 @@ class Umbrales:
     critico_pct: float = 15.0        # R1: subida desde la que el aviso es crítico
     acumulado_pct: float = 10.0      # R2
     ventana_acumulado_dias: int = 90
+    subidas_para_acumular: int = 2   # R2: con una sola subida no hay acumulado, decide R1
     caro_pct: float = 10.0           # R3
     ventana_caro_dias: int = 60
     sospechoso_factor: float = 3.0   # R4
@@ -65,8 +68,27 @@ class Alerta:
     detalle: dict = field(default_factory=dict, compare=False)
 
 
+# Cómo escribe R2 su tramo en el mensaje, para volver a leerlo de una alerta guardada.
+_TRAMO_ACUMULADO = re.compile(r"acumulado \d+ días: ([\d.]+) → ([\d.]+) \(\+([\d.]+) %\)")
+
+
+def acumulado_del_mensaje(mensaje: str) -> tuple[float, float, float] | None:
+    """(precio de partida, precio actual, porcentaje) del tramo acumulado de un mensaje, si lo tiene."""
+    m = _TRAMO_ACUMULADO.search(mensaje)
+    return (float(m[1]), float(m[2]), float(m[3])) if m else None
+
+
 def _pct(nuevo: float, ref: float) -> float:
     return (nuevo / ref - 1) * 100
+
+
+def _escalones(precios: list[float], umbrales: Umbrales) -> int:
+    """Cuántas veces el precio supera todo lo anterior. Volver a un precio ya visto no suma."""
+    maximo, veces = precios[0], 0
+    for p in precios[1:]:
+        if p - maximo >= umbrales.ruido_abs:
+            maximo, veces = p, veces + 1
+    return veces
 
 
 def _raro(precio: float, mediana: float, factor: float) -> bool:
@@ -127,7 +149,8 @@ def evaluar(nueva: Observacion, historial: list[Observacion], otros: list[Observ
     if ref90:
         base = ref90[0]  # la compra más antigua dentro de la ventana
         v90 = _pct(nueva.precio, base.precio)
-        if v90 >= umbrales.acumulado_pct and nueva.precio - base.precio >= umbrales.ruido_abs:
+        if (v90 >= umbrales.acumulado_pct and nueva.precio - base.precio >= umbrales.ruido_abs
+                and _escalones([o.precio for o in ref90] + [nueva.precio], umbrales) >= umbrales.subidas_para_acumular):
             reglas.append("R2")
             nivel = "critico"
             partes.append(f"acumulado {umbrales.ventana_acumulado_dias} días: {base.precio:.4f} → "

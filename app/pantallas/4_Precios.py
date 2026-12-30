@@ -1,13 +1,13 @@
 """Seguimiento de precios: alertas de subida, evolución, comparativa de proveedores y petición de precio a otro."""
 
 import altair as alt
+import lista_alertas
 import pandas as pd
 import streamlit as st
 from comun import conexion, configurar, titulo
 from pedir_precio import pestana, proponer_desde_alerta
 
 from comanda.precios import pantalla, repositorio
-from comanda.textos import literal
 
 configurar("Precios")
 titulo("Precios")
@@ -53,7 +53,7 @@ with tab_alertas:
     a, b, c, d = st.columns(4)
     a.metric("Alertas", r["alertas"])
     b.metric("Críticas", r["criticas"])
-    c.metric("Subida media", f"{r['subida_media']:.1f} %")
+    c.metric("Subida media", f"{r['subida_media']:.1f} %".replace(".", ","))
     d.metric("Productos vigilados", r["productos"])
 
     vista = alertas[alertas["nivel"].isin(niveles)]
@@ -64,13 +64,12 @@ with tab_alertas:
     vista = pantalla.ordenar_alertas(vista)
     if vista.empty:
         st.success("No hay alertas con estos filtros.")
+    unidades = dict(zip(compras["producto_id"], compras["unidad_base"], strict=True))
+    lista_alertas.estilo()
     for _, al in vista.head(50).iterrows():
-        with st.container(border=True):
-            st.markdown(f"**{pantalla.NIVELES[al['nivel']]}** · {al['producto']} · {al['proveedor']}")
-            st.write(literal(al["mensaje"]))
-            st.caption(f"{al['fecha']:%d/%m/%Y} · reglas {al['reglas']}"
-                       + (f" · descartada: {literal(al['motivo'])}"
-                          if al["estado"] == "descartada" and al["motivo"] else ""))
+        with st.container(key=f"fila_alerta_{al['id']}"):
+            lista_alertas.mostrar(al, unidades.get(al["producto_id"], "ud"))
+        with st.container(key=f"acciones_alerta_{al['id']}"):
             if al["nivel"] == "critico" and al["variacion_pct"] > 0:
                 st.button("Pedir precio a otro proveedor", key=f"pedir{al['id']}", on_click=proponer_desde_alerta,
                           args=(datos.simulado, int(al["id"]), int(al["producto_id"])))

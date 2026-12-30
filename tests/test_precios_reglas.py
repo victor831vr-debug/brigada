@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from comanda.precios.reglas import Observacion, Umbrales, evaluar, sin_sospechosos
+from comanda.precios.reglas import Observacion, Umbrales, acumulado_del_mensaje, evaluar, sin_sospechosos
 from comanda.precios.reproduccion import reproducir
 from comanda.sinteticos.precios import generar
 
@@ -121,3 +121,26 @@ def test_un_nivel_nuevo_repetido_tres_veces_pasa_a_ser_el_precio():
 def test_dos_errores_sueltos_no_crean_un_nivel_nuevo():
     serie = [obs(p, d) for d, p in ((1, 1.0), (2, 9.0), (3, 1.0), (4, 9.0), (5, 0.1), (6, 9.0), (7, 9.0))]
     assert [o.precio for o in sin_sospechosos(serie)] == [1.0, 1.0]
+
+
+def test_una_sola_subida_no_es_critica_hasta_el_15_por_ciento():
+    a = evaluar(obs(21.0, 30), [obs(18.5)])[0]
+    assert a.nivel == "aviso" and a.reglas == ("R1",)
+    assert evaluar(obs(21.0, 60), [obs(18.5), obs(21.0, 30)]) == []    # seguir al mismo precio no vuelve a avisar
+
+
+def test_volver_de_una_oferta_no_cuenta_como_una_subida_mas():
+    a = evaluar(obs(1.12, 45), [obs(1.00), obs(1.12, 15), obs(0.90, 30, oferta=True)])[0]
+    assert "R2" not in a.reglas
+
+
+def test_ir_y_volver_entre_dos_precios_es_una_sola_subida():
+    hist = [obs(18.5), obs(21.0, 7), obs(18.5, 14), obs(21.0, 21), obs(18.5, 28)]
+    a = evaluar(obs(21.0, 35), hist)[0]
+    assert a.nivel == "aviso" and a.reglas == ("R1",)
+
+
+def test_el_tramo_acumulado_se_vuelve_a_leer_del_mensaje():
+    a = evaluar(obs(1.12, 60), [obs(1.00), obs(1.06, 30)])[0]
+    assert a.nivel == "critico" and acumulado_del_mensaje(a.mensaje) == (1.0, 1.12, 12.0)
+    assert acumulado_del_mensaje("Subida de precio: 1.0000 → 1.2000 €/ud base (+20.0 %).") is None
