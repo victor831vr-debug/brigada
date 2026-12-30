@@ -248,7 +248,7 @@ def revisar() -> None:
             previos = [i for i in suyos if i in listos]
             return st.multiselect(
                 "Albaranes que ya incluye esta factura", listos, default=previos, format_func=nombre.get,
-                key=f"{clave_}{previos}",
+                key=f"{clave_}{previos}", placeholder="Elige los albaranes",
                 help="Lo que trae un albarán enlazado ya está contado: la factura no lo vuelve a sumar en compras "
                      "ni en precios."), None, otros, espera
         if not otros:

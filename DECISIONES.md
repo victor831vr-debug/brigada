@@ -1105,3 +1105,17 @@ está abierta.
 Alternativas: dejarla en el menú (estorba a diario); ocultarla del todo (hace falta para medir aciertos y coste).
 
 Consecuencias: cinco apartados en el menú. Un enlace guardado a la pantalla antigua de métricas ya no existe.
+
+## 059 · Menú lateral estrecho, con el nombre al pasar el ratón (borrador)
+
+Contexto: el menú con nombres ocupaba 300 píxeles que se necesitan para ver el documento y sus campos a la vez.
+
+Decisión: en pantallas anchas con ratón, el menú es una barra de 68 píxeles con un símbolo por apartado. El nombre
+sale al pasar por encima o al llegar con el teclado, los pendientes se ven como un número sobre la Bandeja y «Ajustes»
+va abajo del todo. En móvil y tableta se mantienen los nombres.
+
+Alternativas: recoger el menú entero (hay que abrirlo para cambiar de apartado); barra estrecha también en tableta
+(sin ratón no hay forma de leer los nombres).
+
+Consecuencias: son retoques de estilo sobre el menú de Streamlit, que dependen de cómo está montado: al subir de
+versión hay que volver a mirarlo en el navegador.
