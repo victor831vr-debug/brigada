@@ -30,7 +30,7 @@ def test_resumen_cuenta_desde_la_ultima_compra(demo):
 
 def test_alertas_se_ordenan_por_gravedad_y_fecha(demo):
     o = pantalla.ordenar_alertas(demo.alertas)
-    orden = o["nivel"].map(pantalla.ORDEN_NIVEL).tolist()
+    orden = o["tramo"].map(pantalla.ORDEN_TRAMO).tolist()
     assert orden == sorted(orden)
 
 
@@ -61,6 +61,18 @@ def test_la_alerta_destaca_el_porcentaje_y_lo_cuenta_en_una_frase():
 def test_la_alerta_con_precios_muy_parecidos_ensena_la_diferencia():
     frase = pantalla.resumen_de_alerta(_alerta(variacion_pct=0.5, precio_ref=1.001, precio_nuevo=1.004), "ud")[2]
     assert frase == "De 1,0010 a 1,0040 € por unidad en esta compra."
+
+
+@pytest.mark.parametrize("pct, esperado", [(2.0, "menos"), (4.96, "5"), (9.9, "5"), (13.5, "10"), (15.0, "15"),
+                                           (34.0, "20")])
+def test_la_etiqueta_va_con_el_porcentaje_que_se_ensena(pct, esperado):
+    assert pantalla.tramo(_alerta(variacion_pct=pct, mensaje="Subida de precio.")) == esperado
+
+
+def test_la_etiqueta_usa_la_subida_de_90_dias_si_es_la_mayor_y_distingue_lo_que_no_es_subida():
+    mensaje = "Subida de precio: acumulado 90 días: 1.0000 → 1.2500 (+25.0 %)."
+    assert pantalla.tramo(_alerta(reglas="R2", variacion_pct=1.0, mensaje=mensaje)) == "20"
+    assert [pantalla.tramo(_alerta(reglas=r)) for r in ("R3", "R4", "R5")] == ["barato", "revisar", "bajada"]
 
 
 def test_metricas_de_un_producto_con_subida():

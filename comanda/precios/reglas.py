@@ -7,6 +7,7 @@ Las reglas y sus umbrales iniciales salen de las decisiones de Victor (DECISIONE
   desde un 15 % el aviso es crítico.
 - R2 subida acumulada: subida de 10 % o más frente al precio de hace 90 días, hecha en al menos dos escalones
   (crítico). Una sola subida la juzga R1; ir y volver entre dos precios es una sola.
+- R5 bajada: el precio baja un 5 % o más frente a la compra anterior (informativo).
 - R3 proveedor caro: otro proveedor vende el mismo producto un 10 % más barato (informativo).
 - R4 precio sospechoso: a más de 3 veces o menos de un tercio de la mediana (error de unidad o de lectura).
   Una compra así no se usa para comparar las siguientes, salvo que se repita tres veces seguidas: entonces es el
@@ -35,6 +36,7 @@ class Umbrales:
     ventana_acumulado_dias: int = 90
     subidas_para_acumular: int = 2   # R2: con una sola subida no hay acumulado, decide R1
     caro_pct: float = 10.0           # R3
+    bajada_pct: float = 5.0          # R5
     ventana_caro_dias: int = 60
     sospechoso_factor: float = 3.0   # R4
     seguidas_para_creer: int = 3     # R4: compras parecidas seguidas para dar por bueno un nivel de precio nuevo
@@ -166,6 +168,14 @@ def evaluar(nueva: Observacion, historial: list[Observacion], otros: list[Observ
         out.append(Alerta(nivel, tuple(reglas), nueva.producto_id, nueva.proveedor_id, nueva.documento_id,
                           nueva.fecha, nueva.precio, ultima.precio, _pct(nueva.precio, ultima.precio), msg,
                           desde_oferta=desde_oferta))
+    elif ultima.precio - nueva.precio >= umbrales.ruido_abs and -v >= umbrales.bajada_pct:
+        msg = f"Bajada de precio: {ultima.precio:.4f} → {nueva.precio:.4f} €/ud base ({v:+.1f} %)."
+        if ultima.oferta:
+            msg += " El precio anterior estaba marcado como oferta o prueba."
+        if nueva.oferta:
+            msg += " Este precio está marcado como oferta o prueba."
+        out.append(Alerta("info", ("R5",), nueva.producto_id, nueva.proveedor_id, nueva.documento_id, nueva.fecha,
+                          nueva.precio, ultima.precio, v, msg, desde_oferta=ultima.oferta))
 
     desde = nueva.fecha - timedelta(days=umbrales.ventana_caro_dias)
     baratos = [o for o in (otros or []) if o.producto_id == nueva.producto_id and o.proveedor_id != nueva.proveedor_id

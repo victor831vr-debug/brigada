@@ -102,7 +102,7 @@ def precios_base(filas: list[dict], emp: dict[int, Emparejamiento]) -> dict[int,
 
 def avisos_de_alerta(alertas: dict[int, list]) -> list[Aviso]:
     """Alertas de precio -> avisos de la Bandeja (todos informativos: nada bloquea)."""
-    etiqueta = {"critico": "CRÍTICO. ", "sospechoso": "REVISAR. ", "aviso": "", "info": ""}
+    etiqueta = {"critico": "", "sospechoso": "REVISAR. ", "aviso": "", "info": ""}
     out = []
     for n, lista in sorted(alertas.items()):
         for a in lista:
