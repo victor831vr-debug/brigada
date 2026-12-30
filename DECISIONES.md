@@ -992,3 +992,21 @@ tres tamaños (más sencillo, pero menos directo).
 
 Consecuencias: el separador se apoya en nombres internos de Streamlit. Si una versión los cambia, desaparece y las
 columnas quedan fijas.
+
+## 052 · El acierto se mide en todos los documentos, con la primera y la última lectura
+
+Fecha: 2026-12-30 · Estado: borrador
+
+Contexto: cada documento se lee con un modelo u otro según tenga una o varias páginas. La tabla de la decisión 009
+solo contaba los documentos leídos por todos los modelos y dejaba fuera casi todos.
+
+Decisión:
+- La pantalla Métricas da el acierto de todos los documentos aprobados, con su primera lectura y con la última
+  anterior a la aprobación. La primera es la cifra de referencia.
+- La comparación de modelos queda aparte, con los documentos que leyeron todos.
+- Un CIF que solo cambia en puntos, guiones, espacios o mayúsculas no cuenta como corrección.
+
+Alternativas: agrupar por modelo (cada uno con documentos distintos, no comparables); contar solo la última lectura
+(sale mejor de lo que fue al subir el documento).
+
+Consecuencias: un error que la persona no corrige sigue contando como acierto.
