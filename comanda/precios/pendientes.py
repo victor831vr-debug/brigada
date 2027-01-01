@@ -132,17 +132,31 @@ def listar(conn) -> list[Pendiente]:
                                          p.nombre.casefold()))
 
 
-def crear(conn, confirmados: Sequence[Confirmado]) -> int:
-    """Crea lo que falte, lo pone en sus líneas y lo recuerda para las próximas. Devuelve cuántas líneas."""
+def que_falta(c: Confirmado) -> str:
+    """Lo que impide crearlo, o nada."""
+    if not nombre_propio(c.nombre):
+        return "falta el nombre"
+    if c.factor is None or not FACTOR_MINIMO <= c.factor <= FACTOR_MAXIMO:
+        return "falta cuánto trae"
+    return ""
+
+
+def crear(conn, confirmados: Sequence[Confirmado]) -> tuple[int, list[tuple[Pendiente, str]]]:
+    """Crea los que están completos, los pone en sus líneas y los recuerda para las próximas.
+
+    Devuelve cuántas líneas tienen ya producto y los que se quedan pendientes, con el motivo.
+    """
     bases = {p.nombre.casefold(): p.unidad_base for p in repositorio.productos(conn)}
-    for c in confirmados:       # primero se revisa todo: no se guarda nada a medias
-        if not nombre_propio(c.nombre):
-            raise ValueError(f"{c.pendiente.descripcion}: falta el nombre del producto.")
-        if c.factor is None or not FACTOR_MINIMO <= c.factor <= FACTOR_MAXIMO:
-            raise ValueError(f"{c.pendiente.descripcion}: di cuánto trae cada unidad comprada.")
-        if bases.setdefault(nombre_propio(c.nombre).casefold(), c.unidad_base) != c.unidad_base:
-            raise ValueError(f"{nombre_propio(c.nombre)} no puede ir en dos unidades distintas: pon la misma o "
-                             "cambia el nombre.")
+    listos, saltados = [], []
+    for c in confirmados:
+        motivo = que_falta(c)
+        if not motivo and bases.setdefault(nombre_propio(c.nombre).casefold(), c.unidad_base) != c.unidad_base:
+            motivo = "ya hay otro con ese nombre en otra unidad"
+        if motivo:
+            saltados.append((c.pendiente, motivo))
+        else:
+            listos.append(c)
+    confirmados = listos
     documentos: dict[int, tuple[int, dict[int, Emparejamiento]]] = {}
     for c in confirmados:
         i = repositorio.crear_producto(conn, c.nombre, c.categoria, c.unidad_base)
@@ -155,4 +169,4 @@ def crear(conn, confirmados: Sequence[Confirmado]) -> int:
         proveedor, emparejamientos = documentos[documento]
         repositorio.guardar_emparejamientos(conn, documento, proveedor, emparejamientos)
         repositorio.generar_alertas(conn, documento)
-    return sum(len(e) for _, e in documentos.values())
+    return sum(len(e) for _, e in documentos.values()), saltados
