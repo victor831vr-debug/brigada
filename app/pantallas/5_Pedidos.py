@@ -98,8 +98,9 @@ def elegir_fuente():
     origen = st.radio("Datos", opciones, index=1, horizontal=True)
     if origen == opciones[0]:
         return repositorio.FuenteReal(conexion_propia(), datetime.now(ZoneInfo("Europe/Madrid")).date())
-    st.warning("**DATOS FICTICIOS.** Un restaurante simulado. Puedes tocar todo: no se guarda nada ni sale ningún "
-               "correo.")
+    with st.container(key="fijo_datos_ficticios"):
+        st.warning("**DATOS FICTICIOS.** Un restaurante simulado. Puedes tocar todo: no se guarda nada ni sale ningún "
+                   "correo.")
     situacion = st.selectbox("Situación", list(DIAS_DEMO), key="_pedidos_situacion")
     clave = f"_pedidos_demo_{situacion}"
     if clave not in st.session_state:

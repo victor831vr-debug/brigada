@@ -34,8 +34,9 @@ if origen == opciones[0] and not hay_reales:
             "producto de cada línea y aquí aparecerán. Mientras, mira la demo con datos ficticios.")
     st.stop()
 if datos.simulado:
-    st.warning("**DATOS FICTICIOS.** Serie simulada de 12 meses (proveedores y precios inventados, con subidas, "
-               "ofertas y errores de unidad puestos a propósito). No es ningún negocio real y no se guarda.")
+    with st.container(key="fijo_datos_ficticios"):
+        st.warning("**DATOS FICTICIOS.** Serie simulada de 12 meses (proveedores y precios inventados, con subidas, "
+                   "ofertas y errores de unidad puestos a propósito). No es ningún negocio real y no se guarda.")
 compras, alertas = datos.compras, datos.alertas
 
 tab_alertas, tab_evolucion, tab_comparar, tab_pedir = st.tabs(

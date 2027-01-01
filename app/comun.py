@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 import streamlit as st
+from mensajes import dar_formato
 
 from comanda import marca
 from comanda.acceso import PuertaPin
@@ -47,6 +48,7 @@ def configurar(titulo: str, ancho: bool = False) -> None:
     aspecto = marca.activa()
     st.set_page_config(page_title=f"{aspecto.nombre} · {titulo}", page_icon=str(aspecto.favicon),
                        layout="wide" if ancho and st.session_state.get("_autenticado") else "centered")
+    dar_formato()
     if aspecto.css:
         st.html(f"<style>{aspecto.css}</style>")
     st.session_state["_pasada"] = _pasada() + 1
@@ -55,8 +57,9 @@ def configurar(titulo: str, ancho: bool = False) -> None:
     if st.session_state.get("_lector_demo", None) is None:
         st.session_state["_lector_demo"] = lector().nombre == "demo"
     if st.session_state["_lector_demo"]:
-        st.warning("**Modo demo.** No se llama a ningún modelo: las lecturas son datos ficticios "
-                   "elegidos por la huella de la foto. Con `ANTHROPIC_API_KEY` se activa la lectura real.")
+        with st.container(key="fijo_modo_demo"):
+            st.warning("**Modo demo.** No se llama a ningún modelo: las lecturas son datos ficticios "
+                       "elegidos por la huella de la foto. Con `ANTHROPIC_API_KEY` se activa la lectura real.")
 
 
 def _acceso(aspecto: marca.Marca) -> None:
