@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 # Aquí van los mínimos. Las versiones exactas que se instalan están en requirements.txt, con su huella.
 dependencies = [
-    "anthropic>=2.22",
+    "anthropic>=2.25.0",
     "pydantic>=2.7",
     "pillow>=10",
     "numpy>=1.26",
@@ -16,7 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 app = [
     "streamlit>=1.69",
-    "psycopg[binary]>=3.2",
+    "psycopg[binary]>=3.3.11",
     "pandas>=2",
     "google-api-python-client>=2.100",
     "google-auth>=2.30",
@@ -26,7 +26,7 @@ app = [
 dev = ["pytest>=8", "ruff>=0.6", "pip-audit>=2.9", "comanda[app]"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
