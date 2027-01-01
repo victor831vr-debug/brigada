@@ -1136,3 +1136,18 @@ Alternativas: recoger el menú entero (hay que abrirlo para cambiar de apartado)
 
 Consecuencias: son retoques de estilo sobre el menú de Streamlit, que dependen de cómo está montado: al subir de
 versión hay que volver a mirarlo en el navegador.
+
+## 060 · Un solo formato para los mensajes de todas las pantallas (borrador)
+
+Contexto: cada pantalla enseñaba sus mensajes en recuadros de colores distintos, y la Bandeja ya tenía su lista sin
+recuadro.
+
+Decisión: los mensajes de estado se ven como esa lista (entre dos rayas, con un símbolo redondo) y una flecha los quita
+de la pantalla. Vuelven al pulsar un botón o Enter, o si cambia su texto. «Modo demo» y «Datos ficticios» no se pueden
+quitar, para que nadie confunda datos inventados con los propios.
+
+Alternativas: un componente propio y cambiar cada llamada (decenas de sitios, y las pantallas nuevas podrían salirse);
+dejar los mensajes escondidos hasta recargar (una respuesta repetida no se vería).
+
+Consecuencias: el formato se aplica en un sitio (`app/mensajes.py`) sobre cómo monta Streamlit sus avisos: al subir de
+versión hay que volver a mirarlo en el navegador.
